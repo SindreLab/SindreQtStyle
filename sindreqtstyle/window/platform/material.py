@@ -200,7 +200,10 @@ class WindowEffects:
         if type(frame_owned) is not bool:
             raise TypeError("frame_owned must be bool")
         hwnd = current_handle(self.window)
-        safe = bool(hwnd and eligible_window(self.window))
+        # 默认原生材质关闭、未知边框不归本库所有时完全不扫描业务子控件。
+        # 如果此前有本库效果，下面仍会按原 HWND 安全还原。
+        native_request = backdrop != "none" or (frame_owned and shadow != "none")
+        safe = bool(hwnd and (not native_request or eligible_window(self.window)))
         want_frame = bool(
             safe and frame_owned and shadow != "none"
             and not (self.window.isMaximized() or self.window.isMinimized())

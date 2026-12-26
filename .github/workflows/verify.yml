@@ -12,6 +12,7 @@ on:
       - "tests/**"
       - "examples/**"
       - "pyproject.toml"
+      - "uv.lock"
       - "MANIFEST.in"
       - ".github/workflows/verify.yml"
 
@@ -76,11 +77,28 @@ jobs:
           cd "$RUNNER_TEMP/qt-run"
           "$py" -I -c 'import PySide6; assert PySide6.__version__ == "6.8.0"; print("Minimum Qt", PySide6.__version__)'
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$py" -I -m pytest "$GITHUB_WORKSPACE/tests/integration/test_public_contract.py" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/minimum-6.8.0.xml"
+      - name: README locked source install and public Gallery entry / one Linux smoke
+        if: matrix.qpa == 'xcb'
+        shell: bash
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/qt-readme
+        run: |
+          # 用 README 相同的锁文件同步命令；不复用前面的 wheel 虚拟环境。
+          uv sync --locked --python 3.12
+          export QTSTYLE_README_LOCKED_SYNC=1
+          timeout 60s bash tests/platform/qt-display.sh uv run --locked python tests/platform/readme_gallery_smoke.py --output reports/readme-gallery
+          timeout 60s bash tests/platform/qt-display.sh uv run --locked python tests/platform/readme_gallery_smoke.py --embedded --output reports/readme-gallery-embedded
       - name: Capture actual Qt Gallery client areas from the wheel
         shell: bash
         run: |
           cd "$RUNNER_TEMP/qt-run"
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery" --dpi-samples
+      - name: Capture additional Gallery control pages / one actual X11 backend
+        if: matrix.qpa == 'xcb'
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/qt-run"
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery-pages" --size 1920x1080 --feature-pages
       - name: Benchmark on request; record failures without claiming release qualification
         if: github.event_name == 'workflow_dispatch'
         shell: bash
@@ -96,5 +114,48 @@ jobs:
         with:
           name: qt-evidence-${{ matrix.qpa }}
           path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+  windows-dwm:
+    name: Native DWM roundtrip / Windows Server 2025
+    # https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+    # 补高于 Windows Server 2022 的系统版本；不是 Windows 11 实体桌面的视觉验收。
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: windows
+      EXPECT_QPA: windows
+      VERIFY_QTSTYLE_WHEEL: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Build and install wheel for native DWM probe
+        shell: bash
+        run: |
+          python -m pip install "uv>=0.9,<1"
+          uv build
+          uv venv "$RUNNER_TEMP/qt-dwm" --python 3.12
+          py="$RUNNER_TEMP/qt-dwm/Scripts/python.exe"
+          uv pip install --python "$py" dist/*.whl "pytest>=8.3,<10"
+          uv pip check --python "$py"
+          echo "QA_PYTHON=$py" >> "$GITHUB_ENV"
+      - name: Real HWND DWM request, readback, and restoration only
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/qt-dwm-run" "$GITHUB_WORKSPACE/dwm-evidence"
+          cd "$RUNNER_TEMP/qt-dwm-run"
+          "$QA_PYTHON" -I -c 'import sys,os,platform,ctypes; k=ctypes.WinDLL("kernel32",use_last_error=True); s=ctypes.c_uint(); ok=k.ProcessIdToSessionId(os.getpid(),ctypes.byref(s)); print("NATIVE_DWM_RUNNER",platform.platform(),sys.getwindowsversion(), "SESSION",s.value if ok else "unavailable")' | tee "$GITHUB_WORKSPACE/dwm-evidence/session.txt"
+          "$QA_PYTHON" -I -m pytest -s -q -rs "$GITHUB_WORKSPACE/tests/integration/test_platform_material.py::test_real_hwnd_native_requests_and_restoration" --import-mode=importlib --junitxml="$GITHUB_WORKSPACE/dwm-evidence/result.xml" | tee "$GITHUB_WORKSPACE/dwm-evidence/native.txt"
+      - name: Store native DWM evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qt-dwm-native-windows-2025
+          path: dwm-evidence/
           if-no-files-found: warn
           retention-days: 14

@@ -80,6 +80,17 @@ def test_unknown_frame_ownership_never_changes_margins(controlled):
     assert api.value == 4
 
 
+def test_default_path_does_not_scan_business_widgets(controlled, monkeypatch):
+    effects, api, _, _ = controlled
+
+    def fail_if_scanned(_):
+        pytest.fail("default opaque theme must not inspect native rendering surfaces")
+
+    monkeypatch.setattr(material, "eligible_window", fail_if_scanned)
+    assert effects.apply(shadow="light")["shadow"] == "system-managed"
+    assert api.calls == []
+
+
 def test_owned_frame_and_material_are_reversible(controlled):
     effects, api, handle, _ = controlled
     first = effects.apply(frame_owned=True, backdrop="mica")

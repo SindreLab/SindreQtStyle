@@ -10,7 +10,7 @@
 
 ![Modern 浅色，SindreQtStyle 原生 Qt 工作台](docs/screenshots/gallery-modern-light.png)
 
-[原生 Qt 对照](docs/screenshots/gallery-native-light.png) · [Premium 深色](docs/screenshots/gallery-premium-dark.png) · [Studio 深色](docs/screenshots/gallery-studio-dark.png) · [全部 7 张原图和采样说明](docs/screenshots/README.md)
+[原生 Qt 对照](docs/screenshots/gallery-native-light.png) · [Premium 深色](docs/screenshots/gallery-premium-dark.png) · [Studio 深色](docs/screenshots/gallery-studio-dark.png) · [三套主题、控件状态原图与采样说明](docs/screenshots/README.md)
 
 ## 从源码运行
 
@@ -48,7 +48,7 @@ print(get_theme())                                     # 用户配置及实际�
 set_theme("native")                                    # 恢复接管前的全局设置
 ```
 
-窗口拖动和缩放优先交给系统。已有无边框窗、原生文件选择器、弹出菜单及可能含原生渲染表面的窗口不强行接管。Glass 是局部材质处理，不代表平台支持 Mica。**PyQt5 或 Qt Quick/QML 不属于本包的直接适配范围。**
+窗口拖动和缩放优先交给系统。已有无边框窗、原生文件选择器、弹出菜单及可能含原生渲染表面的窗口不强行接管。Glass 是局部控件材质。若需向支持的 Windows 显式请求系统背景，可传 `backdrop="mica"` 或 `backdrop="acrylic"`；系统读回成功也不等于实体桌面一定可见。**PyQt5 或 Qt Quick/QML 不属于本包的直接适配范围。**
 
 - [API 与自定义主题](docs/api.md)
 - [V1 设计与 18 项需求基线](docs/design/v1-plan.md) · [逐项已交付与未验收](docs/acceptance/v1-scope.md)
