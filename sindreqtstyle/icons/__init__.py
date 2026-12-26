@@ -19,6 +19,13 @@ def svg_source(name: str) -> bytes:
     return files(__package__).joinpath("dark-ink", name + ".svg").read_bytes()
 
 
+@lru_cache(maxsize=96)
+def tinted_renderer(name: str, rgb: str) -> QSvgRenderer:
+    """缓存已解析的静态 SVG，既可复用栅格也允许矢量绘制设备无损输出。"""
+    data = svg_source(name).replace(b"#20242C", rgb.encode("ascii"))
+    return QSvgRenderer(QByteArray(data))
+
+
 class SymbolEngine(QIconEngine):
     """保留矢量源；每次绘制按当前调色板取色，已分配的图标也能跟随主题。"""
 
@@ -54,8 +61,7 @@ class SymbolEngine(QIconEngine):
 
     def paint(self, painter, rect, mode, state):
         color = self.color(mode)
-        svg = svg_source(self.name).replace(b"#20242C", color.name().encode("ascii"))
-        renderer = QSvgRenderer(QByteArray(svg))
+        renderer = tinted_renderer(self.name, color.name())
         side = min(rect.width(), rect.height())
         box = QRectF(rect.x() + (rect.width() - side) / 2, rect.y() + (rect.height() - side) / 2, side, side)
         painter.save()

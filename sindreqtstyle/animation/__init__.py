@@ -152,9 +152,17 @@ class Feedback(QWidget):
             else:
                 # 短促内缘与压暗叠加。CSS/QSS 决定持续的 :pressed / :hover 状态。
                 strength = {"press": .17, "release": .095, "hover": .06, "open": .09}.get(self.kind, .08)
-                p.setBrush(pulse_color(ink, strength * (1 - t)))
-                p.setPen(QPen(pulse_color(ink, 1.4 * strength * (1 - t)), 1.))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.setPen(QPen(pulse_color(ink, 1.9 * strength * (1 - t)), 1.))
                 p.drawRoundedRect(r, radius, radius)
+                # 仅亮/暗内侧一条边，不给文字和图标加色罩，始终保持原生前景对比。
+                is_press = self.kind in ("press", "open")
+                tone, y = ("#10141C", r.top() + .8) if is_press else ("#FFFFFF", r.bottom() - .8)
+                p.setPen(QPen(pulse_color(tone, strength * 1.55 * (1 - t)), 1.1))
+                left, right = r.left() + radius + 1., r.right() - radius - 1.
+                if right > left:
+                    from PySide6.QtCore import QLineF
+                    p.drawLine(QLineF(left, y, right, y))
         finally:
             p.end()
 
@@ -209,13 +217,19 @@ class MotionManager(QObject):
 
     def configure(self, tokens):
         """更新模式，先移除旧动效，确保 none 和 native 均能立即停用。"""
-        self.restore()
-        self.tokens = dict(tokens)
-        mode = self.tokens.get("animation", "subtle")
+        values = dict(tokens)
+        mode = values.get("animation", "subtle")
         if mode == "none":
+            self.restore()
+            self.tokens = values
             return
         if mode not in ("subtle", "spring", "mechanical"):
             raise ValueError(f"未知动效模式：{mode}")
+        self.tokens = values
+        if self.listening:
+            # 非 none 的主题切换沿用每个 Qt 控件的唯一连接；只终止旧视觉反馈。
+            self.stop_feedback()
+            return
         self.app.installEventFilter(self)
         self.listening = True
         for widget in self.app.allWidgets():
@@ -230,6 +244,10 @@ class MotionManager(QObject):
             QObject.disconnect(signal_link)
             QObject.disconnect(destroy_link)
         self.connected.clear()
+        self.stop_feedback()
+
+    def stop_feedback(self):
+        """仅结束临时的绘制层，不重新连接所有宿主控件。"""
         for overlay in list(self.active.values()):
             if isValid(overlay):
                 overlay.dispose()
@@ -238,9 +256,15 @@ class MotionManager(QObject):
     def reduced_motion(self):
         # Qt 6.12 起可读取操作系统动效偏好；老版本可由调用方指定 animation="none"。
         hints = self.accessibility
+        if QApplication.closingDown():
+            return True
         if hints is None or not isValid(hints):
             return False
-        preference = getattr(hints, "motionPreference", lambda: None)()
+        try:
+            preference = getattr(hints, "motionPreference", lambda: None)()
+        except RuntimeError:
+            # 平台插件已退出时不启动动效。
+            return True
         return getattr(preference, "name", "") == "ReducedMotion"
 
     def watch_value(self, widget):
@@ -303,8 +327,10 @@ class MotionManager(QObject):
         overlay.play()
 
     def eventFilter(self, widget, event):
+        if not self.listening or QApplication.closingDown():
+            return False
         et = event.type()
-        if et not in self.WATCH or not self.listening or not isinstance(widget, QWidget) or isinstance(widget, Feedback):
+        if et not in self.WATCH or not isinstance(widget, QWidget) or isinstance(widget, Feedback):
             return False
         if et == QEvent.Type.Show:
             self.watch_value(widget)

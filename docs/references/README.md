@@ -25,9 +25,9 @@
 | [Apple HIG：材质](https://developer.apple.com/design/human-interface-guidelines/materials) | 表面层次、可读性、材质服务于内容 | Premium 用细微明暗模拟层次；不要求平台模糊或透明窗口 |
 | [Microsoft Fluent 2：动效](https://fluent2.microsoft.design/motion) | 动效表达状态及因果关系 | 有输入才启动；不过度回弹，能立即关闭 |
 | [Radix Colors：色阶角色](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale) | 正常、悬停、按压、实心底色、前景分开 | 用语义色，不把十六进制颜色散落在业务界面 |
-| [Autodesk Fusion](https://www.autodesk.com/products/fusion-360/overview) · [Blender 使用手册](https://docs.blender.org/manual/en/latest/interface/index.html) | 视口、停靠面板、工具上下文 | Studio 降低非活动面板强调程度，不在 VTK/OpenGL 上叠加效果 |
+| [Autodesk Fusion](https://www.autodesk.com/products/fusion-360/overview) · [Blender 使用手册](https://docs.blender.org/manual/en/5.0/interface/window_system/areas.html) | 视口、停靠面板、工具上下文 | Studio 降低非活动面板强调程度，不在 VTK/OpenGL 上叠加效果 |
 | [UINotes](https://uinotes.com/app) · [shadcn/ui](https://ui.shadcn.com/docs/components) | 常见界面组织、组件状态覆盖 | 仅为视觉检查索引，不加载网页、React 或外部组件代码 |
-| [Lucide](https://lucide.dev/guide/design/icon-design-guide) | 图标的描边和尺寸规范 | 自绘 20×20 统一网格；没有打包 Lucide 图标或其 SVG 路径 |
+| [Lucide](https://lucide.dev/contribute/icons/design-principles) | 图标的描边和尺寸规范 | 自绘 20×20 统一网格；没有打包 Lucide 图标或其 SVG 路径 |
 
 ## 同类工程技术阅读（非运行依赖）
 
