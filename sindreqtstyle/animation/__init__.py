@@ -214,6 +214,9 @@ class MotionManager(QObject):
         # 用原生身份和 Qt 连接句柄保存状态，不强留宿主 QWidget 的生命周期。
         self.connected = {}
         self.active = weakref.WeakValueDictionary()
+        changed = getattr(self.accessibility, "motionPreferenceChanged", None)
+        if changed is not None:
+            changed.connect(self.preference_changed)
 
     def configure(self, tokens):
         """更新模式，先移除旧动效，确保 none 和 native 均能立即停用。"""
@@ -252,6 +255,12 @@ class MotionManager(QObject):
             if isValid(overlay):
                 overlay.dispose()
         self.active.clear()
+
+    @Slot()
+    def preference_changed(self):
+        """系统切到减少动效时立即停止当前反馈，不等待用户下一次操作。"""
+        if self.listening and self.reduced_motion():
+            self.stop_feedback()
 
     def reduced_motion(self):
         # Qt 6.12 起可读取操作系统动效偏好；老版本可由调用方指定 animation="none"。

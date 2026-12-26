@@ -4,6 +4,14 @@
 
 **当前是开发预览，不是 V1.0 正式版。** [研发及验收范围](docs/design/v1-plan.md) 区分设计目标和实测结果。本项目不会发布或改动你的应用。
 
+## 先看实际效果
+
+以下为同一个原生 Qt 控件工作台，不是网页或设计稿：
+
+![Modern 浅色，SindreQtStyle 原生 Qt 工作台](docs/screenshots/gallery-modern-light.png)
+
+[原生 Qt 对照](docs/screenshots/gallery-native-light.png) · [Premium 深色](docs/screenshots/gallery-premium-dark.png) · [Studio 深色](docs/screenshots/gallery-studio-dark.png) · [全部 7 张原图和采样说明](docs/screenshots/README.md)
+
 ## 从源码运行
 
 ```sh

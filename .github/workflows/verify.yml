@@ -28,6 +28,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-24.04, qpa: xcb }
+          - { os: ubuntu-24.04, qpa: wayland }
           - { os: windows-2022, qpa: windows }
           - { os: macos-15, qpa: cocoa }
     env:
@@ -46,7 +47,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xauth libegl1 libgl1 libopengl0 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0
+          sudo apt-get install -y --no-install-recommends weston xvfb xauth libegl1 libgl1 libopengl0 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0
       - name: Build sdist, rebuild wheel, install in a new virtual environment
         shell: bash
         run: |
@@ -62,17 +63,13 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
-          prefix=()
-          if [ "$RUNNER_OS" = Linux ]; then prefix=(xvfb-run -a -s "-screen 0 1920x1080x24"); fi
-          "${prefix[@]}" "$QA_PYTHON" -I -m pytest "$GITHUB_WORKSPACE/tests" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/results.xml"
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" -I -m pytest "$GITHUB_WORKSPACE/tests" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/results.xml"
       - name: Capture actual Qt Gallery client areas from the wheel
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           cd "$RUNNER_TEMP/qt-run"
-          prefix=()
-          if [ "$RUNNER_OS" = Linux ]; then prefix=(xvfb-run -a -s "-screen 0 1920x1080x24"); fi
-          "${prefix[@]}" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery" --dpi-samples
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery" --dpi-samples
       - name: Benchmark on request; record failures without claiming release qualification
         if: github.event_name == 'workflow_dispatch'
         shell: bash
@@ -80,10 +77,8 @@ jobs:
           FULL: ${{ inputs.stability }}
         run: |
           cd "$RUNNER_TEMP/qt-run"
-          prefix=()
-          if [ "$RUNNER_OS" = Linux ]; then prefix=(xvfb-run -a -s "-screen 0 1920x1080x24"); fi
           case "$FULL" in true) run=(--cycles 1000 --samples 21 --idle 5 --enforce);; *) run=(--cycles 5 --samples 3 --idle 0.5);; esac
-          "${prefix[@]}" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/performance/bench.py" --output "$GITHUB_WORKSPACE/reports/performance.json" "${run[@]}"
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/performance/bench.py" --output "$GITHUB_WORKSPACE/reports/performance.json" "${run[@]}"
       - name: Store results for this build only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

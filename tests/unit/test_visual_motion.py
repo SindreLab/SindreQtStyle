@@ -1,15 +1,18 @@
 """在真实 QApplication 中验证原创资源、状态反馈及清理；不依赖 pytest-qt。"""
 
 import json
+from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QPalette
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QSize, Qt
+from PySide6.QtGui import QColor, QFocusEvent, QIcon, QPalette
 from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDialog, QDialogButtonBox, QLineEdit, QProgressBar, QPushButton,
     QRadioButton, QSlider, QTabBar, QToolButton, QVBoxLayout, QWidget,
 )
+
+from shiboken6 import getCppPointer
 
 from sindreqtstyle.animation import Feedback, MotionManager
 from sindreqtstyle.icons import NAMES, get_icon
@@ -18,6 +21,24 @@ from sindreqtstyle.icons import NAMES, get_icon
 @pytest.fixture(scope="module")
 def qapp():
     return QApplication.instance() or QApplication([])
+
+
+class TestPreference(QObject):
+    """输入偏好的测试替身，不更改系统设置；真实平台值另测并写入 JUnit。"""
+    __test__ = False
+
+    def __init__(self, name, parent):
+        super().__init__(parent)
+        self.name = name
+
+    def motionPreference(self):
+        return SimpleNamespace(name=self.name)
+
+
+def controlled_manager(app, name="NoPreference"):
+    manager = MotionManager(app)
+    manager.accessibility = TestPreference(name, manager)
+    return manager
 
 
 @pytest.fixture
@@ -34,7 +55,7 @@ def rig(qapp):
     host.resize(260, 300)
     host.show()
     QTest.qWait(18)
-    m = MotionManager(qapp)
+    m = controlled_manager(qapp)
     m.configure(dict(accent="#126B64", focus="#12685F", surface_alt="#E9EDEF", radius=5,
                      animation="mechanical", duration_ms=90))
     yield host, m, controls
@@ -65,7 +86,8 @@ def test_real_qt_controls_keep_their_click_and_idle(rig):
 
 def test_focus_keyboard_press_slider_and_event_passthrough(rig):
     _, m, (button, _, _, _, field, slider, _, _) = rig
-    field.setFocus()
+    # 这里检验 Qt 接到 FocusIn 后的反馈，不假定无人值守 CI 有前台窗口管理器。
+    QApplication.sendEvent(field, QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.TabFocusReason))
     assert m.existing(field).kind == "focus"
     spy = QSignalSpy(button.clicked)
     button.setFocus()
@@ -110,9 +132,9 @@ def test_reconfigure_none_restore_no_replay(rig):
 def test_dialog_closes_immediately_without_window_opacity(rig):
     host, m, _ = rig
     d = QDialog(host)
-    box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok, d)
-    QVBoxLayout(d).addWidget(box)
+    d.resize(160, 80)
     d.show()
+    QCoreApplication.processEvents()
     assert m.existing(d).kind == "entry"
     finished = QSignalSpy(d.finished)
     d.accept()
@@ -184,16 +206,17 @@ def test_native_internal_tabbar_survives_python_wrapper_collection(qapp):
     tabs.addTab(QWidget(), "Side")
     tabs.show()
     QTest.qWait(10)
-    manager = MotionManager(qapp)
+    manager = controlled_manager(qapp)
     manager.configure(dict(accent="#3858A9", animation="subtle", radius=5))
     # 应用没有保存 C++ 内部 QTabBar 的 Python 引用，仍应收到第一次业务切换。
     gc.collect()
     tabs.setCurrentIndex(1)
+    tab_key = getCppPointer(tabs.tabBar())[0]
     layer = manager.existing(tabs.tabBar())
     assert layer is not None and layer.kind == "tab"
     tabs.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    assert not manager.connected
+    assert tab_key not in manager.connected
     manager.restore()
     manager.deleteLater()
 
@@ -212,13 +235,57 @@ def test_thousand_motion_reconfigurations_keep_one_native_connection(rig):
     _, manager, controls = rig
     progress, tabs = controls[-2:]
     records = {key: value[1] for key, value in manager.connected.items()}
-    assert len(records) == 2
+    subject = {getCppPointer(w)[0] for w in (progress, tabs)}
+    # 共享 QApplication 可能已有平台或上一示例创建的其他进度/标签控件。
+    assert subject <= records.keys()
     for i in range(1000):
         manager.configure(dict(accent="#256D90", animation=("spring", "subtle", "mechanical")[i % 3]))
-    assert records.keys() == manager.connected.keys()
-    assert all(manager.connected[key][1] is handle for key, handle in records.items())
+    assert subject <= manager.connected.keys()
+    assert all(manager.connected[key][1] is records[key] for key in subject)
     tabs.setCurrentIndex(1)
     progress.setValue(83)
     assert len(progress.findChildren(Feedback)) == 1
     manager.configure({"animation": "none"})
     assert not manager.connected
+
+def test_reduced_motion_keeps_native_clicks_and_stops_active_animation(rig):
+    _, manager, controls = rig
+    w = controls[0]
+    spy = QSignalSpy(w.clicked)
+    QTest.mousePress(w, Qt.MouseButton.LeftButton)
+    assert manager.existing(w) is not None
+    manager.accessibility.name = "ReducedMotion"
+    manager.preference_changed()
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton)
+    assert manager.reduced_motion()
+    assert manager.existing(w) is None and spy.count() == 1
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton)
+    assert manager.existing(w) is None and spy.count() == 2
+
+
+def test_real_host_preference_and_real_button(qapp, record_testsuite_property):
+    """不注入偏好、不改用户系统；两个分支都检验原生点击。"""
+    manager = MotionManager(qapp)
+    w = QPushButton("Read platform preference")
+    w.show()
+    QTest.qWait(20)
+    native = manager.accessibility
+    pref = getattr(native, "motionPreference", lambda: None)()
+    name = getattr(pref, "name", "Unavailable")
+    record_testsuite_property("qt_platform", qapp.platformName())
+    record_testsuite_property("os_motion_preference", name)
+    spy = QSignalSpy(w.clicked)
+    try:
+        manager.configure(dict(accent="#126B64", animation="spring", radius=5))
+        QTest.mousePress(w, Qt.MouseButton.LeftButton)
+        shown = manager.existing(w) is not None
+        record_testsuite_property("actual_press_feedback", shown)
+        assert shown == (name != "ReducedMotion"), (qapp.platformName(), name, w.isVisible(), w.isEnabled())
+        QTest.mouseRelease(w, Qt.MouseButton.LeftButton)
+        assert spy.count() == 1
+    finally:
+        manager.restore()
+        w.close()
+        w.deleteLater()
+        manager.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

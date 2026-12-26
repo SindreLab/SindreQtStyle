@@ -1,0 +1,841 @@
+{
+  "build": {
+    "source_manifest_sha256": "ab53822eac7b9a4ccff90950ce22d450e6a240476184cba1971193b86915df40",
+    "wheel_name": "sindreqtstyle-0.1.0.dev0-py3-none-any.whl",
+    "wheel_sha256": "fcd9f37ea9435dbe2da6973cd8431db80c1425e2f7dd74815d66ede2df5e6ce1",
+    "wheel_bytes": 72142,
+    "requires_dist": [
+      "PySide6<7,>=6.8"
+    ]
+  },
+  "package_tests": {
+    "total": 46,
+    "skipped": 1,
+    "failures": 0,
+    "errors": 0,
+    "scope": "installed wheel, dependencies shared with dedicated Python 3.12 environment; offscreen"
+  },
+  "performance": {
+    "environment": {
+      "platform": "Linux",
+      "os_release": "6.18.64",
+      "machine": "x86_64",
+      "python": "3.12.16",
+      "pyside": "6.12.1",
+      "qt": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "commit": null
+    },
+    "scope": "real Qt client widgets, not native compositor UX certification",
+    "checks": {
+      "cold_theme_under_200ms": true,
+      "switch_p95_under_150ms": true,
+      "idle_cpu_delta_under_1pp": true,
+      "rss_delta_under_30MB": true,
+      "all_transients_destroyed": true,
+      "stability_1000_each": true
+    },
+    "import_ms": 12.131,
+    "cold_first_set_and_paint_ms": 80.769,
+    "warm_switch_raw_ms": [
+      54.76,
+      64.73,
+      68.78,
+      61.73,
+      56.179,
+      38.405,
+      38.684,
+      37.586,
+      40.575,
+      43.561,
+      37.548,
+      37.082,
+      164.044,
+      100.051,
+      74.088,
+      87.698,
+      121.665,
+      114.068,
+      74.656,
+      78.218,
+      71.475
+    ],
+    "warm_switch_p95_ms": 121.665,
+    "idle_seconds_per_sample": 5,
+    "idle_native_cpu_pct": [
+      0.0691,
+      0.099,
+      0.0695
+    ],
+    "idle_theme_cpu_pct": [
+      0.0048,
+      0.0058,
+      0.028
+    ],
+    "median_idle_cpu_delta_pp": -0.0637,
+    "rss_native_bytes": 66457600,
+    "rss_after_first_theme_bytes": 77516800,
+    "rss_delta_MB": 11.059,
+    "cycles_each": 1000,
+    "sampled_switch_rss_bytes": [
+      [
+        100,
+        78499840
+      ],
+      [
+        200,
+        79052800
+      ],
+      [
+        300,
+        79618048
+      ],
+      [
+        400,
+        80265216
+      ],
+      [
+        500,
+        80719872
+      ],
+      [
+        600,
+        81264640
+      ],
+      [
+        700,
+        81833984
+      ],
+      [
+        800,
+        82669568
+      ],
+      [
+        900,
+        82952192
+      ],
+      [
+        1000,
+        84033536
+      ]
+    ],
+    "sampled_dispose_rss_bytes": [
+      [
+        100,
+        84680704
+      ],
+      [
+        200,
+        84729856
+      ],
+      [
+        300,
+        84774912
+      ],
+      [
+        400,
+        84815872
+      ],
+      [
+        500,
+        84856832
+      ],
+      [
+        600,
+        84901888
+      ],
+      [
+        700,
+        84938752
+      ],
+      [
+        800,
+        84987904
+      ],
+      [
+        900,
+        85024768
+      ],
+      [
+        1000,
+        85065728
+      ]
+    ],
+    "undisposed_window_numbers": [],
+    "leak_claim": "review growth after warmup; no blanket pass",
+    "vtk": {
+      "status": "not_measured",
+      "reason": "dedicated real GPU run required"
+    }
+  },
+  "memory_control": {
+    "full": {
+      "mode": "full",
+      "pyside_qt": "6.12.1",
+      "qpa": "offscreen",
+      "measurements": [
+        {
+          "n": 100,
+          "rss": 80216064,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 200,
+          "rss": 80773120,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 300,
+          "rss": 81338368,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 400,
+          "rss": 81866752,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 500,
+          "rss": 82440192,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 600,
+          "rss": 82980864,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 700,
+          "rss": 83533824,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 800,
+          "rss": 84062208,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 900,
+          "rss": 84680704,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1000,
+          "rss": 85745664,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1100,
+          "rss": 86294528,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1200,
+          "rss": 86831104,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1300,
+          "rss": 87384064,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1400,
+          "rss": 87953408,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1500,
+          "rss": 88469504,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1600,
+          "rss": 88985600,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1700,
+          "rss": 89923584,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1800,
+          "rss": 90230784,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 1900,
+          "rss": 90722304,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2000,
+          "rss": 91234304,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2100,
+          "rss": 91525120,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2200,
+          "rss": 91537408,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2300,
+          "rss": 91545600,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2400,
+          "rss": 91549696,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2500,
+          "rss": 91557888,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2600,
+          "rss": 91566080,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2700,
+          "rss": 91578368,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2800,
+          "rss": 91598848,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 2900,
+          "rss": 91607040,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        },
+        {
+          "n": 3000,
+          "rss": 91627520,
+          "qobjects": 14,
+          "widgets": 52,
+          "binding_wrappers": 533
+        }
+      ],
+      "allocator_probe": {
+        "status": "measured",
+        "before": 91635712,
+        "after": 91557888,
+        "trim_reported": 1
+      }
+    },
+    "raw": {
+      "mode": "raw",
+      "pyside_qt": "6.12.1",
+      "qpa": "offscreen",
+      "measurements": [
+        {
+          "n": 100,
+          "rss": 75309056,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 200,
+          "rss": 79196160,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 300,
+          "rss": 79753216,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 400,
+          "rss": 80318464,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 500,
+          "rss": 80842752,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 600,
+          "rss": 81403904,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 700,
+          "rss": 81956864,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 800,
+          "rss": 82485248,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 900,
+          "rss": 83091456,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1000,
+          "rss": 83611648,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1100,
+          "rss": 84127744,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1200,
+          "rss": 84697088,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1300,
+          "rss": 85245952,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1400,
+          "rss": 85790720,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1500,
+          "rss": 86331392,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1600,
+          "rss": 86839296,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1700,
+          "rss": 87719936,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1800,
+          "rss": 88043520,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 1900,
+          "rss": 88559616,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2000,
+          "rss": 89096192,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2100,
+          "rss": 89346048,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2200,
+          "rss": 89358336,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2300,
+          "rss": 89366528,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2400,
+          "rss": 89395200,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2500,
+          "rss": 89407488,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2600,
+          "rss": 89423872,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2700,
+          "rss": 89432064,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2800,
+          "rss": 89444352,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 2900,
+          "rss": 89448448,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        },
+        {
+          "n": 3000,
+          "rss": 89452544,
+          "qobjects": 13,
+          "widgets": 38,
+          "binding_wrappers": 476
+        }
+      ],
+      "allocator_probe": {
+        "status": "measured",
+        "before": 89464832,
+        "after": 89411584,
+        "trim_reported": 1
+      }
+    }
+  },
+  "gallery_manifest": {
+    "commit": null,
+    "images": [
+      {
+        "file": "native-system-1x.png",
+        "mode": "system",
+        "theme": "native",
+        "qt_scale_factor": "1",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          1280,
+          820
+        ],
+        "sha256": "ca975d28fd2543bcf611f82e6e38539c77a96485c9a6c2ba194664a82761cf27",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 1.0,
+        "logical_screen": [
+          800,
+          800
+        ]
+      },
+      {
+        "file": "modern-light-1x.png",
+        "mode": "light",
+        "theme": "modern",
+        "qt_scale_factor": "1",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          1280,
+          820
+        ],
+        "sha256": "18119d650861f9de69844278ce6b60843da173b0c5c52897aed8c8b1cc1dc19d",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 1.0,
+        "logical_screen": [
+          800,
+          800
+        ]
+      },
+      {
+        "file": "modern-dark-1x.png",
+        "mode": "dark",
+        "theme": "modern",
+        "qt_scale_factor": "1",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          1280,
+          820
+        ],
+        "sha256": "281d22b8362f5a2a4709b06658729787f1aad083e2bf3d273881c3c5b9b27c0c",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 1.0,
+        "logical_screen": [
+          800,
+          800
+        ]
+      },
+      {
+        "file": "premium-light-1x.png",
+        "mode": "light",
+        "theme": "premium",
+        "qt_scale_factor": "1",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          1280,
+          820
+        ],
+        "sha256": "0aa2754e577a0a957ee674e00121272ad7475e2dd45934aeee970dae03a241d8",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 1.0,
+        "logical_screen": [
+          800,
+          800
+        ]
+      },
+      {
+        "file": "premium-dark-1x.png",
+        "mode": "dark",
+        "theme": "premium",
+        "qt_scale_factor": "1",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          1280,
+          820
+        ],
+        "sha256": "f408c5745f1acbc0861a1afe6f1988e77d2116e39f704feec5dc92cbe79a09f4",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 1.0,
+        "logical_screen": [
+          800,
+          800
+        ]
+      },
+      {
+        "file": "studio-light-1x.png",
+        "mode": "light",
+        "theme": "studio",
+        "qt_scale_factor": "1",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          1280,
+          820
+        ],
+        "sha256": "878391be7069b7abdc053bbed632b77a74cbce2b6a6ebda94b30183a0c6a7a87",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 1.0,
+        "logical_screen": [
+          800,
+          800
+        ]
+      },
+      {
+        "file": "studio-dark-1x.png",
+        "mode": "dark",
+        "theme": "studio",
+        "qt_scale_factor": "1",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          1280,
+          820
+        ],
+        "sha256": "e5a7dafd5889bcaf7aeb2f6be8b76719532156b21fd915718fc953fc1d630724",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 1.0,
+        "logical_screen": [
+          800,
+          800
+        ]
+      },
+      {
+        "file": "studio-dark-1.25x.png",
+        "mode": "dark",
+        "theme": "studio",
+        "qt_scale_factor": "1.25",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          1600,
+          1025
+        ],
+        "sha256": "30952de587671f9a222ca25c563f25f5450a35d48caccdb690a2b9b077ce6f19",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 1.25,
+        "logical_screen": [
+          640,
+          640
+        ]
+      },
+      {
+        "file": "studio-dark-1.5x.png",
+        "mode": "dark",
+        "theme": "studio",
+        "qt_scale_factor": "1.5",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          1920,
+          1230
+        ],
+        "sha256": "681fbe0d3da5298ada8b4164094e753a501f5dddd2800d90f1320c92986e06d3",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 1.5,
+        "logical_screen": [
+          533,
+          533
+        ]
+      },
+      {
+        "file": "studio-dark-2x.png",
+        "mode": "dark",
+        "theme": "studio",
+        "qt_scale_factor": "2",
+        "requested_logical_size": "1280x820",
+        "actual_png_pixels": [
+          2560,
+          1640
+        ],
+        "sha256": "03f3e2ee409f148b108dbdc208711fcf83ac723f1b2928b89304d5092fe53c63",
+        "qt": "6.12.1",
+        "pyside": "6.12.1",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "qpa": "offscreen",
+        "screen_dpr": 2.0,
+        "logical_screen": [
+          400,
+          400
+        ]
+      }
+    ],
+    "scope": "Qt client area, no compositor decoration; inspect actual desktop separately",
+    "visual_approval": "pending independent human review"
+  }
+}
