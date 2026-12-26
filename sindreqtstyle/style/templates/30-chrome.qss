@@ -1,4 +1,10 @@
 /* 窗口与导航：不用全局 QWidget 背景或透明、阴影、模糊效果干扰业务绘图表面。 */
+/* 只应答 Qt 带控件上下文的“打开文件/保存”标准图标请求。
+   不扫描 QAction，不额外给按钮塞图标；平台警告、权限和系统对话框继续用原图。 */
+QWidget {
+    dialog-open-icon: url("${icon_dir}/folder.svg");
+    dialog-save-icon: url("${icon_dir}/save.svg");
+}
 QMenuBar { color: ${text}; background: ${surface}; border: 0; }
 QMenuBar::item { background: transparent; padding: 4px ${spacing}px; border-radius: 3px; }
 QMenuBar::item:selected { color: ${text}; background: ${hover}; }

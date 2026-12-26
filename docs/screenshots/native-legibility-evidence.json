@@ -1,0 +1,348 @@
+{
+  "parent": "fa0e20e2c0e6ef1dfa46657f610236a856bf83e2",
+  "qt": "6.12.1",
+  "pyside": "6.12.1",
+  "platform": "linux",
+  "qpa": "offscreen",
+  "dpr": 1.0,
+  "method": "逐区最高实测字芯像素反差，不把抗锯齿边缘像素作为实心前景；静态截图不是动效或人审。",
+  "png": "native-legibility-before-after.png",
+  "cases": {
+    "modern-light": {
+      "before": {
+        "radio_outline": 1.313,
+        "check_outline": 1.313,
+        "progress": {
+          "10": {
+            "text_on_track": 13.305,
+            "text_on_fill": null,
+            "fill_track": 5.081,
+            "track": "#f8f9fb",
+            "fill": "#2666d3"
+          },
+          "50": {
+            "text_on_track": 10.166,
+            "text_on_fill": 2.867,
+            "fill_track": 5.081,
+            "track": "#f8f9fb",
+            "fill": "#2666d3"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 2.873,
+            "fill_track": 5.081,
+            "track": "#f8f9fb",
+            "fill": "#2666d3"
+          }
+        }
+      },
+      "after": {
+        "radio_outline": 3.906,
+        "check_outline": 3.918,
+        "progress": {
+          "10": {
+            "text_on_track": 12.397,
+            "text_on_fill": null,
+            "fill_track": 5.081,
+            "track": "#f8f9fb",
+            "fill": "#2666d3"
+          },
+          "50": {
+            "text_on_track": 13.305,
+            "text_on_fill": 5.173,
+            "fill_track": 5.081,
+            "track": "#f8f9fb",
+            "fill": "#2666d3"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 5.255,
+            "fill_track": 5.081,
+            "track": "#f8f9fb",
+            "fill": "#2666d3"
+          }
+        }
+      }
+    },
+    "premium-light": {
+      "before": {
+        "radio_outline": 1.465,
+        "check_outline": 1.465,
+        "progress": {
+          "10": {
+            "text_on_track": 12.434,
+            "text_on_fill": null,
+            "fill_track": 6.044,
+            "track": "#f5f3f0",
+            "fill": "#3858a9"
+          },
+          "50": {
+            "text_on_track": 9.603,
+            "text_on_fill": 2.261,
+            "fill_track": 6.044,
+            "track": "#f5f3f0",
+            "fill": "#3858a9"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 2.265,
+            "fill_track": 6.044,
+            "track": "#f5f3f0",
+            "fill": "#3858a9"
+          }
+        }
+      },
+      "after": {
+        "radio_outline": 3.95,
+        "check_outline": 3.954,
+        "progress": {
+          "10": {
+            "text_on_track": 11.733,
+            "text_on_fill": null,
+            "fill_track": 6.044,
+            "track": "#f5f3f0",
+            "fill": "#3858a9"
+          },
+          "50": {
+            "text_on_track": 12.434,
+            "text_on_fill": 6.466,
+            "fill_track": 6.044,
+            "track": "#f5f3f0",
+            "fill": "#3858a9"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 6.585,
+            "fill_track": 6.044,
+            "track": "#f5f3f0",
+            "fill": "#3858a9"
+          }
+        }
+      }
+    },
+    "studio-light": {
+      "before": {
+        "radio_outline": 1.456,
+        "check_outline": 1.456,
+        "progress": {
+          "10": {
+            "text_on_track": 11.858,
+            "text_on_fill": null,
+            "fill_track": 5.381,
+            "track": "#e9edef",
+            "fill": "#126b64"
+          },
+          "50": {
+            "text_on_track": 9.068,
+            "text_on_fill": 2.373,
+            "fill_track": 5.381,
+            "track": "#e9edef",
+            "fill": "#126b64"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 2.392,
+            "fill_track": 5.381,
+            "track": "#e9edef",
+            "fill": "#126b64"
+          }
+        }
+      },
+      "after": {
+        "radio_outline": 3.946,
+        "check_outline": 4.002,
+        "progress": {
+          "10": {
+            "text_on_track": 11.05,
+            "text_on_fill": null,
+            "fill_track": 5.381,
+            "track": "#e9edef",
+            "fill": "#126b64"
+          },
+          "50": {
+            "text_on_track": 11.858,
+            "text_on_fill": 6.141,
+            "fill_track": 5.381,
+            "track": "#e9edef",
+            "fill": "#126b64"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 6.221,
+            "fill_track": 5.381,
+            "track": "#e9edef",
+            "fill": "#126b64"
+          }
+        }
+      }
+    },
+    "modern-dark": {
+      "before": {
+        "radio_outline": 1.347,
+        "check_outline": 1.347,
+        "progress": {
+          "10": {
+            "text_on_track": 13.273,
+            "text_on_fill": null,
+            "fill_track": 5.568,
+            "track": "#1d2127",
+            "fill": "#6595fa"
+          },
+          "50": {
+            "text_on_track": 11.093,
+            "text_on_fill": 2.49,
+            "fill_track": 5.568,
+            "track": "#1d2127",
+            "fill": "#6595fa"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 2.521,
+            "fill_track": 5.568,
+            "track": "#1d2127",
+            "fill": "#6595fa"
+          }
+        }
+      },
+      "after": {
+        "radio_outline": 3.554,
+        "check_outline": 3.557,
+        "progress": {
+          "10": {
+            "text_on_track": 12.682,
+            "text_on_fill": null,
+            "fill_track": 5.568,
+            "track": "#1d2127",
+            "fill": "#6595fa"
+          },
+          "50": {
+            "text_on_track": 13.273,
+            "text_on_fill": 5.719,
+            "fill_track": 5.568,
+            "track": "#1d2127",
+            "fill": "#6595fa"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 5.798,
+            "fill_track": 5.568,
+            "track": "#1d2127",
+            "fill": "#6595fa"
+          }
+        }
+      }
+    },
+    "premium-dark": {
+      "before": {
+        "radio_outline": 1.569,
+        "check_outline": 1.569,
+        "progress": {
+          "10": {
+            "text_on_track": 12.299,
+            "text_on_fill": null,
+            "fill_track": 7.636,
+            "track": "#29292e",
+            "fill": "#aabce9"
+          },
+          "50": {
+            "text_on_track": 10.396,
+            "text_on_fill": 1.699,
+            "fill_track": 7.636,
+            "track": "#29292e",
+            "fill": "#aabce9"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 1.714,
+            "fill_track": 7.636,
+            "track": "#29292e",
+            "fill": "#aabce9"
+          }
+        }
+      },
+      "after": {
+        "radio_outline": 3.524,
+        "check_outline": 3.572,
+        "progress": {
+          "10": {
+            "text_on_track": 11.828,
+            "text_on_fill": null,
+            "fill_track": 7.636,
+            "track": "#29292e",
+            "fill": "#aabce9"
+          },
+          "50": {
+            "text_on_track": 12.299,
+            "text_on_fill": 8.039,
+            "fill_track": 7.636,
+            "track": "#29292e",
+            "fill": "#aabce9"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 8.153,
+            "fill_track": 7.636,
+            "track": "#29292e",
+            "fill": "#aabce9"
+          }
+        }
+      }
+    },
+    "studio-dark": {
+      "before": {
+        "radio_outline": 1.548,
+        "check_outline": 1.548,
+        "progress": {
+          "10": {
+            "text_on_track": 12.656,
+            "text_on_fill": null,
+            "fill_track": 8.107,
+            "track": "#1c2427",
+            "fill": "#6bcabb"
+          },
+          "50": {
+            "text_on_track": 10.658,
+            "text_on_fill": 1.645,
+            "fill_track": 8.107,
+            "track": "#1c2427",
+            "fill": "#6bcabb"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 1.66,
+            "fill_track": 8.107,
+            "track": "#1c2427",
+            "fill": "#6bcabb"
+          }
+        }
+      },
+      "after": {
+        "radio_outline": 3.539,
+        "check_outline": 3.575,
+        "progress": {
+          "10": {
+            "text_on_track": 12.079,
+            "text_on_fill": null,
+            "fill_track": 8.107,
+            "track": "#1c2427",
+            "fill": "#6bcabb"
+          },
+          "50": {
+            "text_on_track": 12.656,
+            "text_on_fill": 7.081,
+            "fill_track": 8.107,
+            "track": "#1c2427",
+            "fill": "#6bcabb"
+          },
+          "90": {
+            "text_on_track": null,
+            "text_on_fill": 7.347,
+            "fill_track": 8.107,
+            "track": "#1c2427",
+            "fill": "#6bcabb"
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,14 +2,62 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QFont, QPalette
+from functools import lru_cache
+import sys
+
+from PySide6.QtCore import QLocale, QObject, QThread, QTimer, Qt, Signal
+from PySide6.QtGui import QFont, QFontDatabase, QPalette, QRawFont
 from PySide6.QtWidgets import QApplication
 from shiboken6 import isValid
 
 from ..style.engine import ItemLayoutRefresh, style_sheet
 from .palette import make_palette
 from .tokens import CUSTOM, choice, presets, resolve, validate
+
+
+# 各平台常见的简中 UI 无衬线；只查询本机已经安装的字体，不注册或下载字体。
+SC_WINDOWS = ("Microsoft YaHei UI", "微软雅黑 UI", "Microsoft YaHei", "微软雅黑", "DengXian", "等线")
+SC_MAC = ("PingFang SC", "苹方-简", "Hiragino Sans GB")
+SC_OTHER = ("Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans CN", "思源黑体 CN",
+            "Noto Sans SC", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei")
+SC_PROBE = "界面设置文本编辑输出检查质量颜色图层设备数据齿轮标注视窗记录"
+
+
+@lru_cache(maxsize=1)
+def installed_simplified_sans():
+    """从 Qt 字体数据库挑选能覆盖常用简中界面文字的本机字体，而不是猜字体已安装。"""
+    groups = ((SC_WINDOWS, SC_MAC, SC_OTHER) if sys.platform == "win32" else
+              (SC_MAC, SC_OTHER, SC_WINDOWS) if sys.platform == "darwin" else
+              (SC_OTHER, SC_WINDOWS, SC_MAC))
+    installed = {name.casefold(): name for name in QFontDatabase.families()}
+    for group in groups:
+        for candidate in group:
+            family = installed.get(candidate.casefold())
+            if family:
+                raw = QRawFont.fromFont(QFont(family))
+                glyphs = list(raw.glyphIndexesForString(SC_PROBE)) if raw.isValid() else []
+                if len(glyphs) == len(SC_PROBE) and all(glyphs):
+                    return family
+    return None
+
+
+def default_ui_font(baseline):
+    """从宿主字体派生简中界面字体；其他文字区域、宿主自定字体栈和固定宽度字体不接管。"""
+    font = QFont(baseline)
+    if QLocale().script() != QLocale.Script.SimplifiedHanScript:
+        return font
+    families = font.families()
+    system_families = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).families()
+    if (families != system_families or font.fixedPitch() or
+            font.styleStrategy() & QFont.StyleStrategy.NoFontMerging):
+        return font
+    family = installed_simplified_sans()
+    if family:
+        # 简中 UI 的汉字和西文沿用同一族的度量；罕见字、符号仍可回退到原系统栈。
+        # ContextFontMerging 按上下文选择覆盖更多字的回退字体，而非逐字拼凑字面。
+        font.setFamilies([family, *(f for f in families if f.casefold() != family.casefold())])
+        font.setStyleStrategy(font.styleStrategy() | QFont.StyleStrategy.ContextFontMerging)
+    return font
 
 
 def current_app():
@@ -39,6 +87,8 @@ class ThemeManager(QObject):
         self.applied_qss = None
         self.pending_mode_refresh = False
         self.restoring_transaction = False
+        installed_simplified_sans.cache_clear()
+        app.fontDatabaseChanged.connect(installed_simplified_sans.cache_clear)
         app.styleHints().colorSchemeChanged.connect(self.system_changed)
 
     def system_changed(self, *_):
@@ -78,9 +128,12 @@ class ThemeManager(QObject):
             self.restore()
             return
         baseline = self.saved or (QPalette(self.app.palette()), QFont(self.app.font()), self.app.styleSheet())
-        cfg, tokens = resolve(theme, system_mode=self.system_mode(), system_font=baseline[1].family(),
-                              **options)
-        if self.saved is not None and cfg == self.config and self.tokens == tokens:
+        explicit_font = options.get("font") is not None
+        font = QFont(baseline[1]) if explicit_font else default_ui_font(baseline[1])
+        cfg, tokens = resolve(theme, system_mode=self.system_mode(), system_font=font.family(), **options)
+        if explicit_font:
+            font.setFamily(cfg["font"])
+        if self.saved is not None and cfg == self.config and self.tokens == tokens and self.app.font() == font:
             # 当前显示相同不等于下次切换意图相同，例如从显式密度恢复预设默认。
             next_request = {"theme": theme, **options}
             changed = self.request != next_request
@@ -93,8 +146,6 @@ class ThemeManager(QObject):
         if baseline[2]:
             stylesheet += "\n" + baseline[2]
         palette = make_palette(baseline[0], tokens)
-        font = QFont(baseline[1])
-        font.setFamily(cfg["font"])
         window_manager, motion = self.window_manager(), self.motion_manager()
         previous = dict(self.request)
         self.saved = baseline
@@ -172,6 +223,7 @@ def set_theme(theme="modern", *, mode="system", density=None, radius=None, mater
 
     先创建 QApplication，再调用本函数；不改变窗口继承关系。
     mode 可选 light、dark、system；accent 为 #RRGGBB，font 为字体家族名。
+    显式 font 优先。默认系统字体在简中界面优先采用已安装的简中 UI 字体；缺少时沿用宿主。
     单独关闭自绘标题栏时传 titlebar=False。backdrop 仅显式请求系统级材质，默认不请求。
     """
     manager().apply(theme, mode=mode, density=density, radius=radius, material=material,

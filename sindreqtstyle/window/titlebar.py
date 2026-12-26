@@ -1,7 +1,7 @@
 """Qt 原生窗口装饰：控件负责反馈，移动和缩放由窗口管理器执行。"""
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QEasingCurve, QObject, QPointF, QRectF, QSize, Qt, Signal, QVariantAnimation
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, Signal, QVariantAnimation
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from shiboken6 import isValid
 from PySide6.QtWidgets import QApplication, QAbstractButton, QHBoxLayout, QLabel, QMenu, QMenuBar, QMessageBox, QSizePolicy, QWidget
@@ -16,31 +16,50 @@ class CaptionButton(QAbstractButton):
         super().__init__(parent)
         self.kind = kind
         self.level = 0.0
-        self.duration = 110
+        self.hover_target = 0.0
         self.setObjectName("sindreCaption" + kind.capitalize())
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.transition = QVariantAnimation(self)
-        self.transition.setEasingCurve(QEasingCurve.Type.OutCubic)
+        from sindreqtstyle.animation import get_motion_policy
+        self.motion = get_motion_policy()
+        self.motion.policyChanged.connect(self.settle_hover)
         self.transition.valueChanged.connect(self.set_level)
         self.pressed.connect(self.update)
         self.released.connect(self.update)
 
     def set_level(self, value):
         """更新当前悬停强度，不触发全局样式重算。"""
-        self.level = float(value)
+        # 弹簧曲线只可改变时序，不得给 QColor 传入越界透明度。
+        self.level = max(0.0, min(1.0, float(value)))
         self.update()
 
+    def settle_hover(self):
+        """立即落到真实悬停目标；系统减少动效及主题切换不等待旧动画。"""
+        self.transition.stop()
+        self.set_level(self.hover_target)
+
     def event(self, event):
-        if event.type() in (QEvent.Type.Enter, QEvent.Type.Leave) and hasattr(self, "transition"):
-            target = float(event.type() == QEvent.Type.Enter)
-            self.transition.stop()
-            if self.duration:
-                self.transition.setDuration(self.duration)
-                self.transition.setStartValue(self.level)
-                self.transition.setEndValue(target)
-                self.transition.start()
-            else:
-                self.set_level(target)
+        et = event.type()
+        if hasattr(self, "transition"):
+            if et in (QEvent.Type.Enter, QEvent.Type.Leave):
+                self.hover_target = float(et == QEvent.Type.Enter)
+                policy = self.motion.get_policy()
+                self.transition.stop()
+                if (policy["enabled"] and self.isEnabled() and self.isVisible()
+                        and self.property("sindreMotion") is not False and self.level != self.hover_target):
+                    self.transition.setDuration(policy["duration_ms"])
+                    self.transition.setEasingCurve(policy["easing"])
+                    self.transition.setStartValue(self.level)
+                    self.transition.setEndValue(self.hover_target)
+                    self.transition.start()
+                else:
+                    self.set_level(self.hover_target)
+            elif (et == QEvent.Type.Hide or (et == QEvent.Type.EnabledChange and not self.isEnabled())):
+                self.hover_target = 0.0
+                self.settle_hover()
+            elif (et == QEvent.Type.DynamicPropertyChange and bytes(event.propertyName()) == b"sindreMotion"
+                  and self.property("sindreMotion") is False):
+                self.settle_hover()
         return super().event(event)
 
     def paintEvent(self, event):
@@ -131,10 +150,8 @@ class TitleBar(QWidget):
         self.setFixedHeight(height)
         for button in self.controls.values():
             button.setFixedSize(max(30, round(height * 1.1)), height)
-            button.duration = 0 if str(animation).lower() == "none" else 110
-            if not button.duration:
-                button.transition.stop()
-                button.set_level(float(button.underMouse()))
+            if str(animation).lower() == "none":
+                button.settle_hover()
         self.sync()
 
     def sync(self):

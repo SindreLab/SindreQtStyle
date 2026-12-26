@@ -19,6 +19,8 @@ def probe_font(preset, mode):
     from sindreqtstyle import set_theme
     from sindreqtstyle.widgets.gallery import Gallery
 
+    # 下方独立截图进程运行的同一 Gallery 是简中界面；公开记录其语言，不改用户 OS。
+    QtCore.QLocale.setDefault(QtCore.QLocale("zh_CN"))
     app = QtWidgets.QApplication([])
     set_theme(preset, mode=mode)
     window = Gallery()
@@ -89,11 +91,32 @@ def probe_font(preset, mode):
                               "glyphs": glyphs, "ink_sha256": masks, "missing_ink_sha256": missing_mask}, ensure_ascii=False)
         raise RuntimeError("实际 Qt 标题排版缺字或 .notdef 方框：" + details +
                            "。此截图不能作为视觉证据，请先为验收环境安装中文字体。")
+    # 按整段的真实排版判断，而不是拼接逐字探针。允许 native 展示原平台的混排基线。
+    # 缺少本机可选简中无衬线时明确标为未测，不将平台回退/字形齐全当作视觉通过。
+    from sindreqtstyle.theme.manager import installed_simplified_sans
+    available = installed_simplified_sans()
+    faces = sorted({r["family"] for r in full})
+    # QRawFont 报告物理字族（可能与本地化的请求名不同）；同样的字重/字号比较，
+    # 杜绝整段都落到另一种衬线字体、却被错标为合格。
+    requested = QtGui.QRawFont.fromFont(label.font()).familyName()
+    if preset == "native":
+        coherence = "native_baseline"
+    elif not available:
+        coherence = "not_measured_no_local_sc_ui_face"
+    elif available not in label.font().families():
+        coherence = "not_measured_host_font_override"
+    elif len(faces) == 1 and faces[0].casefold() == requested.casefold():
+        coherence = "one_shaped_sc_ui_face"
+    else:
+        raise RuntimeError(f"Qt 真实简中标题预期使用 {requested}，实际使用 {faces}；排版：{full}")
     screen = app.primaryScreen()
     return {"qt": QtCore.qVersion(), "pyside": PySide6.__version__, "os": platform.platform(),
             "qpa": app.platformName(), "screen_dpr": screen.devicePixelRatio(),
             "logical_screen": [screen.size().width(), screen.size().height()],
+            "ui_locale": QtCore.QLocale().name(),
             "cjk_probe": {"text": sample, "requested_family": label.font().family(),
+                          "requested_families": label.font().families(), "local_sc_ui_face": available,
+                          "resolved_primary_face": requested, "shaped_families": faces, "coherence": coherence,
                           "full_runs": full, "glyphs": glyphs, "ink_sha256": masks,
                           "missing_ink_sha256": missing_mask}}
 
@@ -141,7 +164,7 @@ def main():
         info = json.loads(run.stdout)
         if os.environ.get("EXPECT_QPA") and info["qpa"] != os.environ["EXPECT_QPA"]:
             raise RuntimeError(f"实际 QPA 为 {info['qpa']}，与测试要求不同")
-        command = [sys.executable, "-m", "sindreqtstyle.widgets.gallery",
+        command = [sys.executable, str(Path(__file__).resolve()), "--capture-zh-gallery",
                    "--preset", preset, "--mode", mode, "--size", args.size,
                    "--capture", str(target)]
         if page:
@@ -168,5 +191,11 @@ def main():
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "--probe-font":
         print(json.dumps(probe_font(sys.argv[2], sys.argv[3])))
+    elif len(sys.argv) >= 2 and sys.argv[1] == "--capture-zh-gallery":
+        from PySide6.QtCore import QLocale
+        from sindreqtstyle.widgets.gallery import main as gallery_main
+
+        QLocale.setDefault(QLocale("zh_CN"))
+        raise SystemExit(gallery_main(sys.argv[2:]))
     else:
         main()

@@ -157,3 +157,123 @@ def test_native_group_legend_remains_clickable_with_material_chrome():
         group.close()
         set_theme("native")
         app.sendPostedEvents(None, C.QEvent.Type.DeferredDelete)
+
+
+def test_sample_controls_update_reading_and_restore_without_resetting_nav():
+    from PySide6.QtTest import QTest
+
+    app = W.QApplication.instance() or W.QApplication([])
+    set_theme("premium", mode="dark", titlebar=False)
+    win = show_gallery()
+    try:
+        win.nav.setCurrentRow(1)
+        tabs = win.indexed[1].findChild(W.QTabWidget)
+        tabs.setCurrentIndex(1)
+        app.processEvents()
+        pane = tabs.currentWidget()
+        value = pane.findChild(W.QLabel, "measurementValue")
+        cursor = pane.findChild(W.QScrollBar, "measurementPoint")
+        assert value.text() == "24.02" and cursor.focusPolicy() == C.Qt.FocusPolicy.StrongFocus
+        cursor.setFocus()
+        QTest.keyClick(cursor, C.Qt.Key.Key_End)
+        assert value.text() == "36.04"
+        cut = next(x for x in pane.findChildren(W.QRadioButton) if x.text() == "剖视")
+        QTest.mouseClick(cut, C.Qt.MouseButton.LeftButton)
+        assert value.text() == "36.06"
+        assert any(x.text() == "超出公差" for x in pane.findChildren(W.QLabel))
+        pin = next(x for x in pane.findChildren(W.QPushButton) if x.text() == "固定测点")
+        pin.click()
+        assert not cursor.isEnabled()
+        reset = next(x for x in pane.findChildren(W.QPushButton) if x.text() == "还原设置")
+        reset.click()
+        assert value.text() == "24.02" and cursor.isEnabled() and not reset.isEnabled()
+        win.resize(840, 620)
+        for _ in range(4):
+            app.processEvents()
+        assert pane.columns.direction() == W.QBoxLayout.Direction.TopToBottom
+        # 窄窗两块仍各有自然高度，通过页面滚动区域访问后面的设置，不覆盖、不压扁。
+        first, second = (pane.columns.itemAt(i).widget() for i in range(2))
+        assert second.y() >= first.y() + first.height() and second.width() <= pane.width()
+        assert all(w.height() >= w.minimumSizeHint().height() for w in (first, second))
+    finally:
+        win.close()
+        set_theme("native")
+        app.sendPostedEvents(None, C.QEvent.Type.DeferredDelete)
+
+
+def test_catalog_filters_selection_saves_for_this_window_and_empty_results():
+    from PySide6.QtTest import QTest
+    from sindreqtstyle.widgets import Badge, Loading, SearchInput, SegmentedControl, Switch
+
+    app = W.QApplication.instance() or W.QApplication([])
+    set_theme("premium", mode="light", titlebar=False)
+    win = show_gallery()
+    try:
+        win.nav.setCurrentRow(4)
+        app.processEvents()
+        pane = win.indexed[4].findChild(W.QTabWidget).currentWidget()
+        results = pane.findChild(W.QTableWidget)
+        badge, search = pane.findChild(Badge), pane.findChild(SearchInput)
+        filters = pane.findChild(SegmentedControl)
+        selected = pane.findChild(W.QLabel, "catalogTitle")
+        save = next(x for x in pane.findChildren(W.QPushButton) if x.text() == "标记为已复核")
+        read = next(x for x in pane.findChildren(W.QPushButton) if x.text() == "重新读取列表")
+        local = next(x for x in pane.findChildren(Switch) if "仅当前工件" in x.text())
+        assert results.rowCount() == 5 and save.isEnabled()
+        local.click()
+        assert results.rowCount() == 3
+        filters.set_index(1)
+        assert results.rowCount() == 2
+        QTest.mouseClick(save, C.Qt.MouseButton.LeftButton)
+        assert results.rowCount() == 1 and "中心孔" in selected.text()
+        filters.set_index(2)
+        search.setText("定位法兰")
+        assert results.rowCount() == 1 and badge.text() == "已复核" and not save.isEnabled()
+        search.setText("不存在")
+        assert not results.rowCount() and not save.isEnabled() and selected.text() == "没有匹配的图纸"
+        search.clear()
+        read.click()
+        assert not read.isEnabled() and pane.findChild(Loading).isVisible()
+        QTest.qWait(650)
+        assert read.isEnabled() and not pane.findChild(Loading).isVisible() and results.rowCount() == 2
+    finally:
+        win.close()
+        set_theme("native")
+        app.sendPostedEvents(None, C.QEvent.Type.DeferredDelete)
+
+
+def test_palette_empty_search_stays_editable_and_clear_restores_keyboard():
+    from PySide6.QtTest import QTest
+    from sindreqtstyle.widgets import CommandPalette
+
+    app = W.QApplication.instance() or W.QApplication([])
+    set_theme("premium", mode="dark", titlebar=False)
+    palette = CommandPalette(["查找图纸", "创建记录"])
+    empty_palette = CommandPalette([])
+    selections = []
+    palette.selected.connect(selections.append)
+    try:
+        palette.show()
+        app.processEvents()
+        palette.search.setFocus()
+        QTest.keyClicks(palette.search, "not-found")
+        assert palette.empty.isVisible() and palette.empty_title.text() == "没有匹配的命令"
+        assert palette.search.hasFocus() and palette.clear_search.isVisible()
+        QTest.keyClick(palette.search, C.Qt.Key.Key_Return)
+        assert palette.isVisible() and not selections
+        QTest.mouseClick(palette.clear_search, C.Qt.MouseButton.LeftButton)
+        assert not palette.search.text() and palette.search.hasFocus() and palette.commands.isVisible()
+        palette.search.setText("记录")
+        QTest.keyClick(palette.search, C.Qt.Key.Key_Return)
+        assert selections == ["创建记录"]
+        empty_palette.show()
+        app.processEvents()
+        assert empty_palette.empty.isVisible() and not empty_palette.clear_search.isVisible()
+        assert empty_palette.empty_title.text() == "暂无可用命令"
+        QTest.keyClick(empty_palette, C.Qt.Key.Key_Escape)
+        assert not empty_palette.isVisible()
+    finally:
+        palette.close()
+        empty_palette.close()
+        set_theme("native")
+        app.sendPostedEvents(None, C.QEvent.Type.DeferredDelete)

@@ -15,6 +15,8 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import getCppPointer, isValid
 
+from ..style.engine import draw_progress, native_progress_label
+
 
 def motion_sensitive(container: QWidget) -> bool:
     """弹窗启闭时排除真实渲染视口和原生子窗，不扫描每一帧。"""
@@ -104,9 +106,30 @@ class Feedback(QWidget):
             self.done = True
             self.animation.stop()
             self.hide()
+            if self.kind == "tab":
+                self.show_tab_indicator(False)
             self.deleteLater()
 
+    def show_tab_indicator(self, moving):
+        """只在位移期间隐藏原生选中边，保留页签背景、焦点、几何与业务信号。"""
+        tab = self.parentWidget()
+        if tab is None or not isValid(tab) or (tab.property("sindreTabIndicatorMoving") is True) == moving:
+            return
+        tab.setProperty("sindreTabIndicatorMoving", True if moving else None)
+        # QSS 匹配会缓存动态属性。只在一次动画的首尾刷新当前栏，不逐帧 polish。
+        style = tab.style()
+        style.unpolish(tab)
+        style.polish(tab)
+        tab.update()
+
+    def tab_frame(self):
+        """返回当前画面内的指示线，快速换页从这一帧继续，不能跳回旧页签。"""
+        a, b = self.begin, self.end
+        return QRectF(*(x + (y-x) * self.phase for x, y in zip(a.getRect(), b.getRect())))
+
     def play(self):
+        if self.kind == "tab":
+            self.show_tab_indicator(True)
         duration, curve = motion_curve(self.tokens.get("animation", "subtle"),
                                        self.tokens.get("duration_ms", 150))
         self.animation.setDuration(duration)
@@ -133,19 +156,29 @@ class Feedback(QWidget):
             r = QRectF(self.rect()).adjusted(1., 1., -1., -1.)
             radius = max(0., min(float(self.tokens.get("radius", 5)), r.height() / 2))
             if self.kind == "tab":
-                a, b = self.begin, self.end
-                box = QRectF(*(x + (y - x) * self.phase for x,y in zip(
-                    (a.x(), a.y(), a.width(), a.height()), (b.x(), b.y(), b.width(), b.height()))))
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(pulse_color(ink, .95 * (1 - t * .55)))
-                p.drawRoundedRect(box, 1., 1.)
+                p.setBrush(QColor(focus if w.hasFocus() else ink))
+                p.drawRoundedRect(self.tab_frame(), 1., 1.)
             elif self.kind == "progress":
                 self.paint_progress(p, w)
-            elif self.kind == "mark":
+            elif self.kind in ("mark", "mark-press"):
                 opt = QStyleOptionButton()
                 w.initStyleOption(opt)
                 element = QStyle.SubElement.SE_RadioButtonIndicator if isinstance(w, QRadioButton) else QStyle.SubElement.SE_CheckBoxIndicator
                 ir = QRectF(w.style().subElementRect(element, opt, w))
+                if self.kind == "mark":
+                    # 只重画上一态的指示器，再逐帧露出原生新态；文字/焦点/业务值始终真实。
+                    states = QStyle.StateFlag
+                    opt.state &= ~(states.State_On | states.State_Off | states.State_NoChange)
+                    opt.state |= {Qt.CheckState.Checked: states.State_On, Qt.CheckState.Unchecked: states.State_Off,
+                                  Qt.CheckState.PartiallyChecked: states.State_NoChange}[self.begin]
+                    control = (QStyle.ControlElement.CE_RadioButton if isinstance(w, QRadioButton)
+                               else QStyle.ControlElement.CE_CheckBox)
+                    p.save()
+                    p.setClipRect(ir)
+                    p.setOpacity(1.0 - t)
+                    w.style().drawControl(control, opt, p, w)
+                    p.restore()
                 spread = 1 + t * 2
                 ir.adjust(-spread,-spread,spread,spread)
                 p.setBrush(Qt.BrushStyle.NoBrush)
@@ -193,7 +226,10 @@ class Feedback(QWidget):
         bar.initStyleOption(opt)
         opt.minimum, opt.maximum = 0, 1_000_000
         opt.progress = round(self.fraction() * opt.maximum)
-        bar.style().drawControl(QStyle.ControlElement.CE_ProgressBar, opt, painter, bar)
+        if native_progress_label(bar):
+            draw_progress(painter, bar, opt)
+        else:
+            bar.style().drawControl(QStyle.ControlElement.CE_ProgressBar, opt, painter, bar)
 
 
 class MotionManager(QObject):
@@ -204,7 +240,7 @@ class MotionManager(QObject):
     INPUTS = (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit, QComboBox)
     WATCH = frozenset((QEvent.Type.Show, QEvent.Type.Hide, QEvent.Type.Resize, QEvent.Type.Enter, QEvent.Type.Leave,
                        QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease, QEvent.Type.FocusIn,
-                       QEvent.Type.KeyPress, QEvent.Type.KeyRelease))
+                       QEvent.Type.KeyPress, QEvent.Type.KeyRelease, QEvent.Type.DynamicPropertyChange))
 
     def __init__(self, app: QApplication):
         super().__init__(app)
@@ -311,18 +347,44 @@ class MotionManager(QObject):
         return getattr(preference, "name", "") == "ReducedMotion"
 
     def watch_value(self, widget):
-        if not isinstance(widget, (QTabBar, QProgressBar)):
+        if not isinstance(widget, (QTabBar, QProgressBar, QCheckBox, QRadioButton)):
+            return
+        if isinstance(widget, (QCheckBox, QRadioButton)) and widget.property("sindreOwnsIndicatorMotion") is True:
             return
         key = getCppPointer(widget)[0]
         if key in self.connected:
             return
-        if isinstance(widget, QTabBar):
+        callback = self.value_changed
+        if isinstance(widget, QCheckBox):
+            value, signal, callback = widget.checkState(), widget.checkStateChanged, self.mark_changed
+        elif isinstance(widget, QRadioButton):
+            value, signal, callback = self.mark_state(widget), widget.toggled, self.mark_changed
+        elif isinstance(widget, QTabBar):
             value, signal = widget.currentIndex(), widget.currentChanged
         else:
             value, signal = widget.value(), widget.valueChanged
-        signal_link = signal.connect(self.value_changed)
+        signal_link = signal.connect(callback)
         destroy_link = widget.destroyed.connect(lambda _=None, identity=key: self.connected.pop(identity, None))
         self.connected[key] = [value, signal_link, destroy_link]
+
+    @staticmethod
+    def mark_state(widget):
+        """保留复选框的第三态；单选按钮按实际互斥状态读取。"""
+        if isinstance(widget, QCheckBox):
+            return widget.checkState()
+        return Qt.CheckState.Checked if widget.isChecked() else Qt.CheckState.Unchecked
+
+    @Slot()
+    def mark_changed(self):
+        """只在真实选中状态改变时过渡，兼容键盘、业务更新及互斥组取消。"""
+        widget = self.sender()
+        if not self.listening or widget is None or not isValid(widget):
+            return
+        record = self.connected.get(getCppPointer(widget)[0])
+        if record is not None:
+            previous, record[0] = record[0], self.mark_state(widget)
+            if previous != record[0]:
+                self.start(widget, "mark", previous, record[0])
 
     @Slot(int)
     def value_changed(self, value):
@@ -336,8 +398,16 @@ class MotionManager(QObject):
         if not widget.isVisible() or previous == value:
             return
         if isinstance(widget, QTabBar):
-            if 0 <= previous < widget.count() and 0 <= value < widget.count():
+            # 有自己的页签装饰时保留原生/业务样式，不强追加另一种指示器。
+            local = widget
+            while local is not None and "::tab" not in local.styleSheet().lower():
+                local = local.parentWidget()
+            if 0 <= previous < widget.count() and 0 <= value < widget.count() and local is None:
                 self.start(widget, "tab", tab_edge(widget, previous), tab_edge(widget, value))
+            else:
+                current = self.existing(widget)
+                if current is not None and current.kind == "tab":
+                    current.dispose()
         elif isinstance(widget, QProgressBar):
             low, high = widget.minimum(), widget.maximum()
             if high <= low or previous < low or value < low:
@@ -357,6 +427,12 @@ class MotionManager(QObject):
                 or widget.property("sindreMotion") is False):
             return
         old = self.existing(widget)
+        if old is not None and old.kind == kind == "tab":
+            old.begin, old.end = old.tab_frame(), b
+            old.animation.stop()
+            old.phase = 0.
+            old.animation.start()
+            return
         if old is not None and old.kind == kind == "progress":
             # 高频进度信号只重定一次已有动画，不在事件循环阻塞期间堆积待删子控件。
             old.begin, old.end, old.phase = a, b, 0.
@@ -374,6 +450,13 @@ class MotionManager(QObject):
             return False
         et = event.type()
         if et not in self.WATCH or not isinstance(widget, QWidget) or isinstance(widget, Feedback):
+            return False
+        if et == QEvent.Type.DynamicPropertyChange:
+            if (isinstance(widget, QTabBar) and bytes(event.propertyName()) == b"sindreMotion"
+                    and widget.property("sindreMotion") is False):
+                current = self.existing(widget)
+                if current is not None and current.kind == "tab":
+                    current.dispose()
             return False
         if et in (QEvent.Type.Show, QEvent.Type.Hide) and isinstance(widget, QAbstractItemView):
             combo = combo_owner(widget)
@@ -403,7 +486,11 @@ class MotionManager(QObject):
         if et == QEvent.Type.Resize:
             previous = self.existing(widget)
             if previous is not None and previous.kind != "exit":
-                previous.setGeometry(widget.rect())
+                if (previous.kind == "tab" and (widget.currentIndex() < 0
+                        or previous.end != tab_edge(widget, widget.currentIndex()))):
+                    previous.dispose()
+                else:
+                    previous.setGeometry(widget.rect())
             return False
         if et == QEvent.Type.FocusIn and isinstance(widget, self.INPUTS):
             current = self.existing(widget)
@@ -435,7 +522,9 @@ class MotionManager(QObject):
             else:
                 return False
             if isinstance(widget, (QCheckBox, QRadioButton)):
-                self.start(widget, "mark")
+                # 按下是接触反馈；移出取消、点击已选单选项不会伪造选中变化。
+                if pressed and widget.property("sindreOwnsIndicatorMotion") is not True:
+                    self.start(widget, "mark-press")
             elif isinstance(widget, QSlider):
                 self.start(widget, "handle")
             else:

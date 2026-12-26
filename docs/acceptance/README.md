@@ -4,6 +4,8 @@
 
 [真实 Linux 开发快照：wheel、DPI 原图、千次稳定性和 3000 次内存对照](linux-qt6.12-offscreen.md)。其他平台按各次 CI 实际结果单列。 另见[增量实测：锁定安装、软件 VTK 帧率、Windows DWM 和明确的失败项](desktop-preview-2.md)。
 
+[本轮整合：真实控件、交互与仍待人工/设备验收的边界](visual-round3.md)。
+
 ## 最短复现路径
 
 在目标桌面会话用 Python 3.12；终端在仓库根目录：

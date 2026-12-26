@@ -102,6 +102,57 @@ def luminance(value):
     return sum(v * w for v, w in zip(linear, (.2126, .7152, .0722)))
 
 
+def contrast(first, second):
+    """以 sRGB 相对亮度计算两个不透明颜色的对比度。"""
+    dark, light = sorted((luminance(first), luminance(second)))
+    return (light + .05) / (dark + .05)
+
+
+def toward_readable(start, end, backgrounds, ratio):
+    """沿一条色阶线找到第一个达标的 8 位颜色，已达标时完全保留原色。"""
+    def visible(candidate):
+        return all(contrast(candidate, background) >= ratio for background in backgrounds)
+
+    if visible(start):
+        return start
+    if not visible(end):
+        return end
+    low, high = 0., 1.
+    for _ in range(9):
+        middle = (low + high) / 2
+        if visible(blend(start, end, middle)):
+            high = middle
+        else:
+            low = middle
+    return blend(start, end, high)
+
+
+def control_contrasts(t):
+    """派生操作轮廓与进度用色，不改变品牌色、分隔线或业务控件的画法。
+
+    Qt 的样式表默认不区分填充区和未填区的文字颜色。分别选择可读前景，
+    只在品牌填充与轨道几乎同色时调节填充；不改变主题本身的品牌色。
+    """
+    surfaces = [t["window"], t["surface"], t["surface_alt"]]
+    extremes = ("#000000", "#FFFFFF")
+    edge_end = max(extremes, key=lambda ink: min(contrast(ink, bg) for bg in surfaces))
+    t["indicator_outline"] = toward_readable(t["border"], edge_end, surfaces, 3.55)
+    t["indicator_hover"] = toward_readable(t["muted"], edge_end, surfaces, 3.9)
+    t["indicator_focus"] = toward_readable(t["focus"], edge_end, surfaces, 3.55)
+    t["indicator_checked_edge"] = toward_readable(t["accent"], edge_end, surfaces, 3.55)
+
+    track = t["surface_alt"]
+    against = lambda background: max(extremes, key=lambda ink: contrast(ink, background))
+    def readable(ink, background):
+        return toward_readable(ink, against(background), [background], 4.65)
+
+    fill = toward_readable(t["accent"], against(track), [track], 3.18)
+    inactive = toward_readable(t["disabled_text"], against(track), [track], 3.18)
+    t.update(progress_track=track, progress_ink=readable(t["text"], track), progress_fill=fill,
+             progress_fill_ink=readable(t["accent_text"], fill), progress_disabled_fill=inactive,
+             progress_disabled_ink=readable(t["text"], inactive))
+
+
 def ink_dir(ink):
     shade = "light-ink" if luminance(ink) > .4 else "dark-ink"
     return (ROOT / "icons" / shade).as_posix()
@@ -158,6 +209,7 @@ def resolve(name, *, system_mode, system_font, **options):
             t[key] = gradient(bottom, top) if role == "pressed" else gradient(top, bottom)
         else:
             t[key] = blend(base, t["window"], .22) if cfg["material"] == "solid" else base
+    control_contrasts(t)
     # 交互色向对比更高的一端变化；不能让正常态清晰而按下时文字消失。
     ink_luma = luminance(t["accent_text"])
     for key, share in (("accent_hover", .06), ("accent_pressed", .11)):

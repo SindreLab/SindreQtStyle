@@ -68,8 +68,12 @@ def test_gallery_native_compare_in_child_process():
     set_theme("studio",mode="dark")
     window=show_gallery()
     window.resize(800,600)
+    window.nav.setCurrentRow(4)
+    tabs = window.indexed[4].findChild(W.QTabWidget)
+    tabs.setCurrentIndex(1)
     app.processEvents()
     window.compare()
+    assert window.nav.currentRow() == 4 and tabs.currentIndex() == 1
     deadline=time.monotonic()+30
     while window._comparison is not None and time.monotonic()<deadline:
         QTest.qWait(50)

@@ -1,5 +1,9 @@
 # 真实 Qt 控件截图
 
+**本轮整合版本实拍：** [Modern 检验工作台，1280×820](round3-modern-inspection.png) · [Premium 深色测点读数，1920×1080](round3-premium-measurement.png) · [进度和单选轮廓前后实拍](native-legibility-before-after.png)。前两张来自同一个已安装的 Linux wheel，真实 PySide6 6.12.1 离屏控件，100% 逻辑缩放。完整主题、交互帧与性能口径见[整合验收记录](../acceptance/visual-round3.md)。下面的历史图片有意保留原样，不拿旧图当本轮结果。
+
+## 历史：第一轮 Gallery 原图
+
 七张图使用同一个 Gallery、相同的合成工程数据，运行真实 Python 3.12.16 / PySide6 6.12.1。Linux Qt offscreen，1280×820 逻辑与物理像素，DPR=1。它们是客户端绘制结果，不包括桌面合成器、系统阴影、Windows Snap 菜单或硬件 GPU 验收。没有浏览器模拟、AI 生成图或第三方商业素材。
 
 | 主题 | 浅色 | 深色 |
@@ -38,3 +42,17 @@ uv run python -m sindreqtstyle.widgets.gallery --preset premium --mode dark --si
 Qt 的 ItemView 初始显示和模式切换可能保留上次原生尺寸/属性缓存。新实现仅在相应 Qt 事件到达后合并原生布局请求，必要时更新 QSS 属性缓存；不安装自定义 delegate、不替换业务模型、不启动全局轮询。初次显示、三档密度、显式尺寸提示、运行时图标模式、模型颜色、键盘选区、多列树和主题恢复均有实际回归。
 
 [复现脚本](../../tests/visual/capture_native_settings.py)；从各独立安装环境运行 `python tests/visual/capture_native_settings.py light capture`（深色用 `dark`，Modern 用 `modern`）。[同窗 SHA-256 记录](native-controls-round2-evidence.json)。原生客户区不代表系统合成器、屏幕或用户审美签收。
+
+
+### 原生进度与选择轮廓 · 定向可读性
+
+[真实前后对照（996×764）](native-legibility-before-after.png) · [逐项像素数据](native-legibility-evidence.json)
+
+在相同的普通 QWidget 窗口中，不改原控件、不加业务 QSS，比较 `fa0e20e2` 与候选 wheel。六套主题明暗组合各看 10%、50%、90%；50% 是文字同时落在填充和轨道上的情况。Qt/PySide6 6.12.1，Linux offscreen，DPR 1。图中六个窗口从原始帧无缩放拼版，不是网页或设计稿；前后两行的百分比、字体和布局条件相同。它只证明这两类控件的结果，不代表整套设计、操作系统或实际 CAD 应用已经验收。
+
+- 50% 时，六组填充侧字芯的实测对比度从 **1.65–2.87:1** 变为 **5.17–8.04:1**；另一半轨道从 **9.07–11.09:1** 变为 **11.86–13.30:1**。比较相同 QWidget 显示/隐藏文字的像素，小数字抗锯齿最外缘不当成实心字色。
+- 可点击、未选中的单选圈对内底的实测对比度从 **1.31–1.57:1** 变为 **3.52–3.95:1**。装饰线不跟着变粗；禁用仍是单独的视觉状态。
+- 窄竖向条按 Qt 指定的阅读方向显示文字；横向 RTL、反向填充、自定义文字、禁用与近轨道品牌色见自动化检查。宿主自绘、局部样式表或自有全局进度条选择器不抢绘，宿主此时负责文字对比。
+- 主题仅映射带 QWidget 上下文且新请求的标准“打开文件/保存”图标。显式赋值、应用已有的图标、系统警告等不改；恢复 `native` 后重新请求得到平台图标。
+
+从已安装 wheel 的环境运行 `python tests/visual/test_native_legibility.py OUT` 可生成六张原始 PNG 与对应 JSON；按需设置 `QT_QPA_PLATFORM` 和 `QT_SCALE_FACTOR` 复核其他环境。

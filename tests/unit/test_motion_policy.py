@@ -268,3 +268,173 @@ def test_render_widget_is_detected_even_as_root_and_dialog_finishes(rig):
     done = QSignalSpy(plain.finished)
     plain.accept()
     assert done.count() == 1 and not plain.isVisible() and plain.windowOpacity() == 1
+
+
+@pytest.mark.parametrize("mode,easing,duration", [
+    ("subtle", QEasingCurve.Type.OutCubic, 150), ("mechanical", QEasingCurve.Type.OutQuad, 105),
+    ("spring", QEasingCurve.Type.OutBack, 180), ("none", QEasingCurve.Type.Linear, 0)])
+def test_titlebar_real_hover_obeys_policy(rig, mode, easing, duration):
+    """原生窗口按钮采用相同的时序；系统无障碍偏好模拟只限本测试对象。"""
+    from PySide6.QtCore import QAbstractAnimation, QPointF
+    from PySide6.QtGui import QEnterEvent
+    from sindreqtstyle import get_titlebar
+    host, _, policy = rig
+    set_theme("premium", mode="light", animation=mode)
+    host.show()
+    QApplication.processEvents()
+    button = get_titlebar(host).controls["close"]
+    point = QPointF(button.rect().center())
+    def enter():
+        QApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
+        QApplication.sendEvent(button, QEnterEvent(point, point, QPointF(button.mapToGlobal(point.toPoint()))))
+    enter()
+    running = QAbstractAnimation.State.Running
+    assert (button.transition.state() == running) == bool(duration)
+    if duration:
+        assert button.transition.duration() == duration and button.transition.easingCurve().type() == easing
+        button.transition.setCurrentTime(24)
+        assert 0 < button.level < 1
+        policy.accessibility.name = "ReducedMotion"
+        policy.preference_changed()
+    assert button.transition.state() != running and button.level == 1.
+    # 保证快速离开时不会重新播放，交互终态仍正确。
+    QApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
+    assert button.transition.state() != running and button.level == 0.
+
+
+def test_mark_follows_real_state_not_release(rig):
+    """覆盖键盘、撤销点击、业务回填、三态、互斥取消及自绘 Switch。"""
+    from PySide6.QtCore import QPoint
+    from PySide6.QtWidgets import QCheckBox, QRadioButton
+    from sindreqtstyle.widgets import Switch
+    host, layout, policy = rig
+    box = QCheckBox("Select by region")
+    box.setTristate(True)
+    first, second = QRadioButton("First"), QRadioButton("Second")
+    switch = Switch("Show guides")
+    for w in (box, first, second, switch):
+        layout.addWidget(w)
+    set_theme("modern", mode="light", animation="mechanical", titlebar=False)
+    host.show()
+    QApplication.processEvents()
+    click = QSignalSpy(box.clicked)
+    QTest.mousePress(box, Qt.MouseButton.LeftButton, pos=QPoint(8, box.height()//2))
+    QTest.mouseRelease(box, Qt.MouseButton.LeftButton, pos=QPoint(-8, -8))
+    assert click.count() == 0 and box.checkState() == Qt.CheckState.Unchecked
+    assert policy.existing(box) is None or policy.existing(box).kind != "mark"
+    box.setCheckState(Qt.CheckState.PartiallyChecked)
+    layer = policy.existing(box)
+    assert layer is not None and layer.kind == "mark"
+    assert (layer.begin, layer.end) == (Qt.CheckState.Unchecked, Qt.CheckState.PartiallyChecked)
+    QTest.keyClick(box, Qt.Key.Key_Space)
+    assert box.checkState() == Qt.CheckState.Checked and click.count() == 1
+    assert policy.existing(box).begin == Qt.CheckState.PartiallyChecked
+    first.setChecked(True)
+    second.setChecked(True)
+    assert not first.isChecked() and second.isChecked()
+    assert policy.existing(first).end == Qt.CheckState.Unchecked
+    assert policy.existing(second).end == Qt.CheckState.Checked
+    switch.setChecked(True)
+    assert policy.existing(switch) is None and switch._slide.state().name == "Running"
+    assert not host.grab().isNull()
+    set_animation("none")
+    box.setCheckState(Qt.CheckState.Unchecked)
+    assert policy.existing(box) is None and not box.isChecked()
+
+
+@pytest.mark.parametrize("shape,gallery", [
+    ("RoundedNorth",False), ("RoundedSouth",False), ("RoundedWest",False),
+    ("RoundedEast",False), ("RoundedNorth",True)])
+def test_tab_single_moving_indicator_and_native_final(rig, shape, gallery):
+    """用当前 QWidget 的像素验证旧、目标两个位置不可同时出现选中线；包括工作台专用样式。"""
+    from PySide6.QtWidgets import QTabBar
+    from sindreqtstyle import get_color
+    from sindreqtstyle.animation import tab_edge
+    host, layout, policy = rig
+    bar = QTabBar()
+    if gallery:
+        bar.setObjectName("galleryPageTabBar")
+    bar.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    bar.setShape(getattr(QTabBar.Shape, shape))
+    for label in ("Edit", "Review", "Export"):
+        bar.addTab(label)
+    vertical = shape.endswith(("West","East"))
+    bar.setFixedSize(42,330) if vertical else bar.setFixedSize(330,40)
+    layout.addWidget(bar)
+    set_theme("premium", mode="light", animation="spring", titlebar=False)
+    host.show()
+    QApplication.processEvents()
+
+    def ink(index):
+        image = bar.grab().toImage()
+        pt = tab_edge(bar, index).center() * image.devicePixelRatio()
+        pixel = image.pixelColor(pt.toPoint())
+        # 可容许边缘抗锯齿，但不可把无彩色背景当指示线。
+        color = QColor(get_color("accent"))
+        return max(abs(a-b) for a,b in zip(pixel.getRgb()[:3], color.getRgb()[:3])) <= 40
+
+    assert ink(0) and not ink(2)
+    rects = [bar.tabRect(i) for i in range(bar.count())]
+    bar.setCurrentIndex(2)
+    active = policy.existing(bar)
+    assert active is not None and active.kind == "tab"
+    assert ink(0) and not ink(2), "不能既有旧位置运动条，又有新位置静态条"
+    assert [bar.tabRect(i) for i in range(bar.count())] == rects
+    # 忙碌的 GUI 线程可能晚派发最后一次动画事件；等真正释放，不能把睡够时间当完成。
+    timer = QElapsedTimer()
+    timer.start()
+    while policy.existing(bar) is not None and timer.elapsed() < 1800:
+        QTest.qWait(10)
+    QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
+    assert not ink(0) and ink(2)
+    assert policy.existing(bar) is None
+    assert bar.property("sindreTabIndicatorMoving") is None
+
+
+def test_tab_retarget_from_displayed_frame_restore_and_local_style(rig):
+    """连续换页不重建层；关闭、控件退出、局部样式与移除最后一页均无残留。"""
+    from PySide6.QtWidgets import QTabBar
+    from sindreqtstyle.animation import Feedback
+    host, layout, policy = rig
+    bar = QTabBar()
+    for name in ("Edit", "Review", "Export"):
+        bar.addTab(name)
+    layout.addWidget(bar)
+    set_theme("premium", mode="light", animation="subtle", titlebar=False)
+    host.show()
+    QApplication.processEvents()
+    calls=QSignalSpy(bar.currentChanged)
+    bar.setCurrentIndex(2)
+    layer=policy.existing(bar)
+    layer.animation.setCurrentTime(36)
+    from PySide6.QtCore import QRectF
+    displayed=QRectF(*(a+(b-a)*layer.phase for a,b in zip(layer.begin.getRect(), layer.end.getRect())))
+    bar.setCurrentIndex(1)
+    assert calls.count()==2 and policy.existing(bar) is layer and layer.begin==displayed
+    for i in range(90):
+        bar.setCurrentIndex(i%3)
+    assert len(bar.findChildren(Feedback))==1
+    set_animation("none")
+    assert policy.existing(bar) is None and bar.property("sindreTabIndicatorMoving") is None
+    bar.setCurrentIndex(0)
+    assert policy.existing(bar) is None
+    set_animation("spring")
+    bar.setCurrentIndex(1)
+    assert policy.existing(bar) is not None
+    bar.setProperty("sindreMotion",False)
+    assert policy.existing(bar) is None and bar.property("sindreTabIndicatorMoving") is None
+    bar.setProperty("sindreMotion",True)
+    bar.setCurrentIndex(2)
+    bar.hide()
+    assert policy.existing(bar) is None and bar.property("sindreTabIndicatorMoving") is None
+    bar.show()
+    bar.setStyleSheet("QTabBar::tab:selected {border-bottom: 3px solid #CB7644;}")
+    bar.setCurrentIndex(0)
+    assert policy.existing(bar) is None and "#CB7644" in bar.styleSheet()
+    bar.setStyleSheet("")
+    host.setStyleSheet("QLabel { color: #BB5511; }")
+    bar.setCurrentIndex(1)
+    assert policy.existing(bar) is not None, "父窗中与页签无关的样式不应关闭反馈"
+    while bar.count():
+        bar.removeTab(0)
+    assert policy.existing(bar) is None and bar.property("sindreTabIndicatorMoving") is None

@@ -50,15 +50,15 @@ QCheckBox, QRadioButton { color: ${text}; spacing: ${spacing}px; }
 QCheckBox:disabled, QRadioButton:disabled { color: ${disabled_text}; }
 QCheckBox::indicator, QRadioButton::indicator {
     width: 14px; height: 14px;
-    border: 1px solid ${border}; background: ${surface};
+    border: 1px solid ${indicator_outline}; background: ${surface};
 }
 QCheckBox::indicator { border-radius: 3px; }
 QRadioButton::indicator { border-radius: 8px; }
-QCheckBox::indicator:hover:enabled, QRadioButton::indicator:hover:enabled { border-color: ${muted}; }
-QCheckBox::indicator:focus, QRadioButton::indicator:focus { border-color: ${focus}; }
-QCheckBox::indicator:pressed:enabled, QRadioButton::indicator:pressed:enabled { background: ${pressed}; }
+QCheckBox::indicator:hover:enabled, QRadioButton::indicator:hover:enabled { border-color: ${indicator_hover}; }
+QCheckBox::indicator:focus, QRadioButton::indicator:focus { border-color: ${indicator_focus}; }
+QCheckBox::indicator:pressed:enabled, QRadioButton::indicator:pressed:enabled { background: ${pressed}; border-color: ${indicator_focus}; }
 QCheckBox::indicator:checked, QCheckBox::indicator:indeterminate, QRadioButton::indicator:checked {
-    background: ${accent}; border-color: ${accent};
+    background: ${accent}; border-color: ${indicator_checked_edge};
 }
 QCheckBox::indicator:checked { image: url("${on_accent_icon_dir}/check.svg"); }
 QCheckBox::indicator:indeterminate { image: url("${on_accent_icon_dir}/minus.svg"); }
@@ -138,9 +138,11 @@ QSlider::sub-page:horizontal:disabled, QSlider::add-page:vertical:disabled { bac
 
 QProgressBar {
     border: 1px solid ${border}; border-radius: 3px;
-    background: ${surface_alt}; color: ${text}; text-align: center;
+    background: ${progress_track}; color: ${progress_ink};
+    selection-color: ${progress_fill_ink}; text-align: center;
 }
-QProgressBar::chunk { background: ${accent}; border-radius: 2px; }
-QProgressBar::chunk:disabled { background: ${disabled_text}; }
+QProgressBar::chunk { background: ${progress_fill}; border-radius: 2px; }
+QProgressBar:disabled { color: ${progress_ink}; selection-color: ${progress_disabled_ink}; }
+QProgressBar::chunk:disabled { background: ${progress_disabled_fill}; }
 /* QDial/QLCDNumber 继续由平台样式与调色板绘制，而不是给原生绘制覆盖一个实心方框。 */
 QLCDNumber { color: ${text}; }

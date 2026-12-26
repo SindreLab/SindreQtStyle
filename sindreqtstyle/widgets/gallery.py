@@ -31,8 +31,14 @@ class Editor(W.QWidget):
         from sindreqtstyle import get_theme, get_themes
         self.setWindowTitle("主题编辑器 · SindreQtStyle")
         layout = W.QVBoxLayout(self)
-        layout.addWidget(label("主题编辑器",20,True))
-        layout.addWidget(label("调整当前应用的外观，不写入用户配置。",10,muted=True))
+        layout.setContentsMargins(24, 16, 24, 15)
+        layout.setSpacing(8)
+        layout.addWidget(label("主题编辑器", 20, True))
+        self.applied_line = label("", 10, muted=True)
+        self.applied_line.setAccessibleName("当前已应用外观")
+        self.applied_line.setWordWrap(True)
+        layout.addWidget(self.applied_line)
+        layout.addSpacing(4)
         groups = W.QWidget()
         groups.setMaximumWidth(1100)
         groups.setSizePolicy(W.QSizePolicy.Policy.Expanding, W.QSizePolicy.Policy.Fixed)
@@ -53,12 +59,14 @@ class Editor(W.QWidget):
             "material": ("材质", [("平面","flat"),("悬浮","elevated"),("玻璃","glass"),("实色","solid")]),
             "animation": ("动效", [("轻微","subtle"),("弹簧","spring"),("机械","mechanical"),("关闭","none")]),
             "shadow": ("阴影", [("无","none"),("轻量","light"),("增强","enhanced")]),
-            "backdrop": ("系统背景（仅支持的 Windows）",
+            "backdrop": ("窗口背景",
                          [("不启用", "none"), ("尝试 Mica", "mica"), ("尝试 Acrylic", "acrylic")]),
         }
         for key, (title, choices) in self.choices.items():
             select = W.QComboBox()
             select.setAccessibleName(title)
+            if key == "backdrop":
+                select.setToolTip("仅在支持的 Windows 桌面尝试使用该背景；其他平台保持普通背景。")
             select.setObjectName("editor_" + key)
             if key not in {"theme","mode"}:
                 select.addItem("使用主题默认", None)
@@ -81,10 +89,11 @@ class Editor(W.QWidget):
         self.chrome = W.QCheckBox("使用自定义标题栏（平台支持时）")
         self.chrome.setChecked(True)
         self.advanced_form.addRow("窗口", self.chrome)
-        self.note = label("",9,muted=True)
+        self.note = label("未覆盖的选项沿用预设；修改仅在本次应用中生效。", 9, muted=True)
         self.note.setWordWrap(True)
         self.note.setAccessibleName("主题更新状态")
         buttons = compact_row(action("应用外观", self.apply, primary=True), action("恢复原生", self.native))
+        layout.addSpacing(4)
         buttons.setMaximumWidth(300)
         layout.addWidget(buttons)
         self.note.setMaximumWidth(780)
@@ -92,6 +101,11 @@ class Editor(W.QWidget):
         layout.addStretch()
         # 编辑中采用显式“应用”避免反复重建标题栏及意外丢失焦点。
         self.fields["theme"].currentIndexChanged.connect(self._reset_overrides)
+        for select in self.fields.values():
+            select.currentIndexChanged.connect(self._draft_changed)
+        self.accent.textEdited.connect(self._draft_changed)
+        self.font_family.textEdited.connect(self._draft_changed)
+        self.chrome.clicked.connect(self._draft_changed)
         opts=get_theme()
         self.refresh(opts)
         from sindreqtstyle.theme.manager import manager
@@ -118,6 +132,9 @@ class Editor(W.QWidget):
         self.accent.clear()
         self.font_family.clear()
 
+    def _draft_changed(self, *_):
+        self.note.setText("有未应用的修改。点击“应用外观”后才会更新所有窗口。")
+
     def refresh(self, opts):
         # 表单显示用户提交的请求，不把渲染所用的实际颜色等默认值锁成显式覆盖。
         from sindreqtstyle.theme.manager import current_request
@@ -131,6 +148,14 @@ class Editor(W.QWidget):
             idx = select.findData(value)
             with C.QSignalBlocker(select):
                 select.setCurrentIndex(max(0, idx))
+        current = opts.get("theme", "native")
+        if current == "native":
+            self.applied_line.setText("当前使用 Qt 原生外观。")
+        else:
+            mode = {"light": "浅色", "dark": "深色"}.get(opts.get("resolved_mode"), "跟随系统")
+            density = {"normal": "常规", "compact": "紧凑", "comfortable": "宽松"}.get(opts.get("density"), "预设")
+            self.applied_line.setText(f"当前已应用：{current.title()}  ·  {mode}  ·  {density}密度")
+        self.note.setText("未覆盖的选项沿用预设；修改仅在本次应用中生效。")
         self.accent.setText(request.get("accent") or "")
         self.accent.setPlaceholderText(opts.get("accent") or "主题默认，例如 #3478F6")
         self.font_family.setText(request.get("font") or "")
@@ -442,9 +467,10 @@ class Gallery(W.QMainWindow):
         if not temp.isValid():
             self.statusBar().showMessage("临时目录不可写，无法生成对照。",5000)
             return
-        if self.nav.currentRow() != 0:
-            self.nav.setCurrentRow(0)
-            self.statusBar().showMessage("对照使用统一的初始工程样件。",3500)
+        page_index = self.nav.currentRow()
+        page = self.indexed[page_index]
+        tabs = page.findChild(W.QTabWidget) or page.findChild(W.QToolBox)
+        tab_index = tabs.currentIndex() if tabs is not None else None
         ctx = {"tmp":temp,"images":[],"index":0}
         process = C.QProcess(self)
         ctx["proc"] = process
@@ -473,7 +499,10 @@ class Gallery(W.QMainWindow):
             preset,kwargs=requests[i]
             path=temp.filePath(f"side-{i}.png")
             arguments = ["-m", "sindreqtstyle.widgets.gallery", "--capture", path, "--preset", preset,
-                         "--settings", json.dumps(kwargs), "--size", f"{self.width()}x{self.height()}"]
+                         "--settings", json.dumps(kwargs), "--size", f"{self.width()}x{self.height()}",
+                         "--page", str(page_index), "--locale", C.QLocale().name()]
+            if tab_index is not None:
+                arguments.extend(("--tab", str(tab_index)))
             if i == 1 and current_preset is not None:
                 arguments.extend(("--preset-config", json.dumps(current_preset)))
             process.start(sys.executable, arguments)
@@ -493,15 +522,15 @@ class Gallery(W.QMainWindow):
         timer.timeout.connect(process.kill)
         process.finished.connect(finished)
         process.errorOccurred.connect(failed)
-        self.statusBar().showMessage("正在真实 Qt 进程中分别渲染两张初始样件截图…",5000)
+        self.statusBar().showMessage("正在渲染当前页签的两份初始数据对照…",5000)
         start()
 
     def _show_compare(self, images):
         dlg=W.QDialog(self)
-        dlg.setWindowTitle("原生与当前样式 · 相同的初始工程样件")
+        dlg.setWindowTitle("原生与当前样式 · 当前页签的初始样本")
         outer=W.QVBoxLayout(dlg)
         outer.addWidget(label("原生对照",16,True))
-        outer.addWidget(label("两幅均为 Qt 客户区实拍，不含系统标题栏与桌面阴影。",9,muted=True))
+        outer.addWidget(label("同一页签，使用初始示例数据而非当前修改；均为真实 Qt 客户区，不含桌面阴影。",9,muted=True))
         cols=W.QHBoxLayout()
         outer.addLayout(cols)
         for text,img in zip(("Qt 原生","当前主题"),images):
@@ -573,6 +602,8 @@ def main(argv=None):
     parser.add_argument("--mode",default="system",choices=["system","light","dark"])
     parser.add_argument("--size",default="1280x820")
     parser.add_argument("--capture",type=Path)
+    parser.add_argument("--locale", default="zh_CN",
+                        help="独立中文演示使用的界面区域，例如 zh_CN；传 system 保留系统设置。")
     page_names = ("inspection", "input", "data", "windows", "extras", "editor")
     tab_names = {1: ("fields", "states", "calendar"),
                  2: ("table", "tree", "list", "tree-items"),
@@ -598,6 +629,14 @@ def main(argv=None):
 
     page_index = section(args.page, page_names)
     tab_index = section(args.tab, tab_names.get(page_index, ())) if args.tab is not None else None
+    if W.QApplication.instance() is not None:
+        parser.error("已有 Qt 应用时请调用 show_gallery()，命令行入口仅用于独立进程。")
+    if args.locale != "system":
+        locale = C.QLocale(args.locale)
+        if locale.language() == C.QLocale.Language.C and args.locale != "C":
+            parser.error("无法识别 --locale；请使用 zh_CN、en_US 或 system。")
+        # 只在独立演示进程声明其界面语言。库 API 与嵌入宿主不改 Qt 或系统默认区域。
+        C.QLocale.setDefault(locale)
     app=W.QApplication(sys.argv[:1])
     from sindreqtstyle import add_theme, set_theme
     config.setdefault("mode",args.mode)

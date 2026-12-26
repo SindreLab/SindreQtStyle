@@ -9,16 +9,21 @@
 | `uv run python examples/desktop_app.py` | 以原生 Qt 表单和表格录入合成测量记录，仅将一行 `set_theme("modern")` 接入普通应用。 |
 | `uv run --with vtk python examples/vtk_app.py` | 可选的真实 VTK 三维窗口。需桌面图形会话、OpenGL 和 VTK；核心库不依赖 VTK。 |
 
+“输入与反馈 → 操作状态”可以逐点切换合成读数，锁定测点、调整预警阈值；“扩展组件 → 常用”可搜索图纸、按状态筛选、记录复核。这些演示均在本窗口内运行，不需要网络或业务 CAD。
+
 ## 视觉证据
 
-Gallery 的“导出截图”保存当前 Qt 客户区的原尺寸 PNG。“原生对照”启动两个独立的 Qt 子进程，以同样的初始数据和窗口尺寸分别渲染原生与当前主题；不改变被比较窗口的外观，也不会把当前用户输入传给子进程。选择“另存原图”可分别保存。系统窗口边框、贴靠、系统阴影与窗口管理器合成**不属于**这些 PNG，应在目标桌面单独验收。
+Gallery 的“导出截图”保存当前 Qt 客户区的原尺寸 PNG。“原生对照”启动两个独立的 Qt 子进程，保留当前页面和页签，以同样的初始示例数据和窗口尺寸分别渲染原生与当前主题；不改变被比较窗口的外观，也不会把当前用户输入传给子进程。选择“另存原图”可分别保存。系统窗口边框、贴靠、系统阴影与窗口管理器合成**不属于**这些 PNG，应在目标桌面单独验收。
 
 也可以直接从命令行抓图：
 
 ```bash
 uv run python -m sindreqtstyle.widgets.gallery --preset premium --mode dark --size 1920x1080 --capture premium-dark.png
 uv run python -m sindreqtstyle.widgets.gallery --preset native --size 1920x1080 --capture native.png
+uv run python -m sindreqtstyle.widgets.gallery --page input --tab states --preset premium --mode light --capture measurement.png
 ```
+
+此命令行演示的界面文字为中文，独立进程默认使用 Qt 的 `zh_CN` 区域（不会更改系统设置或翻译应用）；`--locale system` 保留系统区域，或传入如 `--locale en_US`。已有应用调用 `show_gallery()`、`show_theme_editor()` 不会切换宿主的区域。
 
 精简 Linux 系统若只显示方框而不是中文，先安装系统中文字体（如 Debian/Ubuntu 的 `fonts-noto-cjk`，或自行安装已获授权的 CJK 字体），然后重启 Gallery；本包遵从系统字体，不捆绑字体文件。
 

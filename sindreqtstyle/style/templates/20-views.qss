@@ -89,6 +89,15 @@ QTabBar::tab:left:selected { border-right: 2px solid ${accent}; }
 QTabBar::tab:right:selected { border-left: 2px solid ${accent}; }
 QTabBar::tab:selected:focus { border-color: ${focus}; }
 QTabBar::tab:disabled { color: ${disabled_text}; background: ${disabled}; }
+/* 滑动期间只有一根指示线。用透明边保留原宽高；结束、禁用、还原时恢复静态选择器。 */
+QTabBar[sindreTabIndicatorMoving="true"]::tab:top:selected,
+QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:top:selected { border-bottom-color: transparent; }
+QTabBar[sindreTabIndicatorMoving="true"]::tab:bottom:selected,
+QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:bottom:selected { border-top-color: transparent; }
+QTabBar[sindreTabIndicatorMoving="true"]::tab:left:selected,
+QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:left:selected { border-right-color: transparent; }
+QTabBar[sindreTabIndicatorMoving="true"]::tab:right:selected,
+QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:right:selected { border-left-color: transparent; }
 /* 标题属于本组表面，而非跨在一条线上的图例。用 em 为字体缩放留空间；
    保留原生可勾选标题、点击与键盘语义，不把 QGroupBox 换成自定义容器。 */
 QGroupBox {
