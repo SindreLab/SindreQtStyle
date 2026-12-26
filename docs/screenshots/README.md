@@ -16,3 +16,7 @@ uv run python -m sindreqtstyle.widgets.gallery --preset premium --mode dark --si
 ```
 
 [工作台完整说明](../../examples/README.md) · [发布验收边界](../acceptance/)
+
+第二轮同一离屏 Qt 6.12.1 环境、DPR=1、1280×820 实拍：[Modern 深色输入状态](gallery-input-states.png) · [Premium 深色扩展组件（Spring 档，可实际切换开关）](gallery-extras-premium-dark.png)。静态截图仅说明实际 Qt 控件与布局，回弹和减少动效另由 Qt 交互测试验证。
+
+子页布局验收：当前两幅状态图已随紧凑分组布局重新实拍；1920×1080 与窄至 810×820 的实际 Qt 客户区使用相同布局，宽屏双列、窄屏顺序排列，控件行高及宽度由几何回归核对。独立编辑器亦验证实际 900/540 宽度两种布局，不以窗口请求尺寸冒充物理显示。
