@@ -416,6 +416,8 @@ class CommandPalette(QDialog):
         self.search.returnPressed.connect(self._choose)
         self.commands.itemActivated.connect(lambda *_: self._choose())
         self._filter("")
+        # 窗口还未激活时也记录初始焦点，激活后直接输入命令。
+        self.search.setFocus()
 
     def _filter(self, query):
         visible = []

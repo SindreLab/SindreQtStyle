@@ -46,6 +46,10 @@ def default_ui_font(baseline):
     font = QFont(baseline)
     if QLocale().script() != QLocale.Script.SimplifiedHanScript:
         return font
+    if QApplication.platformName() == "cocoa":
+        # CoreText 的系统 UI 字体可使用私有家族名；原生回退已统一简中排版。
+        # 不去匹配私有名称，也不因为字体列表存在苹方而替换原生西文/中文搭配。
+        return font
     families = font.families()
     system_families = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).families()
     if (families != system_families or font.fixedPitch() or
@@ -114,7 +118,7 @@ class ThemeManager(QObject):
     def window_manager(self):
         if self.windows is None:
             from ..window.manager import WindowManager
-            self.windows = WindowManager(self.app)
+            self.windows = WindowManager(self.app, motion=self.motion_manager())
         return self.windows
 
     def motion_manager(self):
@@ -223,7 +227,8 @@ def set_theme(theme="modern", *, mode="system", density=None, radius=None, mater
 
     先创建 QApplication，再调用本函数；不改变窗口继承关系。
     mode 可选 light、dark、system；accent 为 #RRGGBB，font 为字体家族名。
-    显式 font 优先。默认系统字体在简中界面优先采用已安装的简中 UI 字体；缺少时沿用宿主。
+    显式 font 优先。默认系统字体在简中界面优先采用已安装的简中 UI 字体；
+    Cocoa 保留原生字体栈，缺少候选字体时沿用宿主。
     单独关闭自绘标题栏时传 titlebar=False。backdrop 仅显式请求系统级材质，默认不请求。
     """
     manager().apply(theme, mode=mode, density=density, radius=radius, material=material,

@@ -30,20 +30,25 @@ def glyph_runs(label, text):
     line = layout.createLine()
     line.setLineWidth(3000)
     layout.endLayout()
-    return list(layout.glyphRuns())
+    return list(layout.glyphRuns(0, len(text), QTextLayout.GlyphRunRetrievalFlag.RetrieveAll))
 
 
 @pytest.mark.parametrize("locale", ["zh_CN", "zh_SG"])
 def test_chinese_paragraph_uses_one_installed_face(host, locale):
     QLocale.setDefault(QLocale(locale))
     family = theme_manager.installed_simplified_sans()
-    if not family:
+    cocoa = host.platformName() == "cocoa"
+    if not family and not cocoa:
         pytest.skip("此环境没有通过字形探测的简中 UI 无衬线，无法实测字体一致性")
     baseline = QFont(host.font())
     # 除了发生过混排的六字标题，还测业务正文与粗体。原生 QWidget 不要求换类。
     for preset in ("modern", "premium", "studio"):
         set_theme(preset, titlebar=False)
-        assert get_theme()["font"] == family
+        if cocoa:
+            # Cocoa 系统字体及其简中回退可能有不同的内部族名；请求名称不是物理字体。
+            assert host.font() == baseline, (locale, baseline.families(), host.font().families())
+        else:
+            assert get_theme()["font"] == family, (locale, family, get_theme()["font"])
         for bold in (False, True):
             label = QLabel()
             font = QFont(label.font())
@@ -53,12 +58,20 @@ def test_chinese_paragraph_uses_one_installed_face(host, locale):
                          "简体中文输入框中可以按牙位选择输出并调整参数"):
                 runs = glyph_runs(label, text)
                 assert runs and all(r.rawFont().isValid() and all(r.glyphIndexes()) for r in runs)
-                expected = QRawFont.fromFont(label.font()).familyName().casefold()
-                assert {r.rawFont().familyName().casefold() for r in runs} == {expected}
+                if cocoa:
+                    # 同一段中文汉字应使用一个真实字族；允许标点由合适的原生字体绘制。
+                    # 统一的字族和已知字形才是验收条件，不猜测 CoreText 的私有文件名称。
+                    han = {i for i, char in enumerate(text) if "\u4e00" <= char <= "\u9fff"}
+                    shaped = {i: r.rawFont().familyName() for r in runs for i in r.stringIndexes() if i in han}
+                    assert shaped.keys() == han and len(set(shaped.values())) == 1, (locale, text, shaped)
+                else:
+                    expected = QRawFont.fromFont(label.font()).familyName().casefold()
+                    assert {r.rawFont().familyName().casefold() for r in runs} == {expected}
                 assert sum(len(r.glyphIndexes()) for r in runs) == len(text)
         # 显式选回同一族也有独立语义：不能误走相同配置的返回分支，吞掉用户选择。
-        set_theme(preset, font=family, titlebar=False)
-        assert host.font().families() == [family]
+        explicit = family or "Serif"
+        set_theme(preset, font=explicit, titlebar=False)
+        assert host.font().families() == [explicit]
         assert host.font().styleStrategy() == baseline.styleStrategy()
     set_theme("native")
     assert host.font() == baseline
@@ -97,3 +110,16 @@ def test_explicit_font_host_stack_and_missing_family_are_respected(host, monkeyp
     assert host.font() == baseline
     set_theme("native")
     assert host.font() == baseline
+
+
+def test_cocoa_font_policy_does_not_force_a_replacement(host, monkeypatch):
+    """仅验分支决策；Cocoa 的真实字形仍需在该平台测试。"""
+    QLocale.setDefault(QLocale("zh_CN"))
+    baseline = QFont(host.font())
+    monkeypatch.setattr(QApplication, "platformName", lambda: "cocoa")
+
+    def unexpected_lookup():
+        pytest.fail("Cocoa 系统 UI 不应被已装候选族替换")
+
+    monkeypatch.setattr(theme_manager, "installed_simplified_sans", unexpected_lookup)
+    assert theme_manager.default_ui_font(baseline) == baseline

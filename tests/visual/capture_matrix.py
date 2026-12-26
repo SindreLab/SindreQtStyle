@@ -22,6 +22,7 @@ def probe_font(preset, mode):
     # 下方独立截图进程运行的同一 Gallery 是简中界面；公开记录其语言，不改用户 OS。
     QtCore.QLocale.setDefault(QtCore.QLocale("zh_CN"))
     app = QtWidgets.QApplication([])
+    baseline = QtGui.QFont(app.font())
     set_theme(preset, mode=mode)
     window = Gallery()
     window.resize(1280, 820)
@@ -101,10 +102,16 @@ def probe_font(preset, mode):
     requested = QtGui.QRawFont.fromFont(label.font()).familyName()
     if preset == "native":
         coherence = "native_baseline"
+    elif app.platformName() == "cocoa":
+        # Cocoa 独立 Gallery 使用系统 UI 字体，汉字实际回退到另一私有字体是正常现象。
+        # 不把私有系统名当成宿主覆写，也不把它硬解释为 PingFang 的物理字体。
+        if app.font() != baseline or len(faces) != 1:
+            raise RuntimeError(f"Cocoa 未保留原生字体或标题仍混排：{faces}；排版：{full}")
+        coherence = "one_native_cocoa_sc_ui_face"
     elif not available:
         coherence = "not_measured_no_local_sc_ui_face"
     elif available not in label.font().families():
-        coherence = "not_measured_host_font_override"
+        raise RuntimeError(f"独立 Gallery 的默认简中字族没有生效：{available}；请求：{label.font().families()}")
     elif len(faces) == 1 and faces[0].casefold() == requested.casefold():
         coherence = "one_shaped_sc_ui_face"
     else:
@@ -116,6 +123,7 @@ def probe_font(preset, mode):
             "ui_locale": QtCore.QLocale().name(),
             "cjk_probe": {"text": sample, "requested_family": label.font().family(),
                           "requested_families": label.font().families(), "local_sc_ui_face": available,
+                          "baseline_families": baseline.families(),
                           "resolved_primary_face": requested, "shaped_families": faces, "coherence": coherence,
                           "full_runs": full, "glyphs": glyphs, "ink_sha256": masks,
                           "missing_ink_sha256": missing_mask}}

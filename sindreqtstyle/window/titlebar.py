@@ -1,7 +1,7 @@
 """Qt 原生窗口装饰：控件负责反馈，移动和缩放由窗口管理器执行。"""
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, Signal, QVariantAnimation
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, Signal, Slot, QVariantAnimation
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from shiboken6 import isValid
 from PySide6.QtWidgets import QApplication, QAbstractButton, QHBoxLayout, QLabel, QMenu, QMenuBar, QMessageBox, QSizePolicy, QWidget
@@ -12,17 +12,18 @@ W = Qt.WindowType
 class CaptionButton(QAbstractButton):
     """使用逻辑像素绘制标题栏符号；仅在交互期间推进局部动画。"""
 
-    def __init__(self, kind: str, parent: QWidget):
+    def __init__(self, kind: str, parent: QWidget, motion=None):
         super().__init__(parent)
         self.kind = kind
         self.level = 0.0
         self.hover_target = 0.0
+        self.motion = motion
+        self.local_motion = ("subtle", 110)
         self.setObjectName("sindreCaption" + kind.capitalize())
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.transition = QVariantAnimation(self)
-        from sindreqtstyle.animation import get_motion_policy
-        self.motion = get_motion_policy()
-        self.motion.policyChanged.connect(self.settle_hover)
+        if self.motion is not None:
+            self.motion.policyChanged.connect(self.settle_hover)
         self.transition.valueChanged.connect(self.set_level)
         self.pressed.connect(self.update)
         self.released.connect(self.update)
@@ -31,19 +32,41 @@ class CaptionButton(QAbstractButton):
         """更新当前悬停强度，不触发全局样式重算。"""
         # 弹簧曲线只可改变时序，不得给 QColor 传入越界透明度。
         self.level = max(0.0, min(1.0, float(value)))
-        self.update()
+        if not QApplication.closingDown() and isValid(self):
+            self.update()
 
+    def configure_motion(self, animation, duration):
+        """独立 WindowManager 只更新自己的标题栏，不初始化或修改全局主题。"""
+        config = animation, duration
+        if self.motion is None and self.local_motion != config:
+            self.local_motion = config
+            self.settle_hover()
+
+    def motion_policy(self):
+        if self.motion is not None:
+            if isValid(self.motion):
+                return self.motion.get_policy()
+            return {"enabled": False, "duration_ms": 0, "easing": None}
+        from sindreqtstyle.animation import motion_curve
+        duration, easing = motion_curve(*self.local_motion)
+        return {"enabled": duration > 0, "duration_ms": duration, "easing": easing}
+
+    @Slot()
     def settle_hover(self):
         """立即落到真实悬停目标；系统减少动效及主题切换不等待旧动画。"""
-        self.transition.stop()
-        self.set_level(self.hover_target)
+        transition = getattr(self, "transition", None)
+        if (transition is not None and not QApplication.closingDown()
+                and isValid(self) and isValid(transition)):
+            transition.stop()
+            self.set_level(self.hover_target)
 
     def event(self, event):
         et = event.type()
-        if hasattr(self, "transition"):
+        transition = getattr(self, "transition", None)
+        if transition is not None and not QApplication.closingDown() and isValid(transition):
             if et in (QEvent.Type.Enter, QEvent.Type.Leave):
                 self.hover_target = float(et == QEvent.Type.Enter)
-                policy = self.motion.get_policy()
+                policy = self.motion_policy()
                 self.transition.stop()
                 if (policy["enabled"] and self.isEnabled() and self.isVisible()
                         and self.property("sindreMotion") is not False and self.level != self.hover_target):
@@ -101,7 +124,7 @@ class TitleBar(QWidget):
 
     unsupported_interaction = Signal()
 
-    def __init__(self, window: QWidget):
+    def __init__(self, window: QWidget, motion=None):
         super().__init__(window)
         self.setObjectName("sindreWindowTitleBar")
         self.native_adapter = None
@@ -134,7 +157,7 @@ class TitleBar(QWidget):
             ("maximize", self.tr("Maximize"), self.toggle_maximized),
             ("close", self.tr("Close"), window.close),
         ):
-            button = CaptionButton(kind, self)
+            button = CaptionButton(kind, self, motion)
             if isinstance(window, QMessageBox):
                 # 不将窗框操作加入确认/取消按钮的业务 Tab 焦点顺序。
                 button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -145,11 +168,12 @@ class TitleBar(QWidget):
             self.controls[kind] = button
         self.sync()
 
-    def configure(self, height: int, animation: str):
+    def configure(self, height: int, animation: str, duration: int = 110):
         """同步标题栏密度及局部反馈，遵循 None 动效配置。"""
         self.setFixedHeight(height)
         for button in self.controls.values():
             button.setFixedSize(max(30, round(height * 1.1)), height)
+            button.configure_motion(animation, duration)
             if str(animation).lower() == "none":
                 button.settle_hover()
         self.sync()

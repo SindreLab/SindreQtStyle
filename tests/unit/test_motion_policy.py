@@ -3,8 +3,8 @@
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QElapsedTimer, QEvent, QObject, QEasingCurve, Qt
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QCoreApplication, QElapsedTimer, QEvent, QObject, QEasingCurve, QPointF, Qt
+from PySide6.QtGui import QColor, QEnterEvent
 from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QProgressBar, QProxyStyle, QPushButton, QStyle,
@@ -438,3 +438,71 @@ def test_tab_retarget_from_displayed_frame_restore_and_local_style(rig):
     while bar.count():
         bar.removeTab(0)
     assert policy.existing(bar) is None and bar.property("sindreTabIndicatorMoving") is None
+
+
+def test_standalone_window_manager_does_not_access_global_theme(app, monkeypatch):
+    """独立窗口接管不应创建另一套应用状态，也不能修改其他实例的运行策略。"""
+    from sindreqtstyle.window.manager import WindowManager
+    from sindreqtstyle import animation
+    from shiboken6 import isValid
+
+    def no_global_theme():
+        pytest.fail("standalone WindowManager must not access the global motion policy")
+
+    monkeypatch.setattr(animation, "get_motion_policy", no_global_theme)
+    previous = getattr(app, "_sindreQtStyleManager", None)
+    windows = WindowManager(app)
+    host = QWidget()
+    try:
+        host.resize(360, 200)
+        host.show()
+        windows.configure(True, {"animation": "spring", "duration_ms": 120})
+        button = windows.get_window(host).controls["close"]
+        assert button.motion is None and getattr(app, "_sindreQtStyleManager", None) is previous
+        QCoreApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
+        button.settle_hover()
+        QCoreApplication.sendEvent(button, QEnterEvent(QPointF(3, 3), QPointF(3, 3), QPointF(button.mapToGlobal(button.rect().center()))))
+        assert button.transition.duration() == 144
+        assert button.transition.easingCurve().type() == QEasingCurve.Type.OutBack
+        assert button.transition.state() == button.transition.State.Running
+        windows.configure(True, {"animation": "none"})
+        assert button.level == 1.0 and button.transition.state() == button.transition.State.Stopped
+        windows.restore()
+        transition = button.transition
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        assert not isValid(button) and not isValid(transition)
+        assert getattr(app, "_sindreQtStyleManager", None) is previous
+    finally:
+        windows.restore()
+        host.close()
+        host.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def test_injected_caption_disconnects_during_pending_animation(rig):
+    """删除正在反馈的窗口后，主题和系统动效通知不得触及已析构对象。"""
+    from sindreqtstyle import get_titlebar
+    from shiboken6 import isValid
+    host, _, policy = rig
+    set_theme("studio", mode="light", titlebar=True, animation="spring")
+    host.show()
+    QCoreApplication.processEvents()
+    button = get_titlebar(host).controls["close"]
+    assert button.motion is policy
+    QCoreApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
+    button.settle_hover()
+    QCoreApplication.sendEvent(button, QEnterEvent(QPointF(3, 3), QPointF(3, 3), QPointF(button.mapToGlobal(button.rect().center()))))
+    animation = button.transition
+    assert animation.state() == animation.State.Running
+
+    # 先取消标题栏，立即处理延后销毁，而不是等待旧动画自然完结。
+    from sindreqtstyle import set_titlebar
+    set_titlebar(host, False)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert not isValid(button) and not isValid(animation)
+    # 真正的共享策略信号仍可发送；确保不再持有销毁的动画对象。
+    policy.accessibility.name = "ReducedMotion"
+    policy.preference_changed()
+    assert not policy.get_policy()["enabled"]
+    set_animation("none")
+    assert not policy.active

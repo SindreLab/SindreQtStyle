@@ -148,9 +148,14 @@ def control_contrasts(t):
 
     fill = toward_readable(t["accent"], against(track), [track], 3.18)
     inactive = toward_readable(t["disabled_text"], against(track), [track], 3.18)
+    # 禁用文字在 Wayland 的旋转字体栅格化后会低于色值对比。只沿远离轨道的
+    # 方向微调灰填充，并给字芯保留 5.75:1 的色值余量；正常品牌填充不受影响。
+    inactive_end, ink_end = extremes if luminance(inactive) < luminance(track) else extremes[::-1]
+    inactive = toward_readable(inactive, inactive_end, [ink_end], 5.75)
+    inactive_ink = toward_readable(t["text"], ink_end, [inactive], 5.75)
     t.update(progress_track=track, progress_ink=readable(t["text"], track), progress_fill=fill,
              progress_fill_ink=readable(t["accent_text"], fill), progress_disabled_fill=inactive,
-             progress_disabled_ink=readable(t["text"], inactive))
+             progress_disabled_ink=inactive_ink)
 
 
 def ink_dir(ink):

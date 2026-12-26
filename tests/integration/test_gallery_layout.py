@@ -248,24 +248,41 @@ def test_palette_empty_search_stays_editable_and_clear_restores_keyboard():
 
     app = W.QApplication.instance() or W.QApplication([])
     set_theme("premium", mode="dark", titlebar=False)
-    palette = CommandPalette(["查找图纸", "创建记录"])
+    palette = CommandPalette(["查找图纸", "创建记录", "Open report"])
     empty_palette = CommandPalette([])
     selections = []
     palette.selected.connect(selections.append)
     try:
         palette.show()
         app.processEvents()
-        palette.search.setFocus()
-        QTest.keyClicks(palette.search, "not-found")
+        # 无输入 seat 的 Wayland/不带窗口管理器的 X11 不一定会激活窗口。
+        # focusWidget 是窗口激活后真正接收键盘的子控件；已激活时还必须有全局焦点。
+        assert palette.focusWidget() is palette.search
+        if palette.isActiveWindow():
+            assert app.focusWidget() is palette.search and palette.search.hasFocus()
+        QTest.keyClicks(palette.focusWidget(), "not-found")
         assert palette.empty.isVisible() and palette.empty_title.text() == "没有匹配的命令"
-        assert palette.search.hasFocus() and palette.clear_search.isVisible()
-        QTest.keyClick(palette.search, C.Qt.Key.Key_Return)
+        assert palette.search.text() == "not-found" and palette.clear_search.isVisible()
+        assert palette.focusWidget() is palette.search
+        if palette.isActiveWindow():
+            assert app.focusWidget() is palette.search and palette.search.hasFocus()
+        QTest.keyClick(palette.focusWidget(), C.Qt.Key.Key_Return)
         assert palette.isVisible() and not selections
+
+        # 先让清除按钮得到窗口内焦点，验证点击确实将焦点交还，而非原焦点恰好未变。
+        palette.clear_search.setFocus(C.Qt.FocusReason.TabFocusReason)
+        assert palette.focusWidget() is palette.clear_search
         QTest.mouseClick(palette.clear_search, C.Qt.MouseButton.LeftButton)
-        assert not palette.search.text() and palette.search.hasFocus() and palette.commands.isVisible()
-        palette.search.setText("记录")
-        QTest.keyClick(palette.search, C.Qt.Key.Key_Return)
-        assert selections == ["创建记录"]
+        app.processEvents()
+        assert not palette.search.text() and palette.commands.isVisible()
+        assert palette.focusWidget() is palette.search
+        if palette.isActiveWindow():
+            assert app.focusWidget() is palette.search and palette.search.hasFocus()
+        QTest.keyClicks(palette.focusWidget(), "report")
+        assert palette.search.text() == "report"
+        assert palette.commands.currentItem().text() == "Open report"
+        QTest.keyClick(palette.focusWidget(), C.Qt.Key.Key_Return)
+        assert selections == ["Open report"] and not palette.isVisible()
         empty_palette.show()
         app.processEvents()
         assert empty_palette.empty.isVisible() and not empty_palette.clear_search.isVisible()

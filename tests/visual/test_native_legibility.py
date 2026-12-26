@@ -106,15 +106,17 @@ def test_legible_native_indicators_and_split_text(app, name, mode):
     bar.close()
 
 
+@pytest.mark.parametrize("name",PRESETS)
 @pytest.mark.parametrize("mode",MODES)
-def test_vertical_format_two_reading_directions_and_disabled(app,mode):
-    set_theme("premium",mode=mode,titlebar=False,animation="none")
+def test_vertical_format_two_reading_directions_and_disabled(app,name,mode,record_testsuite_property):
+    set_theme(name,mode=mode,titlebar=False,animation="none")
     bar = W.QProgressBar()
     bar.resize(26,240)
     bar.setOrientation(ORIENT.Vertical)
     bar.setRange(10,90)
     bar.setValue(50)
     bar.setFormat("Processing %v / %m")
+    measured = {False: [], True: []}
     for direction in W.QProgressBar.Direction:
         bar.setTextDirection(direction)
         for inv in (False,True):
@@ -125,8 +127,16 @@ def test_vertical_format_two_reading_directions_and_disabled(app,mode):
                 x,y,r,b=result["text_bbox"]
                 dpr = bar.devicePixelRatioF()
                 assert 0 < x <= r < round(bar.width()*dpr) and b-y > 55*dpr, (direction,inv,enabled,result)
-                assert min(result["text_on_fill"], result["text_on_track"]) >= 4.5, result
+                assert min(result["text_on_fill"], result["text_on_track"]) >= 4.5, (
+                    name,mode,direction,inv,enabled,result)
+                assert result["fill_track"] >= 3, (name,mode,direction,inv,enabled,result)
                 assert bar.value()==50 and bar.text()=="Processing 50 / 80"
+                measured[enabled].append((result["text_on_fill"], result["text_on_track"], result["fill_track"]))
+    # 保留每种实际 QPA 最弱的像素；通过的 CI 也可由 JUnit 工件复核，而非只看阈值。
+    for enabled, readings in measured.items():
+        key = f"progress.{app.platformName()}.{name}.{mode}.{'enabled' if enabled else 'disabled'}"
+        for field, column in zip(("text_on_fill", "text_on_track", "fill_track"), zip(*readings)):
+            record_testsuite_property(f"{key}.{field}", f"{min(column):.6f}")
 
 
 @pytest.mark.parametrize("mode,accent", (("light","#F8F9FB"),("dark","#1D2127"),

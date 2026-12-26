@@ -1,6 +1,6 @@
 # 第三轮：同一安装包的视觉与交互复核
 
-**这是草稿 PR 的技术验收，不是最终美观签收。** [Modern 工作台](../screenshots/round3-modern-inspection.png)是 1280×820 原图；[Premium 测点面板](../screenshots/round3-premium-measurement.png)是 1920×1080 原图。两张均来自同一个已安装的 wheel，没有网页模拟、设计稿或 AI 生成图。看[真实控件前后细节](../screenshots/native-legibility-before-after.png)可判断这次有没有改善实际操作，不必凭一个总分猜。
+**这是草稿 PR 的技术验收，不是最终美观签收。** 本页首张表和性能数据对应 [首轮整合提交 aeff1815](https://github.com/SindreLab/SindreQtStyle/commit/aeff18154ac9f86351c98b882b21c0501bb5e2e6)。 [Modern 工作台](../screenshots/round3-modern-inspection.png)是 1280×820 原图；[Premium 测点面板](../screenshots/round3-premium-measurement.png)是 1920×1080 原图。两张均来自同一个已安装的 wheel，没有网页模拟、设计稿或 AI 生成图。看[真实控件前后细节](../screenshots/native-legibility-before-after.png)可判断这次有没有改善实际操作，不必凭一个总分猜。
 
 | 关注点 | 同一份代码上实际完成的事 | 证据边界 |
 |---|---|---|
@@ -13,6 +13,18 @@
 
 **热切换复测。** 用相同解释器、Qt、窗口和测试脚本，两个已安装 wheel 在独立进程中按 A-B-B-A-B-A 串行，各测 3 组，每组 21 次。A 为原基线，B 为本轮。基线三组 P95=40.62/77.11/51.13 ms，候选=86.24/51.30/51.29 ms；按各自 63 个原值汇总，分别为 **71.58 / 82.05 ms**，候选最慢 92.71 ms。复测达到目标，但候选的汇总 P95 比基线慢 10.46 ms，不声称消除了所有性能波动。另对每版 15 次切换采样，Qt 应用全局样式表耗时合计约 308 / 345 ms；新增对比色推导共约 14 ms。环境负荷和 Qt 内部绘制耗时并不能精确摊到一条改动上。
 
+### 托管平台复核发现的问题
+
+[首次正式矩阵](https://github.com/SindreLab/SindreQtStyle/actions/runs/51946505121)中，Windows Server 2022 已安装 wheel 与 Windows Server 2025 DWM 通过。Windows 的十张 Qt 原图均核对了原始 SHA，主题窗口的中文标题统一由 Microsoft YaHei UI 排版，未修改的系统对照用 MS UI Gothic 和 SimSun。托管屏幕只有 1024×768，不把它当实体 1080p/4K 验收。
+
+- **X11 / Wayland：** 未激活窗口没有全局键盘焦点；命令面板现在明确给搜索框分配窗口内焦点。验收按真实操作验证：键入无匹配词、点清除、重新键入、回车选择并关闭；窗口激活时另验全局焦点。
+- **竖向禁用进度条：** 初次 Linux 桌面实测浅色 4.432:1、深色 4.317:1，小于 4.5:1。只调整禁用填充和文字的色值余量，保留正常品牌色。每个真实后端按三主题、明暗、双向文字、正反填充与启禁状态测字芯及轨道，最弱反差写入 JUnit 工件；不降低门槛。
+- **macOS Cocoa：** 截图中整串汉字实际由 Apple 的同一简中系统字族排版，不能仅凭系统安装了苹方就声称用的是苹方。简中测试改为核对 Cocoa 保留系统栈、实际汉字来自同族且没有缺字；Windows/Linux 仍检验选中的已安装无衬线。首次测试进程另在窗口析构中以 139 退出，不能用截图成功抵消。正式 CI 将逐项记录测试、即时失败断言，并仅在崩溃时提取该进程的脱敏原生栈符号，不收集完整系统报告。
+
+后续修正让独立窗口管理器不再隐式新建全局主题；在全局入口显式注入共享动效策略，已销毁按钮不再被动效访问。这里证实的是原有副作用与回归，不把它当作 Cocoa 段错误的已证实根因。
+
+**修正后的安装包：** Linux 离开源码树运行 147 项通过、6 项平台/可选依赖跳过；12 类控件四档动效共 384 个实拍帧逐一核对指纹，恢复后无存活动画、临时图层或管理器定时器。再次独立运行 1000 次切换和 1000 个窗口创建/销毁，冷应用 188.31 ms、热切换 P95 69.68 ms、初始额外 RSS 11.99 MB、空闲 CPU 差 -0.05 个百分点。[此次安装包、原始读数与逐项门槛](visual-round3-followup.json)；托管原生平台结论按 [PR 当前提交检查](https://github.com/SindreLab/SindreQtStyle/pull/3/checks) 单列，不把离屏回归当作物理设备验收。
+
 **仍未验收：** 三套主题是否已经达到期待的 macOS/Fluent 质感；物理 Windows 10/11 贴靠、任务栏、混合 DPI 和系统材质；RTX 3060/4090 真实 CAD/VTK 的 ≤3% 损失，以及在 SindrePy 实际业务窗口中的接入。运行目标平台、署名审美评价 ≥90/100 且无阻断之后，才谈正式发布。没有以自动分代签，也没有合并主线或发布版本。
 
-[逐项原始数值与 PNG 指纹](visual-round3.json) · [18 项原始计划对照](v1-scope.md) · [真实运行与复现条件](README.md)。整合包的 Git 源目录树为 `c6807f638116635793492d85eec733027f4c24b9`，测试树为 `32cf10a08629846c74a76c55ea6e31c2e007d623`。在本次提交运行 `git rev-parse HEAD:sindreqtstyle HEAD:tests` 可核对，不依赖本地机器目录。
+[逐项原始数值与 PNG 指纹](visual-round3.json) · [18 项原始计划对照](v1-scope.md) · [真实运行与复现条件](README.md)。整合包的 Git 源目录树为 `c6807f638116635793492d85eec733027f4c24b9`，测试树为 `32cf10a08629846c74a76c55ea6e31c2e007d623`。运行 `git rev-parse aeff1815:sindreqtstyle aeff1815:tests` 可核对，不依赖本地机器目录。
