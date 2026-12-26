@@ -51,7 +51,7 @@ set_theme("native")                                    # 恢复接管前的全�
 窗口拖动和缩放优先交给系统。已有无边框窗、原生文件选择器、弹出菜单及可能含原生渲染表面的窗口不强行接管。Glass 是局部材质处理，不代表平台支持 Mica。**PyQt5 或 Qt Quick/QML 不属于本包的直接适配范围。**
 
 - [API 与自定义主题](docs/api.md)
-- [V1 设计与 18 项需求基线](docs/design/v1-plan.md)
+- [V1 设计与 18 项需求基线](docs/design/v1-plan.md) · [逐项已交付与未验收](docs/acceptance/v1-scope.md)
 - [示例及运行方法](examples/README.md)
 - [验收方法与平台限制](docs/acceptance/) · [Linux 真实 wheel 性能记录](docs/acceptance/linux-qt6.12-offscreen.md)
 - [视觉参考](docs/references/)

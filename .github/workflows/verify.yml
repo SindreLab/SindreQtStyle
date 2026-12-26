@@ -35,6 +35,7 @@ jobs:
       QT_QPA_PLATFORM: ${{ matrix.qpa }}
       EXPECT_QPA: ${{ matrix.qpa }}
       VERIFY_QTSTYLE_WHEEL: "1"
+      QTSTYLE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -76,7 +77,6 @@ jobs:
           "$py" -I -c 'import PySide6; assert PySide6.__version__ == "6.8.0"; print("Minimum Qt", PySide6.__version__)'
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$py" -I -m pytest "$GITHUB_WORKSPACE/tests/integration/test_public_contract.py" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/minimum-6.8.0.xml"
       - name: Capture actual Qt Gallery client areas from the wheel
-        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           cd "$RUNNER_TEMP/qt-run"

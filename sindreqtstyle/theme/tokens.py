@@ -146,7 +146,7 @@ def resolve(name, *, system_mode, system_font, **options):
     t["radius"] = {"sharp": 2, "rounded": radius, "soft": radius + 3}[cfg["radius"]]
     t.update(font_family=font, icon_dir=ink_dir(t["text"]), on_accent_icon_dir=ink_dir(t["accent_text"]),
              field_height=max(t["height"] - 2, 18), button_height=max(t["height"] - 4, 16),
-             spin_height=max(t["height"] - 5, 15), button_top=1, button_bottom=1)
+             button_top=1, button_bottom=1)
     t["duration_ms"] = 0 if t["animation"] == "none" else t["duration_ms"]
     lift = {"none": .025, "light": .075, "enhanced": .14}[cfg["shadow"]]
     for role, key in (("button", "button_fill"), ("hover", "button_hover"), ("pressed", "button_pressed")):

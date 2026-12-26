@@ -53,7 +53,8 @@ def main():
                          "requested_logical_size": args.size,
                          "actual_png_pixels": [image.width(), image.height()],
                          "sha256": hashlib.sha256(target.read_bytes()).hexdigest(), **info})
-    manifest = {"commit":os.environ.get("GITHUB_SHA"), "images": evidence,
+    manifest = {"commit":os.environ.get("GITHUB_SHA"), "checkout_sha":os.environ.get("GITHUB_SHA"),
+                "head_sha":os.environ.get("QTSTYLE_HEAD_SHA"), "images": evidence,
                 "scope": "Qt client area, no compositor decoration; inspect actual desktop separately",
                 "visual_approval": "pending independent human review"}
     (directory / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n",encoding="utf-8")
