@@ -76,7 +76,7 @@ def test_gallery_native_compare_in_child_process():
     assert window._comparison is None
     dialogs=[dlg for dlg in window._windows if "原生与当前样式" in dlg.windowTitle()]
     assert len(dialogs)==1
-    previews=[w.pixmap() for w in dialogs[0].findChildren(W.QLabel)
+    previews=[w.pixmap() for w in dialogs[0].findChildren(W.QLabel, "galleryRenderedComparison")
               if w.pixmap() is not None and not w.pixmap().isNull()]
     assert len(previews)==2
     assert previews[0].toImage()!=previews[1].toImage()

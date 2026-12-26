@@ -71,11 +71,20 @@ QTabBar::tab:left:selected { border-right: 2px solid ${accent}; }
 QTabBar::tab:right:selected { border-left: 2px solid ${accent}; }
 QTabBar::tab:selected:focus { border-color: ${focus}; }
 QTabBar::tab:disabled { color: ${disabled_text}; background: ${disabled}; }
+/* 标题属于本组表面，而非跨在一条线上的图例。用 em 为字体缩放留空间；
+   保留原生可勾选标题、点击与键盘语义，不把 QGroupBox 换成自定义容器。 */
 QGroupBox {
-    border: 1px solid ${border}; border-radius: ${radius}px;
-    margin-top: 0.85em; padding: 0.4em ${spacing}px ${spacing}px ${spacing}px; color: ${text};
+    color: ${text}; background: ${surface};
+    border: 1px solid ${border}; border-bottom-color: ${control_edge};
+    border-radius: ${panel_radius}px; margin-top: 0;
+    padding: 1.65em ${spacing}px ${spacing}px ${spacing}px;
 }
-QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 6px; padding: 0 3px; }
+QGroupBox::title {
+    subcontrol-origin: margin; subcontrol-position: top left;
+    left: ${spacing}px; top: 0.45em; padding: 0 3px; color: ${text};
+}
+QGroupBox[title=""] { padding-top: ${spacing}px; }
+QGroupBox[flat="true"] { background: transparent; border-color: transparent; }
 QGroupBox::title:disabled { color: ${disabled_text}; }
 QGroupBox::indicator { width: 14px; height: 14px; background: ${surface}; border: 1px solid ${border}; border-radius: 3px; }
 QGroupBox::indicator:checked { image: url("${on_accent_icon_dir}/check.svg"); border-color: ${accent}; background: ${accent}; }

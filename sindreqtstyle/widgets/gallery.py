@@ -171,8 +171,9 @@ class Gallery(W.QMainWindow):
     PAGE_NAMES=("检验工作台","输入与反馈","数据视图","窗口与停靠","扩展组件","主题编辑器")
     def __init__(self):
         super().__init__()
-        from sindreqtstyle import get_theme, get_themes
-        self.setWindowTitle("SindreQtStyle · 原生控件工作台")
+        from sindreqtstyle import get_icon, get_theme, get_themes
+        self.setWindowIcon(get_icon("layers"))
+        self.setWindowTitle("SindreQtStyle   /   工作台")
         self.resize(1280,820)
         self._windows = []
         self._comparison = None
@@ -181,8 +182,10 @@ class Gallery(W.QMainWindow):
         tools.setObjectName("gallery_toolbar")
         tools.setMovable(False)
         self.toolbar = tools
-        tools.addWidget(label("  SINDRE  /  WORKBENCH   ",10,True))
-        tools.addSeparator()
+        tools.setIconSize(C.QSize(17,17))
+        tools.setToolButtonStyle(C.Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        tools.layout().setSpacing(6)
+        tools.addWidget(label("  外观",9,True,True))
         self.preset=W.QComboBox()
         self.preset.setAccessibleName("视觉主题")
         self.preset.setObjectName("presetPicker")
@@ -199,41 +202,78 @@ class Gallery(W.QMainWindow):
         stretch=W.QWidget()
         stretch.setSizePolicy(W.QSizePolicy.Policy.Expanding,W.QSizePolicy.Policy.Preferred)
         tools.addWidget(stretch)
-        compare_action = tools.addAction("原生对照")
+        compare_action = tools.addAction(get_icon("panel"), "原生对照")
         compare_action.setToolTip("另起原生 Qt 进程，取得同一页面的真实对照截图")
         compare_action.triggered.connect(self.compare)
-        export=tools.addAction("导出截图")
+        export=tools.addAction(get_icon("save"), "导出截图")
         export.triggered.connect(self.export)
-        appmenu = self.menuBar().addMenu("工作台")
+        # macOS 保留系统菜单；其它平台把这些低频动作收在同一个可键盘操作的菜单。
+        system_menu = self.menuBar()
+        system_menu.setVisible(system_menu.isNativeMenuBar())
+        appmenu = W.QMenu("工作台", self)
+        viewmenu = W.QMenu("窗口", self)
         appmenu.addAction(compare_action)
         appmenu.addAction(export)
+        appmenu.addSeparator()
         appmenu.addAction("局部切换耗时",self.benchmark)
-        appmenu.addAction("查找命令…",self.open_commands,G.QKeySequence.StandardKey.Find)
-        appmenu.addAction("关闭",self.close,G.QKeySequence.StandardKey.Close)
-        viewmenu=self.menuBar().addMenu("窗口")
+        find = appmenu.addAction("查找命令…",self.open_commands,G.QKeySequence.StandardKey.Find)
+        self.addAction(find)
+        appmenu.addMenu(viewmenu)
+        quit_action = appmenu.addAction("关闭",self.close,G.QKeySequence.StandardKey.Close)
+        self.addAction(quit_action)
         viewmenu.addAction("新建检验窗口",self.open_sample)
         viewmenu.addAction("显示停靠面板",self.toggle_dock)
         viewmenu.addAction("独立主题编辑器",self.open_editor)
+        settings = W.QToolButton()
+        settings.setIcon(get_icon("menu"))
+        settings.setAutoRaise(True)
+        settings.setAccessibleName("更多工作台操作")
+        settings.setToolTip("更多工作台操作")
+        settings.setPopupMode(W.QToolButton.ToolButtonPopupMode.InstantPopup)
+        settings.setMenu(appmenu)
+        tools.addWidget(settings)
+        if system_menu.isNativeMenuBar():
+            system_menu.addMenu(appmenu)
         outer = W.QWidget()
         self.setCentralWidget(outer)
         split = W.QHBoxLayout(outer)
-        split.setContentsMargins(10,12,14,10)
-        split.setSpacing(14)
-        rail=W.QWidget()
+        split.setContentsMargins(0,0,0,0)
+        split.setSpacing(0)
+        rail=W.QFrame()
+        rail.setObjectName("galleryRail")
         navouter=W.QVBoxLayout(rail)
-        navouter.setContentsMargins(4,8,4,5)
+        navouter.setContentsMargins(12,22,12,15)
+        navouter.setSpacing(6)
+        # 工作区身份、导航与当前文件是三种不同的信息，不使用无意义的序号。
+        brand = W.QHBoxLayout()
+        brand.setSpacing(10)
+        emblem = W.QLabel()
+        emblem.setObjectName("galleryEmblem")
+        emblem.setFixedSize(34,34)
+        emblem.setAlignment(C.Qt.AlignmentFlag.AlignCenter)
+        self.emblem = emblem
+        brand.addWidget(emblem)
+        name = W.QVBoxLayout()
+        name.setSpacing(0)
+        name.addWidget(label("Sindre",15,True))
+        name.addWidget(label("Widget Studio",8,False,True))
+        brand.addLayout(name,1)
+        navouter.addLayout(brand)
+        navouter.addSpacing(21)
         navouter.addWidget(label("  工作空间",9,True,True))
         self.nav=W.QListWidget()
         self.nav.setAccessibleName("标本导航")
         self.nav.setObjectName("galleryNavigation")
         self.nav.setHorizontalScrollBarPolicy(C.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.nav.setFrameShape(W.QFrame.Shape.NoFrame)
-        for n,name in enumerate(self.PAGE_NAMES):
-            item=W.QListWidgetItem(f"{n+1:02d}    {name}")
-            item.setSizeHint(C.QSize(152,36))
+        self.nav.setIconSize(C.QSize(16,16))
+        for name,icon in zip(self.PAGE_NAMES,("layers","settings","grid","panel","plus","sun")):
+            item=W.QListWidgetItem(get_icon(icon),name)
+            item.setSizeHint(C.QSize(120,36))
             self.nav.addItem(item)
         navouter.addWidget(self.nav,1)
-        navouter.addWidget(label("  WIDGET LAB    /    01",8,True,True))
+        navouter.addWidget(label("  当前样件",8,True,True))
+        navouter.addWidget(label("  FIX–104   /   Rev C",10,True))
         split.addWidget(rail)
         self.rail=rail
         self.pages=W.QStackedWidget()
@@ -260,7 +300,7 @@ class Gallery(W.QMainWindow):
     def resizeEvent(self,event):
         super().resizeEvent(event)
         if hasattr(self,"rail"):
-            self.rail.setFixedWidth(144 if self.width()<980 else 178)
+            self.rail.setFixedWidth(148 if self.width()<980 else 182)
 
     def _add_page(self,page):
         holder=W.QScrollArea()
@@ -297,6 +337,10 @@ class Gallery(W.QMainWindow):
             with C.QSignalBlocker(picker):
                 picker.setCurrentIndex(max(0,picker.findData(opts.get(key,default))))
         self.mode.setEnabled(opts.get("theme")!="native")
+        from sindreqtstyle import get_icon
+        # 这个标记使用当前内容色，切换主题时也重新取色；不固化第三方字体或素材。
+        mark = get_icon("layers", color=self.palette().color(G.QPalette.ColorRole.WindowText))
+        self.emblem.setPixmap(mark.pixmap(C.QSize(21,21),self.devicePixelRatioF()))
         self.status.setText(f"  {opts.get('theme','native').upper()}   /   {opts.get('resolved_mode','system').upper()}   ")
 
     def record_inspection(self):
@@ -304,6 +348,7 @@ class Gallery(W.QMainWindow):
         self.records.insertRow(number)
         for c, txt in enumerate(("人工复核","图纸修订 C","已确认","通过")):
             self.records.setItem(number,c,W.QTableWidgetItem(txt))
+        self.record_total.setText(f"{number+1} 项   ·   单位 mm")
         self.records.selectRow(number)
         self.statusBar().showMessage(f"已添加第 {number+1} 条记录",3000)
         Toast("已记录复核",self)
@@ -462,6 +507,8 @@ class Gallery(W.QMainWindow):
         for text,img in zip(("Qt 原生","当前主题"),images):
             panel=card(text)
             picture=W.QLabel()
+            picture.setObjectName("galleryRenderedComparison")
+            picture.setAccessibleName(text + "原始画面")
             picture.setPixmap(G.QPixmap.fromImage(img).scaled(460,340,C.Qt.AspectRatioMode.KeepAspectRatio,C.Qt.TransformationMode.SmoothTransformation))
             panel.body.addWidget(picture)
             def save(image=img,suggest=text):

@@ -3,6 +3,7 @@ QPushButton {
     color: ${text};
     background: ${button_fill};
     border: 1px solid ${border};
+    border-bottom-color: ${control_edge};
     border-radius: ${radius}px;
     padding: ${button_top}px ${spacing}px ${button_bottom}px ${spacing}px;
     min-height: ${button_height}px;
@@ -15,10 +16,10 @@ QPushButton:pressed:enabled {
 }
 QPushButton:focus { border-color: ${focus}; }
 QPushButton:default, QPushButton[sindreRole="primary"] {
-    color: ${accent_text}; background: ${accent}; border-color: ${accent};
+    color: ${accent_text}; background: ${primary_face}; border-color: ${accent}; border-bottom-color: ${control_edge};
 }
 QPushButton:default:hover:enabled, QPushButton[sindreRole="primary"]:hover:enabled {
-    color: ${accent_text}; background: ${accent_hover}; border-color: ${accent_hover};
+    color: ${accent_text}; background: ${primary_hover}; border-color: ${accent_hover};
 }
 QPushButton:default:focus, QPushButton[sindreRole="primary"]:focus { border-color: ${text}; }
 QPushButton:default:checked, QPushButton[sindreRole="primary"]:checked,
@@ -78,7 +79,7 @@ QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QAbstractSpinBox {
     border-radius: ${radius}px;
 }
 QLineEdit, QComboBox, QAbstractSpinBox {
-    min-height: ${field_height}px; padding: 0px ${spacing}px;
+    min-height: ${field_height}px; padding: 0px ${spacing}px; border-bottom-color: ${control_edge};
 }
 /* 数值及日期控件的尺寸由 QSS 盒模型统一决定。Qt 的基础样式曾对 SpinBox
    再添加不同的额外尺寸（Fusion 与 Windows/macOS 不同），不能预扣固定像素。

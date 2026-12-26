@@ -161,10 +161,22 @@ def resolve(name, *, system_mode, system_font, **options):
     # 交互色向对比更高的一端变化；不能让正常态清晰而按下时文字消失。
     ink_luma = luminance(t["accent_text"])
     for key, share in (("accent_hover", .06), ("accent_pressed", .11)):
-        candidate = blend(t["accent"], t["accent_text"], share)
+        toward = "#000000" if key == "accent_pressed" else t["accent_text"]
+        candidate = blend(t["accent"], toward, share)
         luma = luminance(candidate)
         if (max(luma, ink_luma) + .05) / (min(luma, ink_luma) + .05) < 4.5:
             away = "#FFFFFF" if luminance(t["accent"]) > ink_luma else "#000000"
             candidate = blend(t["accent"], away, share)
         t[key] = candidate
+    # 细分边缘与平面：材质有方向，不等于给整个窗口加投影。压下时光边收平。
+    edge_depth = {"flat": .065, "solid": .08, "elevated": .17, "glass": .21}[cfg["material"]]
+    t.update(control_edge=blend(t["border"], "#000000", edge_depth),
+             hairline=blend(t["window"], t["border"], .68),
+             panel_radius=min(t["radius"] + (4 if cfg["material"] in ("elevated", "glass") else 1), 14),
+             chrome=blend(t["window"], t["surface"], .22))
+    for key, base in (("primary_face", t["accent"]), ("primary_hover", t["accent_hover"])):
+        # 不把白字的蓝按钮顶部漂白；对比度不足的自定义配色不再进一步降低。
+        away = "#000000" if luminance(t["accent_text"]) > luminance(base) else "#FFFFFF"
+        edge = blend(base, away, edge_depth * .82)
+        t[key] = gradient(edge, base) if away == "#FFFFFF" else gradient(base, edge)
     return cfg, t

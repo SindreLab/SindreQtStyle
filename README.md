@@ -10,7 +10,7 @@
 
 ![Modern 浅色，SindreQtStyle 原生 Qt 工作台](docs/screenshots/gallery-modern-light.png)
 
-[原生 Qt 对照](docs/screenshots/gallery-native-light.png) · [Premium 深色](docs/screenshots/gallery-premium-dark.png) · [Studio 深色](docs/screenshots/gallery-studio-dark.png) · [三套主题、控件状态原图与采样说明](docs/screenshots/README.md)
+[同屏改版前后](docs/screenshots/material-comparison.png) · [原生按钮按压细节](docs/screenshots/material-button-states.png) · [原生 Qt 对照](docs/screenshots/gallery-native-light.png) · [Premium 深色](docs/screenshots/gallery-premium-dark.png) · [Studio 深色](docs/screenshots/gallery-studio-dark.png) · [三套主题、控件状态原图与采样说明](docs/screenshots/README.md)
 
 ## 从源码运行
 
