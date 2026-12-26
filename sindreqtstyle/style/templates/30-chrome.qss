@@ -1,0 +1,45 @@
+/* 窗口与导航：不用全局 QWidget 背景或透明、阴影、模糊效果干扰业务绘图表面。 */
+QMenuBar { color: ${text}; background: ${surface}; border: 0; }
+QMenuBar::item { background: transparent; padding: 4px ${spacing}px; border-radius: 3px; }
+QMenuBar::item:selected { color: ${text}; background: ${hover}; }
+QMenuBar::item:pressed { background: ${pressed}; }
+QMenu, QToolTip {
+    color: ${text}; background-color: ${surface}; border: 1px solid ${border}; border-radius: ${radius}px;
+}
+QMenu { padding: 4px; }
+QToolTip { padding: 4px ${spacing}px; }
+QMenu::item { padding: 4px 25px; border-radius: 3px; }
+QMenu::item:selected { color: ${selected_text}; background: ${selected}; }
+QMenu::item:disabled, QMenuBar::item:disabled { color: ${disabled_text}; }
+QMenu::separator { height: 1px; margin: 4px 5px; background: ${border}; }
+/* 原生 menu indicators 随 QAction 的可勾选及互斥属性变化，快捷键保留原生显示与快捷导航。 */
+QToolBar { background: ${surface}; color: ${text}; border: 0; spacing: 2px; padding: 2px; }
+QToolBar::separator:horizontal { width: 1px; margin: 3px; background: ${border}; }
+QToolBar::separator:vertical { height: 1px; margin: 3px; background: ${border}; }
+QStatusBar { background: ${surface_alt}; color: ${muted}; border-top: 1px solid ${border}; }
+QStatusBar::item { border: 0; }
+QMainWindow::separator, QSplitter::handle { background: ${border}; }
+QMainWindow::separator:hover, QSplitter::handle:hover { background: ${accent}; }
+QDockWidget { color: ${text}; }
+QDockWidget::title { color: ${text}; background: ${surface_alt}; padding: 4px ${spacing}px; text-align: left; }
+QDockWidget::close-button:hover, QDockWidget::float-button:hover { background: ${hover}; }
+QDockWidget::close-button:pressed, QDockWidget::float-button:pressed { background: ${pressed}; }
+/* QMainWindow/QDialog/QWidget/QMessageBox/QWizard 顶层沿用 QPalette.Window；
+   native dialog 和 native menu bar 的系统绘制不强制接管。 */
+QMessageBox QLabel, QWizard QLabel { color: ${text}; }
+
+QCalendarWidget QAbstractItemView {
+    border: 0; border-radius: 0; background: ${surface};
+    selection-background-color: ${accent}; selection-color: ${accent_text};
+}
+QCalendarWidget QToolButton { color: ${text}; }
+QToolBox::tab {
+    color: ${text}; background: ${surface_alt}; border: 1px solid ${border};
+    border-radius: ${radius}px; padding: 4px ${spacing}px;
+}
+QToolBox::tab:hover { background: ${hover}; }
+QToolBox::tab:selected { color: ${selected_text}; background: ${selected}; }
+QToolBox::tab:disabled { color: ${disabled_text}; background: ${disabled}; }
+QMdiArea { background: ${window}; }
+QMdiSubWindow { background: ${surface}; }
+QMdiSubWindow::title-bar { background: ${surface_alt}; color: ${text}; }

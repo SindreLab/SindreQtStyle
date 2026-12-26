@@ -1,0 +1,100 @@
+name: Qt package and widget acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      stability:
+        description: 'Run 1000 real theme switches and 1000 window lifecycles'
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - "sindreqtstyle/**"
+      - "tests/**"
+      - "examples/**"
+      - "pyproject.toml"
+      - "MANIFEST.in"
+      - ".github/workflows/verify.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    name: Wheel smoke / ${{ matrix.qpa }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, qpa: xcb }
+          - { os: ubuntu-24.04, qpa: wayland }
+          - { os: windows-2022, qpa: windows }
+          - { os: macos-15, qpa: cocoa }
+    env:
+      QT_QPA_PLATFORM: ${{ matrix.qpa }}
+      EXPECT_QPA: ${{ matrix.qpa }}
+      VERIFY_QTSTYLE_WHEEL: "1"
+      QTSTYLE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Linux X11 dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk weston xvfb xauth libegl1 libgl1 libopengl0 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0
+      - name: Build sdist, rebuild wheel, install in a new virtual environment
+        shell: bash
+        run: |
+          python -m pip install "uv>=0.9,<1"
+          uv build
+          uv venv "$RUNNER_TEMP/qt-consumer" --python 3.12
+          if [ "$RUNNER_OS" = Windows ]; then py="$RUNNER_TEMP/qt-consumer/Scripts/python.exe"; else py="$RUNNER_TEMP/qt-consumer/bin/python"; fi
+          uv pip install --python "$py" dist/*.whl "pytest>=8.3,<10" "psutil>=6,<8"
+          uv pip check --python "$py"
+          echo "QA_PYTHON=$py" >> "$GITHUB_ENV"
+      - name: Exercise installed wheel from outside the source tree
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
+          cd "$RUNNER_TEMP/qt-run"
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" -I -m pytest "$GITHUB_WORKSPACE/tests" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/results.xml"
+      - name: Minimum PySide6 6.8.0 compatibility / one isolated Linux smoke
+        if: matrix.qpa == 'xcb'
+        shell: bash
+        run: |
+          uv venv "$RUNNER_TEMP/qt-minimum" --python 3.12
+          py="$RUNNER_TEMP/qt-minimum/bin/python"
+          uv pip install --python "$py" "PySide6==6.8.0" dist/*.whl "pytest>=8.3,<10"
+          uv pip check --python "$py"
+          cd "$RUNNER_TEMP/qt-run"
+          "$py" -I -c 'import PySide6; assert PySide6.__version__ == "6.8.0"; print("Minimum Qt", PySide6.__version__)'
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$py" -I -m pytest "$GITHUB_WORKSPACE/tests/integration/test_public_contract.py" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/minimum-6.8.0.xml"
+      - name: Capture actual Qt Gallery client areas from the wheel
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/qt-run"
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery" --dpi-samples
+      - name: Benchmark on request; record failures without claiming release qualification
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          FULL: ${{ inputs.stability }}
+        run: |
+          cd "$RUNNER_TEMP/qt-run"
+          case "$FULL" in true) run=(--cycles 1000 --samples 21 --idle 5 --enforce);; *) run=(--cycles 5 --samples 3 --idle 0.5);; esac
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/performance/bench.py" --output "$GITHUB_WORKSPACE/reports/performance.json" "${run[@]}"
+      - name: Store results for this build only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qt-evidence-${{ matrix.qpa }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14

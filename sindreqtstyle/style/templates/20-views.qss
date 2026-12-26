@@ -1,0 +1,95 @@
+/* 视图层：Qt 继续负责选区、模型颜色、编辑器、绘制 delegate 与键盘导航。 */
+QAbstractItemView {
+    color: ${text}; background-color: ${surface};
+    alternate-background-color: ${surface_alt};
+    selection-background-color: ${selected}; selection-color: ${selected_text};
+    border: 1px solid ${border}; border-radius: ${radius}px;
+}
+QAbstractItemView:focus { border-color: ${focus}; }
+QAbstractItemView:disabled { color: ${disabled_text}; background: ${disabled}; }
+QTableView { gridline-color: ${border}; }
+QListView::item:hover:!selected, QTreeView::item:hover:!selected,
+QTableView::item:hover:!selected { background: ${hover}; }
+QAbstractItemView::item:selected { background: ${selected}; color: ${selected_text}; }
+/* Header 节保留按下/排序区以及 Qt 原生排序箭头。 */
+QHeaderView { background: ${surface_alt}; }
+QHeaderView::section {
+    background: ${surface_alt}; color: ${muted}; border: 0;
+    border-bottom: 1px solid ${border}; padding: 3px ${spacing}px;
+}
+QHeaderView::section:vertical { border: 0; border-right: 1px solid ${border}; }
+QHeaderView::section:hover { background: ${hover}; color: ${text}; }
+QHeaderView::section:pressed, QHeaderView::section:checked { background: ${pressed}; color: ${text}; }
+QTableCornerButton::section { background: ${surface_alt}; border: 1px solid ${border}; }
+QListView::indicator, QTreeView::indicator, QTableView::indicator {
+    width: 14px; height: 14px; border: 1px solid ${border}; border-radius: 3px; background: ${surface};
+}
+QListView::indicator:checked, QTreeView::indicator:checked, QTableView::indicator:checked {
+    image: url("${on_accent_icon_dir}/check.svg"); background: ${accent}; border-color: ${accent};
+}
+QListView::indicator:indeterminate, QTreeView::indicator:indeterminate, QTableView::indicator:indeterminate {
+    image: url("${on_accent_icon_dir}/minus.svg"); background: ${accent}; border-color: ${accent};
+}
+/* 展开箭头独立于节点项的复选框。原生分支位置和点击区域保持不变。 */
+QTreeView::branch:has-children:closed { image: url("${icon_dir}/chevron-right.svg"); }
+QTreeView::branch:has-children:open { image: url("${icon_dir}/chevron-down.svg"); }
+
+QScrollArea { border: 1px solid ${border}; }
+QScrollBar:horizontal { height: 12px; margin: 0 12px; background: transparent; border: 0; }
+QScrollBar:vertical { width: 12px; margin: 12px 0; background: transparent; border: 0; }
+QScrollBar::handle { background: ${muted}; border-radius: 3px; }
+QScrollBar::handle:horizontal { min-width: 22px; margin: 3px 0; }
+QScrollBar::handle:vertical { min-height: 22px; margin: 0 3px; }
+QScrollBar::handle:hover { background: ${text}; }
+QScrollBar::handle:pressed { background: ${focus}; }
+QScrollBar::handle:disabled { background: ${disabled_text}; }
+QScrollBar::sub-page, QScrollBar::add-page { background: transparent; }
+/* 保留原生步进箭头及命中区域，除了拖块仍可用键盘、滚轮、步进与翻页。 */
+QScrollBar::sub-line, QScrollBar::add-line {
+    subcontrol-origin: margin; background: transparent; border: 0;
+}
+QScrollBar::sub-line:horizontal { subcontrol-position: left; width: 12px; }
+QScrollBar::add-line:horizontal { subcontrol-position: right; width: 12px; }
+QScrollBar::sub-line:vertical { subcontrol-position: top; height: 12px; }
+QScrollBar::add-line:vertical { subcontrol-position: bottom; height: 12px; }
+QScrollBar::up-arrow, QScrollBar::down-arrow, QScrollBar::left-arrow, QScrollBar::right-arrow { width: 8px; height: 8px; }
+QScrollBar::up-arrow { image: url("${icon_dir}/chevron-up.svg"); }
+QScrollBar::down-arrow { image: url("${icon_dir}/chevron-down.svg"); }
+QScrollBar::left-arrow { image: url("${icon_dir}/chevron-left.svg"); }
+QScrollBar::right-arrow { image: url("${icon_dir}/chevron-right.svg"); }
+
+QTabWidget::pane { background: ${surface}; border: 1px solid ${border}; border-radius: ${radius}px; }
+QTabBar::tab {
+    color: ${muted}; background: ${surface_alt}; border: 1px solid transparent;
+    border-radius: 3px; padding: 4px ${spacing}px;
+}
+QTabBar::tab:hover:enabled { background: ${hover}; color: ${text}; }
+QTabBar::tab:selected { background: ${surface}; color: ${text}; }
+QTabBar::tab:top:selected { border-bottom: 2px solid ${accent}; }
+QTabBar::tab:bottom:selected { border-top: 2px solid ${accent}; }
+QTabBar::tab:left:selected { border-right: 2px solid ${accent}; }
+QTabBar::tab:right:selected { border-left: 2px solid ${accent}; }
+QTabBar::tab:selected:focus { border-color: ${focus}; }
+QTabBar::tab:disabled { color: ${disabled_text}; background: ${disabled}; }
+QGroupBox {
+    border: 1px solid ${border}; border-radius: ${radius}px;
+    margin-top: 0.85em; padding: 0.4em ${spacing}px ${spacing}px ${spacing}px; color: ${text};
+}
+QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 6px; padding: 0 3px; }
+QGroupBox::title:disabled { color: ${disabled_text}; }
+QGroupBox::indicator { width: 14px; height: 14px; background: ${surface}; border: 1px solid ${border}; border-radius: 3px; }
+QGroupBox::indicator:checked { image: url("${on_accent_icon_dir}/check.svg"); border-color: ${accent}; background: ${accent}; }
+QFrame[sindreRole="panel"] {
+    color: ${text}; background: ${surface}; border: 1px solid ${border}; border-radius: ${radius}px;
+}
+QLabel[sindreRole="muted"] { color: ${muted}; }
+/* 尊重宿主主动关闭的边框：尤其滚动工作区不能多一重描边。
+   Qt 的 frameShape 枚举在属性选择器中能以 0（NoFrame）匹配。 */
+QScrollArea[frameShape="0"], QAbstractItemView[frameShape="0"],
+QTextEdit[frameShape="0"], QPlainTextEdit[frameShape="0"] { border: 0; border-radius: 0; }
+QLineEdit[frame="false"], QComboBox[frame="false"],
+QAbstractSpinBox[frame="false"] { border: 0; border-radius: 0; }
+/* RTL 的折叠树节点应朝左，不能只镜像点击区域而保留朝右的图形。 */
+QTreeView[layoutDirection="1"]::branch:has-children:closed { image: url("${icon_dir}/chevron-left.svg"); }
+/* QTextEdit 把 QSS padding 也计入 frameWidth；无框编辑器仍保留 QTextDocument 自身页边距。 */
+QTextEdit[frameShape="0"], QPlainTextEdit[frameShape="0"] { padding: 0; }
