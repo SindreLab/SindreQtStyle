@@ -11,6 +11,24 @@ QTableView { gridline-color: ${border}; }
 QListView::item:hover:!selected, QTreeView::item:hover:!selected,
 QTableView::item:hover:!selected { background: ${hover}; }
 QAbstractItemView::item:selected { background: ${selected}; color: ${selected_text}; }
+/* 列表模式行的留白按字体和密度伸缩；没有固定高度。
+   不改变图标模式的布局，不接管宿主模型的颜色及 delegate。 */
+QListView[viewMode="ListMode"]::item {
+    margin: 2px ${item_inset}px; padding: ${list_pad}px ${spacing}px; min-height: ${row_body}px;
+}
+QTreeView::item {
+    margin: 1px 0; padding: ${list_pad}px 4px; min-height: ${row_body}px;
+}
+QListView[viewMode="ListMode"]::item:selected { background: ${selected}; color: ${selected_text}; border-radius: ${radius}px; }
+QTreeView::item:selected { background: ${selected}; color: ${selected_text}; border-radius: 3px; }
+QListView[viewMode="ListMode"]::item:hover:!selected { border-radius: ${radius}px; }
+QTreeView::item:hover:!selected { border-radius: 3px; }
+QListView[viewMode="ListMode"]::item:focus, QTreeView::item:focus {
+    outline: 1px solid ${focus};
+}
+QListView[viewMode="ListMode"]::item:disabled, QTreeView::item:disabled {
+    color: ${disabled_text};
+}
 /* Header 节保留按下/排序区以及 Qt 原生排序箭头。 */
 QHeaderView { background: ${surface_alt}; }
 QHeaderView::section {
@@ -75,13 +93,13 @@ QTabBar::tab:disabled { color: ${disabled_text}; background: ${disabled}; }
    保留原生可勾选标题、点击与键盘语义，不把 QGroupBox 换成自定义容器。 */
 QGroupBox {
     color: ${text}; background: ${surface};
-    border: 1px solid ${border}; border-bottom-color: ${control_edge};
+    border: 1px solid ${border}; border-top-color: ${group_top_edge}; border-bottom-color: ${control_edge};
     border-radius: ${panel_radius}px; margin-top: 0;
     padding: 1.65em ${spacing}px ${spacing}px ${spacing}px;
 }
 QGroupBox::title {
     subcontrol-origin: margin; subcontrol-position: top left;
-    left: ${spacing}px; top: 0.45em; padding: 0 3px; color: ${text};
+    left: ${spacing}px; top: 0.45em; padding: 0 3px; color: ${text}; font-weight: 600;
 }
 QGroupBox[title=""] { padding-top: ${spacing}px; }
 QGroupBox[flat="true"] { background: transparent; border-color: transparent; }

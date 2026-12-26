@@ -28,3 +28,13 @@ uv run python -m sindreqtstyle.widgets.gallery --preset premium --mode dark --si
 - [参数页原图](material-settings-light.png)：图标导航与内容共享对齐线；原生分组标题进入表面，删除多套嵌套边框，不改变表单点击或键盘操作。
 
 [外观取舍与一手参考](../references/README.md) · [头图/子页/缩放证据与随附原图 SHA-256](material-evidence.json)。图纸为程序真实交互的合成数据，立体/正视、安装孔数量和尺寸标注都可切换。按压图关闭动效用于定位稳态，不能从静态帧推断动画流畅度。视觉是否满意仍由使用者决定。
+
+## 第二轮通用原生控件复核
+
+[Premium 浅色同窗对照](native-controls-round2-light.png) · [Premium 深色同窗对照](native-controls-round2-dark.png)
+
+上方是 #3 第一轮 `367259dc`，下方为第二轮。在完全相同的 960×650、DPR=1 原生 QDialog、QListWidget、QGroupBox、输入和默认按钮上实拍，未使用工件预览或业务自定义样式；像素按原尺寸拼版。列表内缩选中、视觉留白和密度通过通用主题获得，不要求业务改布局代码。接续上节的 Gallery 及按钮对照仍是第一轮原图，独立保留作为历史证据。
+
+Qt 的 ItemView 初始显示和模式切换可能保留上次原生尺寸/属性缓存。新实现仅在相应 Qt 事件到达后合并原生布局请求，必要时更新 QSS 属性缓存；不安装自定义 delegate、不替换业务模型、不启动全局轮询。初次显示、三档密度、显式尺寸提示、运行时图标模式、模型颜色、键盘选区、多列树和主题恢复均有实际回归。
+
+[复现脚本](../../tests/visual/capture_native_settings.py)；从各独立安装环境运行 `python tests/visual/capture_native_settings.py light capture`（深色用 `dark`，Modern 用 `modern`）。[同窗 SHA-256 记录](native-controls-round2-evidence.json)。原生客户区不代表系统合成器、屏幕或用户审美签收。

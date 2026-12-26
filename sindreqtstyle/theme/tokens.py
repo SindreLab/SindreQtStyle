@@ -173,7 +173,11 @@ def resolve(name, *, system_mode, system_font, **options):
     t.update(control_edge=blend(t["border"], "#000000", edge_depth),
              hairline=blend(t["window"], t["border"], .68),
              panel_radius=min(t["radius"] + (4 if cfg["material"] in ("elevated", "glass") else 1), 14),
-             chrome=blend(t["window"], t["surface"], .22))
+             chrome=blend(t["window"], t["surface"], .22),
+             list_pad={"compact": 2, "normal": 3, "comfortable": 5}[density],
+             row_body={"compact": 16, "normal": 20, "comfortable": 24}[density],
+             item_inset={"compact": 3, "normal": 4, "comfortable": 5}[density],
+             group_top_edge=blend(t["border"], t["surface"], edge_depth * 1.6))
     for key, base in (("primary_face", t["accent"]), ("primary_hover", t["accent_hover"])):
         # 不把白字的蓝按钮顶部漂白；对比度不足的自定义配色不再进一步降低。
         away = "#000000" if luminance(t["accent_text"]) > luminance(base) else "#FFFFFF"

@@ -7,7 +7,7 @@ from PySide6.QtGui import QFont, QPalette
 from PySide6.QtWidgets import QApplication
 from shiboken6 import isValid
 
-from ..style.engine import style_sheet
+from ..style.engine import ItemLayoutRefresh, style_sheet
 from .palette import make_palette
 from .tokens import CUSTOM, choice, presets, resolve, validate
 
@@ -35,6 +35,7 @@ class ThemeManager(QObject):
         self.tokens = {}
         self.windows = None
         self.motion = None
+        self.item_layout = ItemLayoutRefresh(app)
         self.applied_qss = None
         self.pending_mode_refresh = False
         self.restoring_transaction = False
@@ -99,6 +100,7 @@ class ThemeManager(QObject):
         self.saved = baseline
         self.config, self.tokens, self.request = cfg, tokens, {"theme": theme, **options}
         try:
+            self.item_layout.install()
             if self.app.font() != font:
                 self.app.setFont(font)
             if self.app.palette() != palette:
@@ -134,6 +136,7 @@ class ThemeManager(QObject):
         self.app.setStyleSheet(stylesheet)
         self.app.setFont(font)
         self.app.setPalette(palette)
+        self.item_layout.restore()
         if not self.restoring_transaction:
             self.themeChanged.emit()
 
