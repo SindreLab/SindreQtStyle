@@ -3,10 +3,13 @@
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QEasingCurve, Qt
+from PySide6.QtCore import QCoreApplication, QElapsedTimer, QEvent, QObject, QEasingCurve, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QSignalSpy, QTest
-from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QProgressBar, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication, QComboBox, QDialog, QProgressBar, QProxyStyle, QPushButton, QStyle,
+    QStyleFactory, QVBoxLayout, QWidget,
+)
 
 from sindreqtstyle import set_animation, set_theme
 from sindreqtstyle.animation import get_motion_policy, motion_sensitive
@@ -158,30 +161,89 @@ def test_progress_uses_real_native_style_without_changing_value(rig, orientation
     assert policy.existing(active) is None
 
 
-def test_combobox_actual_popup_open_close_feedback(rig, record_testsuite_property):
+class FlashPopupStyle(QProxyStyle):
+    """仅测试实例启用 Qt 自己的菜单闪烁，重现平台异步关闭，不模拟关闭事件。"""
+
+    def styleHint(self, hint, option=None, widget=None, result=None):
+        if hint == QStyle.StyleHint.SH_Menu_FlashTriggeredItem:
+            return 1
+        return super().styleHint(hint, option, widget, result)
+
+
+class PopupTrace(QObject):
+    """观察真实原生 view 事件及对应反馈种类；不拦截、不改变可见性。"""
+
+    def __init__(self, combo, policy):
+        super().__init__()
+        self.combo, self.policy = combo, policy
+        self.events = []
+
+    def eventFilter(self, view, event):
+        if event.type() in (QEvent.Type.Show, QEvent.Type.Hide):
+            layer = self.policy.existing(self.combo)
+            self.events.append((event.type().name, view.isVisible(), None if layer is None else layer.kind))
+        return False
+
+
+@pytest.mark.parametrize("force_flash", [False, True], ids=["platform-default", "qt-native-flash"])
+def test_combobox_actual_popup_open_close_feedback(rig, force_flash, record_testsuite_property):
     host, layout, policy = rig
     combo = QComboBox()
     combo.addItems(["One", "Two", "Three"])
     layout.addWidget(combo)
+    if force_flash:
+        proxy = FlashPopupStyle(QStyleFactory.create("Fusion"))
+        proxy.setParent(combo)
+        combo.setStyle(proxy)
     set_theme("premium", mode="light", titlebar=False, animation="subtle")
     host.show()
     QCoreApplication.processEvents()
+
+    # Qt 6.12.1 的 QComboBox::hidePopup() 在 SH_Menu_FlashTriggeredItem 且已选中项目时
+    # 先闪烁当前选项再真正隐藏 view；Cocoa 原生默认开启该 style hint。
+    # https://github.com/qt/qtbase/blob/v6.12.1/src/widgets/widgets/qcombobox.cpp
+    variant = "flash_fixture" if force_flash else "platform_default"
+    flash = bool(combo.style().styleHint(QStyle.StyleHint.SH_Menu_FlashTriggeredItem, None, combo))
+    record_testsuite_property(f"qt_combobox_{variant}_flash_hint", flash)
+    trace = PopupTrace(combo, policy)
+    view = combo.view()
+    view.installEventFilter(trace)
     spy = QSignalSpy(combo.currentIndexChanged)
-    combo.showPopup()
-    shown = combo.view().isVisible()
-    record_testsuite_property("qt_combobox_popup_is_widget", shown)
-    if shown:
-        layer = policy.existing(combo)
-        assert layer is not None and layer.kind == "open"
-        # 所有逻辑仍交给 Qt，不从模拟动画改写选择或阻挡下拉关闭。
+    try:
+        combo.showPopup()
+        shown = view.isVisible()
+        if not force_flash:
+            record_testsuite_property("qt_combobox_popup_is_widget", shown)
+        assert shown and ("Show", True, "open") in trace.events, (
+            QApplication.platformName(), variant, shown, trace.events,
+            "若系统使用非 Qt view 的原生菜单，需要独立平台 UI 验收；不能宣称本测试已验证菜单。")
+        if force_flash:
+            assert flash and view.selectionModel().hasSelection()
+
+        # 所有关闭逻辑仍交给 Qt。只等待真实可见状态与 Hide 事件，不手动 hide、
+        # 不禁用平台动画，也不以等待某个固定时间代替真实关闭。
+        clock = QElapsedTimer()
+        clock.start()
         combo.hidePopup()
-        assert not combo.view().isVisible()
-        assert policy.existing(combo).kind == "close"
-    else:
-        # 某些平台使用系统原生菜单而非 Qt view，交给原生窗口，不挂一个假的动画窗口。
-        combo.hidePopup()
-        assert policy.existing(combo) is None or policy.existing(combo).kind == "focus"
-    assert combo.currentIndex() == 0 and spy.count() == 0
+        immediate_visible = view.isVisible()
+        record_testsuite_property(f"qt_combobox_{variant}_immediate_visible", immediate_visible)
+        if force_flash:
+            # 真实 Qt 异步分支对照：旧测试在这里立即要求 False 会确定失败。
+            assert immediate_visible
+        while (view.isVisible() or not any(e[0] == "Hide" for e in trace.events)) and clock.elapsed() < 1000:
+            QTest.qWait(10)
+        record_testsuite_property(f"qt_combobox_{variant}_hide_ms", clock.elapsed())
+        assert not view.isVisible() and any(e[0] == "Hide" and e[2] == "close" for e in trace.events), (
+            QApplication.platformName(), variant, flash, immediate_visible, clock.elapsed(),
+            view.isVisible(), trace.events,
+        )
+        assert combo.currentIndex() == 0 and spy.count() == 0
+        clock.restart()
+        while policy.existing(combo) is not None and clock.elapsed() < 1000:
+            QTest.qWait(10)
+        assert policy.existing(combo) is None, (variant, trace.events)
+    finally:
+        view.removeEventFilter(trace)
 
 
 def test_render_widget_is_detected_even_as_root_and_dialog_finishes(rig):

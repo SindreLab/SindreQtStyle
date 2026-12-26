@@ -191,14 +191,28 @@ class TitleBar(QWidget):
                 raise RuntimeError("title bar is no longer active")
             return self.get_window_effects()
         from .platform.material import current_handle
+        host = self.get_effect_host()
+        if host is None:
+            self.deactivate_window_effects()
+            return self.get_window_effects()
         self.system_shadow_requested = enabled
-        self.system_shadow_handle = current_handle(self.window()) if enabled and self.window().isVisible() else 0
+        self.system_shadow_handle = current_handle(host) if enabled and host.isVisible() else 0
         return self.apply_window_effects(self.theme_shadow, self.theme_backdrop)
+
+    def get_effect_host(self):
+        """使用 Decoration 记录的真实顶层宿主，而不是根据标题栏当前窗口关系猜测 HWND。"""
+        host = self.window_effects.window if self.window_effects is not None else None
+        return host if (host is not None and isValid(host) and self.parentWidget() is host
+                        and host.isWindow()) else None
 
     def apply_window_effects(self, shadow: str, backdrop: str) -> dict:
         """主题热切换只复用本窗口仍有效的显式所有权，默认不修改未知边框。"""
         from .platform.material import current_handle
-        if self.system_shadow_handle and self.system_shadow_handle != current_handle(self.window()):
+        host = self.get_effect_host()
+        if host is None:
+            self.deactivate_window_effects()
+            return self.get_window_effects()
+        if self.system_shadow_handle and self.system_shadow_handle != current_handle(host):
             self.reset_effect_authority()
         self.effect_active = True
         self.theme_shadow, self.theme_backdrop = shadow, backdrop

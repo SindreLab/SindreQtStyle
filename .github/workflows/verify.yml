@@ -51,6 +51,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk weston xvfb xauth libegl1 libgl1 libopengl0 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0
       - name: Build sdist, rebuild wheel, install in a new virtual environment
+        id: install
         shell: bash
         run: |
           python -m pip install "uv>=0.9,<1"
@@ -67,9 +68,10 @@ jobs:
           cd "$RUNNER_TEMP/qt-run"
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" -I -m pytest "$GITHUB_WORKSPACE/tests" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/results.xml"
       - name: Minimum PySide6 6.8.0 compatibility / one isolated Linux smoke
-        if: matrix.qpa == 'xcb'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.qpa == 'xcb' }}
         shell: bash
         run: |
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           uv venv "$RUNNER_TEMP/qt-minimum" --python 3.12
           py="$RUNNER_TEMP/qt-minimum/bin/python"
           uv pip install --python "$py" "PySide6==6.8.0" dist/*.whl "pytest>=8.3,<10"
@@ -78,7 +80,7 @@ jobs:
           "$py" -I -c 'import PySide6; assert PySide6.__version__ == "6.8.0"; print("Minimum Qt", PySide6.__version__)'
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$py" -I -m pytest "$GITHUB_WORKSPACE/tests/integration/test_public_contract.py" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/minimum-6.8.0.xml"
       - name: README locked source install and public Gallery entry / one Linux smoke
-        if: matrix.qpa == 'xcb'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.qpa == 'xcb' }}
         shell: bash
         env:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/qt-readme
@@ -89,18 +91,21 @@ jobs:
           timeout 60s bash tests/platform/qt-display.sh uv run --locked python tests/platform/readme_gallery_smoke.py --output reports/readme-gallery
           timeout 60s bash tests/platform/qt-display.sh uv run --locked python tests/platform/readme_gallery_smoke.py --embedded --output reports/readme-gallery-embedded
       - name: Capture actual Qt Gallery client areas from the wheel
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         shell: bash
         run: |
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery" --dpi-samples
       - name: Capture additional Gallery control pages / one actual X11 backend
-        if: matrix.qpa == 'xcb'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.qpa == 'xcb' }}
         shell: bash
         run: |
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery-pages" --size 1920x1080 --feature-pages
       - name: Optional VTK shared CPU software rendering evidence / one X11 backend
-        if: matrix.qpa == 'xcb'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.qpa == 'xcb' }}
         timeout-minutes: 8
         shell: bash
         env:
@@ -112,6 +117,7 @@ jobs:
           py="$RUNNER_TEMP/qt-vtk-cpu/bin/python"
           uv pip install --python "$py" dist/*.whl "vtk==9.3.1"
           uv pip check --python "$py"
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
           dest="$GITHUB_WORKSPACE/reports/vtk-cpu"
           mkdir -p "$dest"
@@ -127,11 +133,12 @@ jobs:
           fi
           cat "$dest/result.json"
       - name: Benchmark on request; record failures without claiming release qualification
-        if: github.event_name == 'workflow_dispatch'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name == 'workflow_dispatch' }}
         shell: bash
         env:
           FULL: ${{ inputs.stability }}
         run: |
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
           case "$FULL" in true) run=(--cycles 1000 --samples 21 --idle 5 --enforce);; *) run=(--cycles 5 --samples 3 --idle 0.5);; esac
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/performance/bench.py" --output "$GITHUB_WORKSPACE/reports/performance.json" "${run[@]}"

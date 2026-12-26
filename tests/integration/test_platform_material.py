@@ -237,7 +237,11 @@ def test_real_hwnd_native_requests_and_restoration(app, capsys):
                 read_hr, actual = api.get(hwnd, material.DWMWA_SYSTEMBACKDROP_TYPE)
                 assert read_hr >= 0 and actual == previous
         with capsys.disabled():
-            print("DWM_REAL_HWND_RESULT", json.dumps(receipt, ensure_ascii=False), flush=True)
+            # -I 忽略 PYTHONUTF8；Windows runner 的 stdout 可能仍使用传统代码页。
+            # ASCII JSON 转义保留中文说明和 HRESULT，并可无损反解析。
+            encoded = json.dumps(receipt, ensure_ascii=True)
+            assert encoded.isascii() and json.loads(encoded) == receipt
+            print("DWM_REAL_HWND_RESULT", encoded, flush=True)
     finally:
         effects.restore()
         widget.close()

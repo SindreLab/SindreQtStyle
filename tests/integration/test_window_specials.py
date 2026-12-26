@@ -311,12 +311,23 @@ class WindowSpecialTests(unittest.TestCase):
 
     def test_system_shadow_requires_explicit_exclusive_window(self):
         set_theme("modern", animation="none")
+        from sindreqtstyle.window.platform.material import current_handle
         host = QMainWindow()
         self.windows.append(host)
+        host.setWindowTitle("Exclusive system shadow acceptance")
+        host.resize(640, 480)
         host.show()
         self.app.processEvents()
+        self.wait_state(lambda: host.isVisible() and host.windowHandle() is not None
+                        and host.windowHandle().isExposed(), "dedicated host did not become visible and exposed")
+        if self.app.platformName() == "windows":
+            self.wait_state(lambda: current_handle(host) != 0, "dedicated host did not receive a native HWND")
+        hwnd_before = current_handle(host)
         bar = get_titlebar(host)
         self.assertIsNotNone(bar)
+        self.assertIs(bar.parentWidget(), host)
+        self.assertIs(bar.get_effect_host(), host)
+        self.assertIs(bar.window_effects.window, host)
         initial = bar.get_window_effects()
         self.assertFalse(initial["owns_frame"])
         self.assertFalse(initial["explicit_system_shadow"])
@@ -329,7 +340,11 @@ class WindowSpecialTests(unittest.TestCase):
         self.assertTrue(status["explicit_system_shadow"])
         self.assertFalse(status["visual_verified"])
         if self.app.platformName() == "windows":
-            self.assertTrue(status["owns_frame"])
+            actual_hwnd = current_handle(host)
+            self.assertEqual(actual_hwnd, hwnd_before, "ownership cannot cross a rebuilt native handle")
+            self.assertTrue(status["owns_frame"], f"visible={host.isVisible()}, exposed={host.windowHandle().isExposed()}, "
+                            f"host_hwnd={actual_hwnd}, parent_same={bar.get_effect_host() is host}, status={status!r}")
+            self.assertEqual(bar.system_shadow_handle, actual_hwnd)
             self.assertIn(status["shadow"], ("frame-extended", "unsupported", "failed"))
             if status["shadow"] == "frame-extended":
                 self.assertGreaterEqual(status["native_results"]["extend_frame"], 0)
