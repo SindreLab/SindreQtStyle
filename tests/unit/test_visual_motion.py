@@ -1,11 +1,12 @@
 """在真实 QApplication 中验证原创资源、状态反馈及清理；不依赖 pytest-qt。"""
 
 import json
+import time
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QSize, Qt
-from PySide6.QtGui import QColor, QFocusEvent, QIcon, QPalette
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QPointF, QSize, Qt
+from PySide6.QtGui import QColor, QEnterEvent, QFocusEvent, QIcon, QPalette
 from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDialog, QDialogButtonBox, QLineEdit, QProgressBar, QPushButton,
@@ -66,6 +67,21 @@ def rig(qapp):
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
+def wait_feedback_idle(host, maximum_ms=1000):
+    """有界等待真实动画结束和 DeferredDelete；超时保留种类/时间/状态诊断。"""
+    deadline = time.monotonic() + maximum_ms / 1000
+    while True:
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        layers = host.findChildren(Feedback)
+        if not layers or time.monotonic() >= deadline:
+            break
+        QTest.qWait(10)
+    def state(layer):
+        return (layer.kind, layer.done, layer.animation.state().name,
+                layer.animation.currentTime(), layer.animation.duration())
+    assert not layers, [state(layer) for layer in layers]
+
+
 def test_real_qt_controls_keep_their_click_and_idle(rig):
     host, m, controls = rig
     for w in controls[:4]:
@@ -80,8 +96,12 @@ def test_real_qt_controls_keep_their_click_and_idle(rig):
         assert spy.count() == 1
         if w.isCheckable():
             assert w.isChecked() != before
-    QTest.qWait(240)
+    wait_feedback_idle(host)
+    # 空闲持续超过最长瞬态反馈，不允许清理导致下一次 hover 自激。
+    QTest.qWait(340)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     assert host.findChildren(Feedback) == []
+    assert not any(m.existing(w) for w in controls)
 
 
 def test_focus_keyboard_press_slider_and_event_passthrough(rig):
@@ -112,8 +132,7 @@ def test_programmatic_progress_and_tab_bounded_lifetime(rig):
     assert tabs.currentIndex() == 1
     assert m.existing(progress).kind == "progress" and m.existing(tabs).kind == "tab"
     assert not host.grab().isNull()
-    QTest.qWait(220)
-    assert host.findChildren(Feedback) == []
+    wait_feedback_idle(host)
 
 
 def test_reconfigure_none_restore_no_replay(rig):
@@ -289,3 +308,50 @@ def test_real_host_preference_and_real_button(qapp, record_testsuite_property):
         w.deleteLater()
         manager.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def test_hover_reentry_after_feedback_cleanup_stays_idle(rig, monkeypatch):
+    """以实际 Qt Enter/Leave 事件检查重入；合成鼠标坐标不改变操作系统指针。"""
+    from sindreqtstyle import animation
+
+    host, manager, controls = rig
+    # 将真实平台初始 hover 事件排出测试输入，先模拟一次确实离开再进入。
+    w = controls[0]
+    position = [w.mapToGlobal(QPoint(-20, -20))]
+    monkeypatch.setattr(animation, "QCursor", SimpleNamespace(pos=lambda: position[0]))
+    QApplication.sendEvent(w, QEvent(QEvent.Type.Leave))
+    local = QPointF(w.rect().center())
+    position[0] = w.mapToGlobal(local.toPoint())
+    def enter():
+        QApplication.sendEvent(w, QEnterEvent(local, QPointF(w.mapTo(host, local.toPoint())), QPointF(position[0])))
+    enter()
+    layer = manager.existing(w)
+    assert layer is not None and layer.kind == "hover"
+    # 模拟同一宿主被 Qt 插件重复 Enter/Leave；不能重置仍在进行的视觉反馈。
+    for _ in range(12):
+        QApplication.sendEvent(w, QEvent(QEvent.Type.Leave))
+        enter()
+        assert manager.existing(w) is layer
+    wait_feedback_idle(host)
+    # 即使旧子绘制层已销毁，再来的同一 Enter 仍不能重新启动。
+    for _ in range(12):
+        QApplication.sendEvent(w, QEvent(QEvent.Type.Leave))
+        enter()
+        assert manager.existing(w) is None
+    QTest.qWait(340)
+    assert not host.findChildren(Feedback)
+    # 真正移出宿主才允许下一次入场，再确认正常按压和释放不能被重复 Enter 取代。
+    position[0] = w.mapToGlobal(QPoint(-20, -20))
+    QApplication.sendEvent(w, QEvent(QEvent.Type.Leave))
+    position[0] = w.mapToGlobal(local.toPoint())
+    enter()
+    assert manager.existing(w).kind == "hover"
+    QTest.mousePress(w, Qt.MouseButton.LeftButton)
+    enter()
+    assert manager.existing(w).kind == "press"
+    spy = QSignalSpy(w.clicked)
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton)
+    enter()
+    assert manager.existing(w).kind == "release" and spy.count() == 1
+    wait_feedback_idle(host)
+    assert manager.existing(w) is None

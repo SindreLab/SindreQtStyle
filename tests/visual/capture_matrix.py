@@ -22,31 +22,80 @@ def probe_font(preset, mode):
     app = QtWidgets.QApplication([])
     set_theme(preset, mode=mode)
     window = Gallery()
+    window.resize(1280, 820)
+    window.show()
+    app.processEvents()
     sample = "定位法兰检验"
     label = next(label for label in window.findChildren(QtWidgets.QLabel) if label.text() == sample)
     label.ensurePolished()
-    layout = QtGui.QTextLayout(sample, label.font(), label)
-    layout.beginLayout()
-    line = layout.createLine()
-    line.setLineWidth(2000)
-    layout.endLayout()
-    runs = layout.glyphRuns(0, len(sample), QtGui.QTextLayout.GlyphRunRetrievalFlag.RetrieveAll)
-    glyphs = {}
-    for run in runs:
-        font = run.rawFont()
-        for index, glyph in zip(run.stringIndexes(), run.glyphIndexes(), strict=True):
-            if index < len(sample) and glyph and font.isValid() and font.supportsCharacter(ord(sample[index])):
-                glyphs[index] = {"character": sample[index], "family": font.familyName(), "glyph": glyph}
-    missing = [char for index, char in enumerate(sample) if index not in glyphs]
-    if missing:
-        raise RuntimeError("Qt 实际排版缺少中文字形：" + "".join(missing) +
-                           "。请为验收环境安装中文字体，如 Noto Sans CJK；此截图不能作为视觉证据。")
+    def shape(text):
+        layout = QtGui.QTextLayout(text, label.font(), label)
+        layout.beginLayout()
+        line = layout.createLine()
+        line.setLineWidth(2000)
+        layout.endLayout()
+        return layout.glyphRuns(0, len(text), QtGui.QTextLayout.GlyphRunRetrievalFlag.RetrieveAll)
+
+    # 保留完整布局的 fallback 字体与实际字形。不用某个 run 的字符串索引猜测其他 run。
+    full = [{"family": r.rawFont().familyName(), "glyphs": list(r.glyphIndexes()),
+             "source_indexes": list(r.stringIndexes())} for r in shape(sample)]
+    glyphs, missing = [], []
+    for char in sample:
+        valid = None
+        for run in shape(char):
+            font = run.rawFont()
+            ids = list(run.glyphIndexes())
+            if not font.isValid() or not ids or not all(ids):
+                continue
+            mapped = list(font.glyphIndexesForString(char))
+            supports = font.supportsCharacter(ord(char))
+            if supports or (mapped and all(mapped)):
+                valid = {"character": char, "family": font.familyName(), "glyph": ids[0],
+                         "supports_character": supports, "mapped_glyphs": mapped}
+                break
+        if valid:
+            glyphs.append(valid)
+        else:
+            missing.append(char)
+    def ink_digest(char):
+        # 用控件的同一字体和逻辑 DPI 作真实绘制，裁掉四周空白，再比较墨迹。
+        # 仅检查字形是否可辨，不将抗锯齿或不同系统的散列当作跨平台像素基准。
+        image = QtGui.QImage(128, 128, QtGui.QImage.Format.Format_Grayscale8)
+        image.setDotsPerMeterX(round(label.logicalDpiX() / 0.0254))
+        image.setDotsPerMeterY(round(label.logicalDpiY() / 0.0254))
+        image.fill(255)
+        painter = QtGui.QPainter(image)
+        painter.setFont(label.font())
+        painter.setPen(QtCore.Qt.GlobalColor.black)
+        painter.drawText(QtCore.QPointF(8, 95), char)
+        painter.end()
+        pixels = bytes(image.constBits())
+        stride = image.bytesPerLine()
+        ink = [divmod(i, stride) for i, gray in enumerate(pixels)
+               if gray < 240 and i % stride < image.width()]
+        if not ink:
+            return None
+        y, x = zip(*ink)
+        lx, rx, ty, by = min(x), max(x) + 1, min(y), max(y) + 1
+        mask = b"".join(pixels[i * stride + lx:i * stride + rx] for i in range(ty, by))
+        return hashlib.sha256(f"{rx-lx}x{by-ty}:".encode() + mask).hexdigest()
+
+    masks = {char: ink_digest(char) for char in sample}
+    missing_mask = ink_digest("\u0378")  # 未分配的 Unicode 码点，作为本平台的缺字样本。
+    ink_ok = None not in masks.values() and len(set(masks.values())) == len(sample) and missing_mask not in masks.values()
+    all_glyphs = [g for r in full for g in r["glyphs"]]
+    if missing or len(all_glyphs) < len(sample) or not all(all_glyphs) or not ink_ok:
+        details = json.dumps({"text": sample, "missing": missing, "full_runs": full,
+                              "glyphs": glyphs, "ink_sha256": masks, "missing_ink_sha256": missing_mask}, ensure_ascii=False)
+        raise RuntimeError("实际 Qt 标题排版缺字或 .notdef 方框：" + details +
+                           "。此截图不能作为视觉证据，请先为验收环境安装中文字体。")
     screen = app.primaryScreen()
     return {"qt": QtCore.qVersion(), "pyside": PySide6.__version__, "os": platform.platform(),
             "qpa": app.platformName(), "screen_dpr": screen.devicePixelRatio(),
             "logical_screen": [screen.size().width(), screen.size().height()],
             "cjk_probe": {"text": sample, "requested_family": label.font().family(),
-                          "glyphs": [glyphs[index] for index in range(len(sample))]}}
+                          "full_runs": full, "glyphs": glyphs, "ink_sha256": masks,
+                          "missing_ink_sha256": missing_mask}}
 
 
 def main():

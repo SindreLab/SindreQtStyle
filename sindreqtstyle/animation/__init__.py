@@ -6,7 +6,7 @@ import weakref
 
 from PySide6.QtCore import (QEvent, QEasingCurve, QObject, QPoint, Property, QPropertyAnimation, QRect,
                             QRectF, Qt, Slot)
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtGui import QColor, QCursor, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractButton, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QDialog,
     QFileDialog, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QSlider, QStyle,
@@ -198,7 +198,7 @@ class MotionManager(QObject):
     """每个 QApplication 一个协调器。空闲时只有事件过滤，没有运行中的动画或定时器。"""
 
     INPUTS = (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit, QComboBox)
-    WATCH = frozenset((QEvent.Type.Show, QEvent.Type.Hide, QEvent.Type.Resize, QEvent.Type.Enter,
+    WATCH = frozenset((QEvent.Type.Show, QEvent.Type.Hide, QEvent.Type.Resize, QEvent.Type.Enter, QEvent.Type.Leave,
                        QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease, QEvent.Type.FocusIn,
                        QEvent.Type.KeyPress, QEvent.Type.KeyRelease))
 
@@ -214,6 +214,9 @@ class MotionManager(QObject):
         # 用原生身份和 Qt 连接句柄保存状态，不强留宿主 QWidget 的生命周期。
         self.connected = {}
         self.active = weakref.WeakValueDictionary()
+        # 同一真实悬停只绘制一次。部分窗口插件在子绘制层显示/隐藏时可能
+        # 再发 Enter/Leave；不能让 Feedback 的清理重新启动 Feedback。
+        self.hovered = None
         changed = getattr(self.accessibility, "motionPreferenceChanged", None)
         if changed is not None:
             changed.connect(self.preference_changed)
@@ -247,6 +250,7 @@ class MotionManager(QObject):
             QObject.disconnect(signal_link)
             QObject.disconnect(destroy_link)
         self.connected.clear()
+        self.hovered = None
         self.stop_feedback()
 
     def stop_feedback(self):
@@ -347,6 +351,8 @@ class MotionManager(QObject):
                 self.start(widget, "entry")
             return False
         if et == QEvent.Type.Hide:
+            if self.hovered == getCppPointer(widget)[0]:
+                self.hovered = None
             prev = self.existing(widget)
             if prev is not None:
                 prev.dispose()
@@ -369,7 +375,18 @@ class MotionManager(QObject):
             if not (isinstance(widget, QLineEdit) and isinstance(widget.parentWidget(), (QComboBox, QAbstractSpinBox))):
                 self.start(widget, "focus")
         elif et == QEvent.Type.Enter and isinstance(widget, (QToolButton, QPushButton)):
-            self.start(widget, "hover")
+            key = getCppPointer(widget)[0]
+            if self.hovered != key:
+                # 在 start 之前记录；显示局部子层时可能同步触发同一 Enter。
+                self.hovered = key
+                if self.existing(widget) is None:
+                    self.start(widget, "hover")
+        elif et == QEvent.Type.Leave and isinstance(widget, (QToolButton, QPushButton)):
+            if self.hovered == getCppPointer(widget)[0]:
+                # 静止鼠标且仍在宿主矩形内时忽略子层/平台引发的合成 Leave。
+                # 真正移出控件后才允许再次入场；遮挡仍交给原生 QSS 的 :hover。
+                if not widget.rect().contains(widget.mapFromGlobal(QCursor.pos())):
+                    self.hovered = None
         elif isinstance(widget, (QAbstractButton, QSlider, QComboBox)):
             if et in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
                 if event.button() != Qt.MouseButton.LeftButton:
