@@ -20,4 +20,6 @@ uv run python -m sindreqtstyle.widgets.gallery --preset premium --mode dark --si
 uv run python -m sindreqtstyle.widgets.gallery --preset native --size 1920x1080 --capture native.png
 ```
 
+精简 Linux 系统若只显示方框而不是中文，先安装系统中文字体（如 Debian/Ubuntu 的 `fonts-noto-cjk`，或自行安装已获授权的 CJK 字体），然后重启 Gallery；本包遵从系统字体，不捆绑字体文件。
+
 无图形会话的 Linux 可设置 `QT_QPA_PLATFORM=offscreen` 得到真实 Qt 控件渲染；它不等于 X11/Wayland、系统标题栏或 GPU 实机验收。工作台“局部切换耗时”记录本机切换并抓取一帧的毫秒数，不代表跨平台性能达标，也不代替 VTK FPS 测试。
