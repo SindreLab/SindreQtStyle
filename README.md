@@ -15,7 +15,7 @@
 ## 从源码运行
 
 ```sh
-git clone --branch feat/v1-native-theme-engine https://github.com/SindreLab/SindreQtStyle.git
+git clone https://github.com/SindreLab/SindreQtStyle.git
 cd SindreQtStyle
 uv sync --locked --python 3.12
 uv run python -c "from sindreqtstyle import show_gallery; show_gallery()"
