@@ -1,0 +1,139 @@
+/* 输入与动作。不要对 QWidget 或 QFrame 全体添加背景，业务画布保持自己的绘制路径。 */
+QPushButton {
+    color: ${text};
+    background: ${button_fill};
+    border: 1px solid ${border};
+    border-radius: ${radius}px;
+    padding: ${button_top}px ${spacing}px ${button_bottom}px ${spacing}px;
+    min-height: ${button_height}px;
+}
+QPushButton:hover:enabled { background: ${button_hover}; border-color: ${muted}; }
+QPushButton:checked { background: ${selected}; color: ${selected_text}; border-color: ${accent}; }
+QPushButton:pressed:enabled {
+    background: ${button_pressed}; border-color: ${focus};
+    padding: 2px ${spacing}px 0px ${spacing}px;
+}
+QPushButton:focus { border-color: ${focus}; }
+QPushButton:default, QPushButton[sindreRole="primary"] {
+    color: ${accent_text}; background: ${accent}; border-color: ${accent};
+}
+QPushButton:default:hover:enabled, QPushButton[sindreRole="primary"]:hover:enabled {
+    color: ${accent_text}; background: ${accent_hover}; border-color: ${accent_hover};
+}
+QPushButton:default:focus, QPushButton[sindreRole="primary"]:focus { border-color: ${text}; }
+QPushButton:default:checked, QPushButton[sindreRole="primary"]:checked,
+QPushButton:default:pressed:enabled, QPushButton[sindreRole="primary"]:pressed:enabled {
+    color: ${accent_text}; background: ${accent_pressed}; border-color: ${focus};
+}
+QPushButton:disabled, QPushButton:default:disabled, QPushButton[sindreRole="primary"]:disabled {
+    color: ${disabled_text}; background: ${disabled}; border-color: ${border};
+}
+QPushButton:flat { background: transparent; border-color: transparent; }
+QPushButton:flat:hover:enabled { background: ${hover}; }
+QPushButton:flat:pressed:enabled { background: ${pressed}; }
+QPushButton:flat:focus { border-color: ${focus}; }
+
+QToolButton {
+    color: ${text}; background: ${button_fill}; border: 1px solid ${border};
+    border-radius: ${radius}px; padding: 3px;
+}
+QToolButton[autoRaise="true"] { background: transparent; border-color: transparent; }
+QToolButton:hover:enabled { background: ${hover}; border-color: ${border}; }
+QToolButton:checked { color: ${selected_text}; background: ${selected}; border-color: ${accent}; }
+QToolButton:focus { border-color: ${focus}; }
+QToolButton:pressed:enabled { background: ${pressed}; border-color: ${focus}; padding: 4px 3px 2px 3px; }
+QToolButton:disabled { color: ${disabled_text}; background: ${disabled}; border-color: transparent; }
+/* 不改 menu-button 的区域尺寸。弹出与分列菜单用原生 hit-test。 */
+
+QCheckBox, QRadioButton { color: ${text}; spacing: ${spacing}px; }
+QCheckBox:disabled, QRadioButton:disabled { color: ${disabled_text}; }
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 14px; height: 14px;
+    border: 1px solid ${border}; background: ${surface};
+}
+QCheckBox::indicator { border-radius: 3px; }
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:hover:enabled, QRadioButton::indicator:hover:enabled { border-color: ${muted}; }
+QCheckBox::indicator:focus, QRadioButton::indicator:focus { border-color: ${focus}; }
+QCheckBox::indicator:pressed:enabled, QRadioButton::indicator:pressed:enabled { background: ${pressed}; }
+QCheckBox::indicator:checked, QCheckBox::indicator:indeterminate, QRadioButton::indicator:checked {
+    background: ${accent}; border-color: ${accent};
+}
+QCheckBox::indicator:checked { image: url("${on_accent_icon_dir}/check.svg"); }
+QCheckBox::indicator:indeterminate { image: url("${on_accent_icon_dir}/minus.svg"); }
+QRadioButton::indicator:checked { image: url("${on_accent_icon_dir}/dot.svg"); }
+QCheckBox::indicator:checked:focus, QCheckBox::indicator:indeterminate:focus,
+QRadioButton::indicator:checked:focus { border-color: ${text}; }
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled { background: ${disabled}; border-color: ${border}; }
+QCheckBox::indicator:checked:disabled { image: url("${icon_dir}/check.svg"); }
+QCheckBox::indicator:indeterminate:disabled { image: url("${icon_dir}/minus.svg"); }
+QRadioButton::indicator:checked:disabled { image: url("${icon_dir}/dot.svg"); }
+
+/* 多行编辑器仍然按业务布局伸展；不能给 QTextEdit 或其 viewport 设固定高度。 */
+QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QAbstractSpinBox {
+    color: ${text};
+    background-color: ${field};
+    selection-background-color: ${accent}; selection-color: ${accent_text};
+    border: 1px solid ${border};
+    border-radius: ${radius}px;
+}
+QLineEdit, QComboBox, QAbstractSpinBox {
+    min-height: ${field_height}px; padding: 0px ${spacing}px;
+}
+/* Fusion 在 spin 系列外另预留行框；与本档输入框对齐，但大字可自然撑开。 */
+QAbstractSpinBox { min-height: ${spin_height}px; }
+QTextEdit, QPlainTextEdit { padding: 3px; }
+QLineEdit:hover:enabled, QTextEdit:hover:enabled, QPlainTextEdit:hover:enabled,
+QComboBox:hover:enabled, QAbstractSpinBox:hover:enabled { border-color: ${muted}; }
+QLineEdit:read-only, QTextEdit:read-only, QPlainTextEdit:read-only,
+QAbstractSpinBox:read-only { background-color: ${surface_alt}; }
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus,
+QComboBox:focus, QAbstractSpinBox:focus, QComboBox:on { border-color: ${focus}; }
+QLineEdit:disabled, QTextEdit:disabled, QPlainTextEdit:disabled,
+QComboBox:disabled, QAbstractSpinBox:disabled { color: ${disabled_text}; border-color: ${border}; background: ${disabled}; }
+
+QComboBox::drop-down {
+    subcontrol-origin: padding; subcontrol-position: top right;
+    width: ${icon_size}px; border: 0;
+}
+QComboBox::down-arrow { image: url("${icon_dir}/chevron-down.svg"); width: 11px; height: 11px; }
+QComboBox::down-arrow:on { image: url("${icon_dir}/chevron-up.svg"); }
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
+    subcontrol-origin: border; width: ${icon_size}px; border: 0;
+    background: transparent;
+}
+QAbstractSpinBox::up-button { subcontrol-position: top right; }
+QAbstractSpinBox::down-button { subcontrol-position: bottom right; }
+QAbstractSpinBox::up-arrow, QAbstractSpinBox::down-arrow { width: 10px; height: 10px; }
+QAbstractSpinBox::up-arrow { image: url("${icon_dir}/chevron-up.svg"); }
+QAbstractSpinBox::down-arrow { image: url("${icon_dir}/chevron-down.svg"); }
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background: ${hover}; }
+QAbstractSpinBox::up-button:pressed, QAbstractSpinBox::down-button:pressed { background: ${pressed}; }
+QComboBox > QLineEdit, QAbstractSpinBox > QLineEdit {
+    border: 0; padding: 0; margin: 0; min-height: 0;
+    background: transparent; border-radius: 0;
+}
+/* 下拉弹出框是原生 view；列表项仍由 delegate 绘制。 */
+QComboBox QAbstractItemView { background: ${surface}; border: 1px solid ${border}; }
+
+QSlider::groove:horizontal { height: 4px; border-radius: 2px; background: ${border}; }
+QSlider::groove:vertical { width: 4px; border-radius: 2px; background: ${border}; }
+QSlider::handle:horizontal, QSlider::handle:vertical {
+    background: ${surface}; border: 2px solid ${accent}; border-radius: 6px;
+}
+QSlider::handle:horizontal { width: 8px; margin: -4px 0; }
+QSlider::handle:vertical { height: 8px; margin: 0 -4px; }
+QSlider::handle:hover, QSlider::handle:focus { border-color: ${focus}; }
+QSlider::handle:pressed { background: ${selected}; }
+QSlider::handle:disabled { background: ${disabled}; border-color: ${disabled_text}; }
+QSlider::sub-page:horizontal, QSlider::add-page:vertical { background: ${accent}; border-radius: 2px; }
+QSlider::sub-page:horizontal:disabled, QSlider::add-page:vertical:disabled { background: ${disabled_text}; }
+
+QProgressBar {
+    border: 1px solid ${border}; border-radius: 3px;
+    background: ${surface_alt}; color: ${text}; text-align: center;
+}
+QProgressBar::chunk { background: ${accent}; border-radius: 2px; }
+QProgressBar::chunk:disabled { background: ${disabled_text}; }
+/* QDial/QLCDNumber 继续由平台样式与调色板绘制，而不是给原生绘制覆盖一个实心方框。 */
+QLCDNumber { color: ${text}; }

@@ -1,0 +1,504 @@
+"""真实 Qt Widgets 工作台与主题编辑器。
+
+命令行示例：
+    python -m sindreqtstyle.widgets.gallery --preset premium --mode dark
+    python -m sindreqtstyle.widgets.gallery --capture preview.png --size 1920x1080
+
+导出的 PNG 来自 QWidget.grab()，包含 Qt 客户区，不包含系统合成器装饰。
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+from time import perf_counter
+
+from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
+
+from .components import CommandPalette, Toast
+from .specimens import action, card, data_page, extra_page, input_page, inspection, label, row, windows_page
+
+
+class Editor(W.QWidget):
+    """主题参数编辑面板。本页只调用公开主题 API。"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        from sindreqtstyle import get_theme, get_themes
+        self.setWindowTitle("主题编辑器 · SindreQtStyle")
+        layout = W.QVBoxLayout(self)
+        layout.addWidget(label("主题编辑器",20,True))
+        layout.addWidget(label("调整当前应用的外观，不写入用户配置。",10,muted=True))
+        self.form = W.QFormLayout()
+        layout.addLayout(self.form)
+        self.fields = {}
+        self.choices = {
+            "theme": ("预设", [(name.title(),name) for name in get_themes() if name != "native"]),
+            "mode": ("色彩", [("跟随系统","system"),("浅色","light"),("深色","dark")]),
+            "density": ("密度", [("紧凑","compact"),("常规","normal"),("宽松","comfortable")]),
+            "radius": ("圆角", [("直角","sharp"),("小圆角","rounded"),("圆润","soft")]),
+            "material": ("材质", [("平面","flat"),("悬浮","elevated"),("玻璃","glass"),("实色","solid")]),
+            "animation": ("动效", [("轻微","subtle"),("弹簧","spring"),("机械","mechanical"),("关闭","none")]),
+            "shadow": ("阴影", [("无","none"),("轻量","light"),("增强","enhanced")]),
+        }
+        for key, (title, choices) in self.choices.items():
+            select = W.QComboBox()
+            select.setAccessibleName(title)
+            select.setObjectName("editor_" + key)
+            if key not in {"theme","mode"}:
+                select.addItem("使用主题默认", None)
+            for name, value in choices:
+                select.addItem(name,value)
+            self.fields[key] = select
+            self.form.addRow(title,select)
+        self.accent = W.QLineEdit()
+        self.accent.setPlaceholderText("主题默认，例如 #3478F6")
+        self.accent.setAccessibleName("自定义品牌色")
+        self.form.addRow("品牌色",self.accent)
+        self.font_family = W.QLineEdit()
+        self.font_family.setAccessibleName("字体名称")
+        self.font_family.setPlaceholderText("系统字体")
+        self.form.addRow("字体",self.font_family)
+        self.chrome = W.QCheckBox("使用自定义标题栏（平台支持时）")
+        self.chrome.setChecked(True)
+        self.form.addRow("窗口",self.chrome)
+        self.note = label("",9,muted=True)
+        self.note.setWordWrap(True)
+        self.note.setAccessibleName("主题更新状态")
+        layout.addWidget(row(action("应用外观",self.apply,primary=True),action("恢复原生",self.native)))
+        layout.addWidget(self.note)
+        layout.addStretch()
+        # 编辑中采用显式“应用”避免反复重建标题栏及意外丢失焦点。
+        self.fields["theme"].currentIndexChanged.connect(self._reset_overrides)
+        opts=get_theme()
+        self.refresh(opts)
+        self.resize(520,640)
+
+    def _reset_overrides(self,*args):
+        for key in self.fields:
+            if key not in {"theme","mode"}:
+                self.fields[key].setCurrentIndex(0)
+        self.accent.clear()
+        self.font_family.clear()
+
+    def refresh(self, opts):
+        for key, select in self.fields.items():
+            value=opts.get(key)
+            if key == "theme" and value=="native":
+                value="modern"
+            idx=select.findData(value)
+            with C.QSignalBlocker(select):
+                select.setCurrentIndex(max(0,idx))
+        self.accent.setPlaceholderText(opts.get("accent") or "主题默认，例如 #3478F6")
+        self.font_family.setPlaceholderText(str(opts.get("font") or "系统默认"))
+        self.chrome.setChecked(bool(opts.get("titlebar",True)))
+
+    def apply(self):
+        from sindreqtstyle import set_theme
+        values={key: select.currentData() for key,select in self.fields.items() if select.currentData() is not None}
+        value = self.accent.text().strip()
+        if value and (len(value) != 7 or not value.startswith("#") or not G.QColor.isValidColorName(value)):
+            self.note.setText("品牌色应使用六位十六进制颜色，例如 #3478F6。")
+            self.accent.setFocus()
+            return
+        values.update(accent=value or None,font=self.font_family.text().strip() or None,titlebar=self.chrome.isChecked())
+        try:
+            set_theme(**values)
+        except (ValueError,TypeError,RuntimeError) as exc:
+            self.note.setText(f"未能应用：{exc}")
+            return
+        self.note.setText("已应用；所有窗口共用当前主题。")
+        self.changed.emit()
+
+    def native(self):
+        from sindreqtstyle import set_theme
+        set_theme("native")
+        self.note.setText("已恢复应用的原生外观。")
+        self.changed.emit()
+
+    changed=C.Signal()
+
+
+class Gallery(W.QMainWindow):
+    """集中演示公共 API、控件状态、窗口、多主题和性能测量。"""
+
+    PAGE_NAMES=("检验工作台","输入与反馈","数据视图","窗口与停靠","扩展组件","主题编辑器")
+    def __init__(self):
+        super().__init__()
+        from sindreqtstyle import get_theme, get_themes
+        self.setWindowTitle("SindreQtStyle · 原生控件工作台")
+        self.resize(1280,820)
+        self._windows = []
+        self._comparison = None
+        self._benchmark = None
+        tools = self.addToolBar("工作台操作")
+        tools.setObjectName("gallery_toolbar")
+        tools.setMovable(False)
+        self.toolbar = tools
+        tools.addWidget(label("  SINDRE  /  WORKBENCH   ",10,True))
+        tools.addSeparator()
+        self.preset=W.QComboBox()
+        self.preset.setAccessibleName("视觉主题")
+        self.preset.setObjectName("presetPicker")
+        for name in get_themes():
+            if name!="native":
+                self.preset.addItem(name.title(),name)
+        self.preset.addItem("Qt 原生","native")
+        tools.addWidget(self.preset)
+        self.mode=W.QComboBox()
+        self.mode.setAccessibleName("色彩模式")
+        for name,value in (("跟随系统","system"),("浅色","light"),("深色","dark")):
+            self.mode.addItem(name,value)
+        tools.addWidget(self.mode)
+        stretch=W.QWidget()
+        stretch.setSizePolicy(W.QSizePolicy.Policy.Expanding,W.QSizePolicy.Policy.Preferred)
+        tools.addWidget(stretch)
+        compare_action = tools.addAction("原生对照")
+        compare_action.setToolTip("另起原生 Qt 进程，取得同一页面的真实对照截图")
+        compare_action.triggered.connect(self.compare)
+        export=tools.addAction("导出截图")
+        export.triggered.connect(self.export)
+        appmenu = self.menuBar().addMenu("工作台")
+        appmenu.addAction(compare_action)
+        appmenu.addAction(export)
+        appmenu.addAction("局部切换耗时",self.benchmark)
+        appmenu.addAction("查找命令…",self.open_commands,G.QKeySequence.StandardKey.Find)
+        appmenu.addAction("关闭",self.close,G.QKeySequence.StandardKey.Close)
+        viewmenu=self.menuBar().addMenu("窗口")
+        viewmenu.addAction("新建检验窗口",self.open_sample)
+        viewmenu.addAction("显示停靠面板",self.toggle_dock)
+        viewmenu.addAction("独立主题编辑器",self.open_editor)
+        outer = W.QWidget()
+        self.setCentralWidget(outer)
+        split = W.QHBoxLayout(outer)
+        split.setContentsMargins(10,12,14,10)
+        split.setSpacing(14)
+        rail=W.QWidget()
+        navouter=W.QVBoxLayout(rail)
+        navouter.setContentsMargins(4,8,4,5)
+        navouter.addWidget(label("  工作空间",9,True,True))
+        self.nav=W.QListWidget()
+        self.nav.setAccessibleName("标本导航")
+        self.nav.setObjectName("galleryNavigation")
+        self.nav.setHorizontalScrollBarPolicy(C.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.nav.setFrameShape(W.QFrame.Shape.NoFrame)
+        for n,name in enumerate(self.PAGE_NAMES):
+            item=W.QListWidgetItem(f"{n+1:02d}    {name}")
+            item.setSizeHint(C.QSize(152,36))
+            self.nav.addItem(item)
+        navouter.addWidget(self.nav,1)
+        navouter.addWidget(label("  WIDGET LAB    /    01",8,True,True))
+        split.addWidget(rail)
+        self.rail=rail
+        self.pages=W.QStackedWidget()
+        self.pages.setObjectName("specimenPages")
+        self.indexed=[]
+        for factory in (inspection,input_page,data_page,windows_page,extra_page):
+            self._add_page(factory(self))
+        self.editor=Editor()
+        self.editor.changed.connect(self.refresh)
+        self._add_page(self.editor)
+        split.addWidget(self.pages,1)
+        self.nav.currentRowChanged.connect(self.pages.setCurrentIndex)
+        self.nav.setCurrentRow(0)
+        self._dock = None
+        self.statusBar().setSizeGripEnabled(False)
+        self.statusBar().showMessage("就绪   ·   数据及图纸均为合成示例")
+        self.status=label("",8,True,True)
+        self.statusBar().addPermanentWidget(self.status)
+        self.preset.currentIndexChanged.connect(self.apply_preset)
+        self.mode.currentIndexChanged.connect(self.apply_mode)
+        self.refresh()
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        if hasattr(self,"rail"):
+            self.rail.setFixedWidth(144 if self.width()<980 else 178)
+
+    def _add_page(self,page):
+        holder=W.QScrollArea()
+        holder.setFrameShape(W.QFrame.Shape.NoFrame)
+        holder.setWidgetResizable(True)
+        holder.setWidget(page)
+        self.indexed.append(page)
+        self.pages.addWidget(holder)
+
+    def apply_preset(self,*args):
+        from sindreqtstyle import set_theme
+        set_theme(self.preset.currentData(),mode=self.mode.currentData())
+        self.editor.accent.clear()
+        self.editor.font_family.clear()
+        self.refresh()
+
+    def apply_mode(self,*args):
+        from sindreqtstyle import get_theme, set_theme
+        opts=get_theme()
+        if opts["theme"]=="native": return
+        # 切换深浅色不应重置密度、动效和标题栏。对于自动默认值不锁定色板。
+        keep={k:opts[k] for k in ("density","radius","material","animation","font","shadow","titlebar") if opts.get(k) is not None}
+        if self.editor.accent.text().strip():
+            keep["accent"]=self.editor.accent.text().strip()
+        set_theme(opts["theme"],mode=self.mode.currentData(),**keep)
+        self.refresh()
+
+    def refresh(self):
+        from sindreqtstyle import get_theme
+        opts=get_theme()
+        for picker, key, default in ((self.preset,"theme","native"),(self.mode,"mode","system")):
+            with C.QSignalBlocker(picker):
+                picker.setCurrentIndex(max(0,picker.findData(opts.get(key,default))))
+        self.mode.setEnabled(opts.get("theme")!="native")
+        self.status.setText(f"  {opts.get('theme','native').upper()}   /   {opts.get('resolved_mode','system').upper()}   ")
+        self.editor.refresh(opts)
+
+    def record_inspection(self):
+        number=self.records.rowCount()
+        self.records.insertRow(number)
+        for c, txt in enumerate(("人工复核","图纸修订 C","已确认","通过")):
+            self.records.setItem(number,c,W.QTableWidgetItem(txt))
+        self.records.selectRow(number)
+        self.statusBar().showMessage(f"已添加第 {number+1} 条记录",3000)
+        Toast("已记录复核",self)
+
+    def _show(self,widget):
+        widget.setAttribute(C.Qt.WidgetAttribute.WA_DeleteOnClose)
+        self._windows.append(widget)
+        def forget(*args):
+            if widget in self._windows:
+                self._windows.remove(widget)
+        widget.destroyed.connect(forget)
+        widget.show()
+        return widget
+
+    def open_editor(self):
+        ed=Editor()
+        ed.changed.connect(self.refresh)
+        return self._show(ed)
+
+    def open_sample(self, modal=False):
+        win=W.QDialog(self) if modal else W.QWidget(None,C.Qt.WindowType.Window)
+        win.setWindowTitle("检验参数 · 独立窗口")
+        if modal:
+            win.setWindowModality(C.Qt.WindowModality.WindowModal)
+        layout=W.QVBoxLayout(win)
+        layout.addWidget(label("样件备注",14,True))
+        layout.addWidget(W.QLineEdit("FIX-104 / 独立窗口"))
+        layout.addWidget(action("完成",win.close,primary=True))
+        win.resize(360,180)
+        return self._show(win)
+
+    def open_message(self):
+        msg=W.QMessageBox(W.QMessageBox.Icon.Information,"检查结果","已完成样件检验。",W.QMessageBox.StandardButton.Ok,self)
+        return self._show(msg)
+
+    def open_wizard(self):
+        wiz=W.QWizard(self)
+        wiz.setWindowTitle("创建检验单")
+        for name,body in (("选择工件","定位法兰 / FIX–104"),("完成","演示工单已就绪。")):
+            page=W.QWizardPage(); page.setTitle(name)
+            W.QVBoxLayout(page).addWidget(W.QLabel(body)); wiz.addPage(page)
+        return self._show(wiz)
+
+    def toggle_dock(self):
+        if self._dock is None:
+            self._dock=W.QDockWidget("检查清单",self)
+            self._dock.setObjectName("galleryChecklist")
+            items=W.QListWidget(); items.addItems(["确认材料","复核尺寸","保存记录"])
+            self._dock.setWidget(items)
+            self.addDockWidget(C.Qt.DockWidgetArea.RightDockWidgetArea,self._dock)
+        else:
+            self._dock.setVisible(not self._dock.isVisible())
+
+    def open_commands(self):
+        dlg=CommandPalette(self.PAGE_NAMES,self)
+        dlg.selected.connect(lambda name:self.nav.setCurrentRow(self.PAGE_NAMES.index(name)))
+        return self._show(dlg)
+
+    def export(self):
+        path,_=W.QFileDialog.getSaveFileName(self,"导出当前 Qt 客户区","sindreqtstyle.png","PNG 图像 (*.png)")
+        if path:
+            ok=self.grab().save(path,"PNG")
+            self.statusBar().showMessage("已导出 PNG" if ok else "保存失败，请检查路径或写入权限。",5000)
+
+    def benchmark(self):
+        from sindreqtstyle import get_theme, set_theme
+        if self._benchmark:
+            return
+        original=get_theme()
+        controls={key:original.get(key) for key in ("mode","density","radius","material","animation","accent","font","shadow","titlebar") if original.get(key) is not None}
+        self._benchmark=True
+        try:
+            samples=[]
+            for name in ("modern","premium","studio"):
+                start=perf_counter()
+                set_theme(name,mode="light")
+                W.QApplication.sendPostedEvents(None, C.QEvent.Type.LayoutRequest)
+                self.grab()
+                samples.append(f"{name} {(perf_counter()-start)*1000:.1f} ms")
+        finally:
+            set_theme(original["theme"], **controls)
+            self._benchmark=None
+            self.refresh()
+        self.statusBar().showMessage("本窗口切换至完成一次 Qt 抓图（非 FPS/硬件验收）： "+"  ·  ".join(samples),14000)
+
+    def compare(self):
+        """另起原生 QApplication，避免切换当前窗口、焦点和主题。"""
+        if self._comparison is not None:
+            self.statusBar().showMessage("正在生成原生对照…",3000)
+            return
+        temp = C.QTemporaryDir()
+        if not temp.isValid():
+            self.statusBar().showMessage("临时目录不可写，无法生成对照。",5000)
+            return
+        if self.nav.currentRow() != 0:
+            self.nav.setCurrentRow(0)
+            self.statusBar().showMessage("对照使用统一的初始工程样件。",3500)
+        ctx = {"tmp":temp,"images":[],"index":0}
+        process = C.QProcess(self)
+        ctx["proc"] = process
+        self._comparison=ctx
+        from sindreqtstyle import get_theme
+        settings=get_theme()
+        # 两侧在各自新进程中用同一布局 + 数据 + 尺寸。当前主题覆盖显式传递。
+        import json
+        snapshot={k:settings[k] for k in ("mode","density","radius","material","animation","accent","font","shadow","titlebar") if settings.get(k) is not None}
+        requests=[("native",{}),(settings["theme"],snapshot)]
+        timer=C.QTimer(process);timer.setSingleShot(True)
+        def stop(*_):
+            timer.stop()
+            self._comparison=None
+            process.deleteLater()
+        def failed(*_):
+            if self._comparison is ctx:
+                self.statusBar().showMessage("原生截图进程未成功完成。可直接使用 Gallery 的 --capture 命令检查。",6000)
+                stop()
+        def start():
+            i=ctx["index"]
+            preset,kwargs=requests[i]
+            path=temp.filePath(f"side-{i}.png")
+            process.start(sys.executable,["-m","sindreqtstyle.widgets.gallery","--capture",path,"--preset",preset,
+                "--settings",json.dumps(kwargs),"--size",f"{self.width()}x{self.height()}"])
+            timer.start(45000)
+        def finished(code,*_):
+            if self._comparison is not ctx: return
+            timer.stop()
+            if code != 0: failed(); return
+            image=G.QImage(temp.filePath(f"side-{ctx['index']}.png"))
+            if image.isNull(): failed(); return
+            ctx["images"].append(image)
+            if ctx["index"]==0:
+                ctx["index"]=1
+                start();return
+            self._show_compare(ctx["images"])
+            stop()
+        timer.timeout.connect(process.kill)
+        process.finished.connect(finished)
+        process.errorOccurred.connect(failed)
+        self.statusBar().showMessage("正在真实 Qt 进程中分别渲染两张初始样件截图…",5000)
+        start()
+
+    def _show_compare(self, images):
+        dlg=W.QDialog(self)
+        dlg.setWindowTitle("原生与当前样式 · 相同的初始工程样件")
+        outer=W.QVBoxLayout(dlg)
+        outer.addWidget(label("原生对照",16,True))
+        outer.addWidget(label("两幅均为 Qt 客户区实拍，不含系统标题栏与桌面阴影。",9,muted=True))
+        cols=W.QHBoxLayout()
+        outer.addLayout(cols)
+        for text,img in zip(("Qt 原生","当前主题"),images):
+            panel=card(text)
+            picture=W.QLabel()
+            picture.setPixmap(G.QPixmap.fromImage(img).scaled(460,340,C.Qt.AspectRatioMode.KeepAspectRatio,C.Qt.TransformationMode.SmoothTransformation))
+            panel.body.addWidget(picture)
+            def save(image=img,suggest=text):
+                name,_=W.QFileDialog.getSaveFileName(dlg,"导出原尺寸截图",suggest+".png","PNG (*.png)")
+                if name:
+                    ok=image.save(name,"PNG")
+                    self.statusBar().showMessage("已导出原尺寸图" if ok else "截图保存失败。",4000)
+            panel.body.addWidget(action("另存原图",save))
+            cols.addWidget(panel)
+        self._show(dlg)
+
+    def closeEvent(self,event):
+        if self._comparison:
+            self._comparison["proc"].kill()
+            self._comparison["proc"].waitForFinished(1000)
+        for window in self._windows.copy():
+            window.close()
+        super().closeEvent(event)
+
+
+def _present(factory):
+    """复用已有 GUI 的事件循环，单独运行时则拥有 QApplication 及其循环。"""
+    existing=C.QCoreApplication.instance()
+    if existing is not None and not isinstance(existing,W.QApplication):
+        raise RuntimeError("已存在非 GUI 的 QCoreApplication；展示工作台需要 QApplication。")
+    app=existing or W.QApplication(sys.argv[:1])
+    if C.QThread.currentThread() != app.thread():
+        raise RuntimeError("请在 Qt GUI 主线程中打开工作台。")
+    if existing is None:
+        from sindreqtstyle import set_theme
+        set_theme("modern")
+    window=factory()
+    # Python 保留无父对象窗口；关闭即移除，避免长期运行应用中的窗口泄漏。
+    if not hasattr(app,"_sindreqtstyle_demo_windows"):
+        app._sindreqtstyle_demo_windows=[]
+    refs=app._sindreqtstyle_demo_windows
+    refs.append(window)
+    window.setAttribute(C.Qt.WidgetAttribute.WA_DeleteOnClose)
+    def cleanup(*args):
+        if window in refs: refs.remove(window)
+    window.destroyed.connect(cleanup)
+    window.show()
+    if existing is None:
+        return app.exec()
+    return window
+
+
+def show_gallery():
+    """打开真实 Qt 控件工作台；嵌入 GUI 时返回窗口，独立运行时返回退出码。"""
+    return _present(Gallery)
+
+
+def show_theme_editor():
+    """打开独立主题编辑器；已有 QApplication 时不嵌套启动事件循环。"""
+    return _present(Editor)
+
+
+def main(argv=None):
+    import json
+    parser=argparse.ArgumentParser(description="SindreQtStyle 原生控件工作台")
+    parser.add_argument("--preset",default="modern")
+    parser.add_argument("--mode",default="system",choices=["system","light","dark"])
+    parser.add_argument("--size",default="1280x820")
+    parser.add_argument("--capture",type=Path)
+    parser.add_argument("--settings",default="{}",help=argparse.SUPPRESS)
+    args=parser.parse_args(argv)
+    try:
+        width,height=(int(x) for x in args.size.lower().split("x"))
+        if not (320<=width<=8192 and 240<=height<=8192): raise ValueError
+        config=json.loads(args.settings)
+        if not isinstance(config,dict): raise ValueError
+    except (ValueError,TypeError):
+        parser.error("尺寸格式应为 1280x820，范围 320×240 至 8192×8192；settings 应为 JSON 对象。")
+    app=W.QApplication(sys.argv[:1])
+    from sindreqtstyle import set_theme
+    config.setdefault("mode",args.mode)
+    set_theme(args.preset,**config)
+    window=Gallery()
+    window.resize(width,height)
+    window.show()
+    if args.capture:
+        def capture():
+            if not window.grab().save(str(args.capture),"PNG"):
+                sys.stderr.write("无法保存 PNG，请检查目录及写权限。\n")
+                app.exit(2);return
+            app.exit(0)
+        C.QTimer.singleShot(250,capture)
+    return app.exec()
+
+
+if __name__=="__main__":
+    sys.exit(main())
+

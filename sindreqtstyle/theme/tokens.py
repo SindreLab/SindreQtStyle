@@ -157,6 +157,13 @@ def resolve(name, *, system_mode, system_font, **options):
             t[key] = gradient(bottom, top) if role == "pressed" else gradient(top, bottom)
         else:
             t[key] = blend(base, t["window"], .22) if cfg["material"] == "solid" else base
+    # 交互色向对比更高的一端变化；不能让正常态清晰而按下时文字消失。
+    ink_luma = luminance(t["accent_text"])
     for key, share in (("accent_hover", .06), ("accent_pressed", .11)):
-        t[key] = blend(t["accent"], t["accent_text"], share)
+        candidate = blend(t["accent"], t["accent_text"], share)
+        luma = luminance(candidate)
+        if (max(luma, ink_luma) + .05) / (min(luma, ink_luma) + .05) < 4.5:
+            away = "#FFFFFF" if luminance(t["accent"]) > ink_luma else "#000000"
+            candidate = blend(t["accent"], away, share)
+        t[key] = candidate
     return cfg, t

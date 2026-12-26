@@ -1,0 +1,237 @@
+"""从公开入口验证 Qt 控件行为与可读性，不以静态 QSS 条数代替运行测试。"""
+
+from PySide6 import QtCore, QtGui, QtTest, QtWidgets
+import pytest
+
+from sindreqtstyle import set_theme
+
+
+@pytest.fixture(scope="module")
+def app():
+    """复用 GUI 线程中的唯一应用，让无显示器 CI 也可以用 offscreen 插件运行。"""
+    return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+
+@pytest.fixture
+def themed(app):
+    """只测原生控件，不把标题栏或运动模糊引入几何和像素断言。"""
+    set_theme("modern", mode="light", density="normal", titlebar=False, animation="none")
+    yield app
+    set_theme("native")
+    app.processEvents()
+
+
+def test_native_inventory(themed):
+    """渲染实际控件；QToolTip 为静态服务，QWidget/QDialog/主窗口另行覆盖。"""
+    # 覆盖选择自带项的便捷组件和使用模型的基础视图，两者都须可显示。
+    classes = (
+        "QPushButton QToolButton QCheckBox QRadioButton QLineEdit QTextEdit "
+        "QPlainTextEdit QSpinBox QDoubleSpinBox QComboBox QSlider QScrollBar "
+        "QProgressBar QGroupBox QFrame QScrollArea QTabWidget QTabBar QTableWidget "
+        "QTableView QHeaderView QTreeWidget QTreeView QListWidget QListView QMenu "
+        "QMenuBar QToolBar QStatusBar QDockWidget QMainWindow QDialog QWidget "
+        "QMessageBox QCalendarWidget QDateTimeEdit QDial QLCDNumber QToolBox "
+        "QMdiArea QMdiSubWindow QWizard"
+    ).split()
+    for name in classes:
+        cls = getattr(QtWidgets, name)
+        widget = cls(QtCore.Qt.Horizontal) if name == "QHeaderView" else cls()
+        widget.ensurePolished()
+        widget.resize(230, 120)
+        assert not widget.grab().isNull(), name
+        widget.close()
+    QtWidgets.QToolTip.showText(QtCore.QPoint(5, 5), "Sample")
+    themed.processEvents()
+    QtWidgets.QToolTip.hideText()
+
+
+def test_fields_keep_interaction_and_inner_editors(themed):
+    """验证可编辑下拉、数值输入及只读状态的真实事件，不依赖不同样式的截图外观。"""
+    page = QtWidgets.QWidget()
+    layout = QtWidgets.QFormLayout(page)
+    combo, number, entry = QtWidgets.QComboBox(), QtWidgets.QSpinBox(), QtWidgets.QLineEdit()
+    combo.setEditable(True)
+    combo.addItems(["Alpha", "Beta"])
+    number.setRange(-30, 30)
+    number.setValue(4)
+    layout.addRow("Combo", combo)
+    layout.addRow("Number", number)
+    layout.addRow("Input", entry)
+    page.show()
+    themed.processEvents()
+    assert combo.lineEdit().isVisible() and number.lineEdit().isVisible()
+    for outer in (number, combo):
+        editor = outer.lineEdit()
+        assert outer.rect().contains(editor.geometry())
+        assert editor.height() >= editor.fontMetrics().height()
+    number.setFocus()
+    QtTest.QTest.keyClick(number, QtCore.Qt.Key_Up)
+    assert number.value() == 5
+    combo.lineEdit().selectAll()
+    QtTest.QTest.keyClicks(combo.lineEdit(), "editable")
+    assert combo.currentText() == "editable"
+    entry.setText("fixed")
+    entry.setReadOnly(True)
+    QtTest.QTest.keyClicks(entry, "x")
+    assert entry.text() == "fixed"
+    page.close()
+
+
+def test_button_press_default_and_disabled(themed):
+    """默认按钮还可用 Enter；按压核心是位移和颜色，控件本身不可改变布局。"""
+    dialog = QtWidgets.QDialog()
+    layout = QtWidgets.QVBoxLayout(dialog)
+    button = QtWidgets.QPushButton("Apply")
+    button.setProperty("sindreRole", "primary")
+    button.setDefault(True)
+    entry = QtWidgets.QLineEdit()
+    layout.addWidget(entry)
+    layout.addWidget(button)
+    dialog.show()
+    themed.processEvents()
+    spy = QtTest.QSignalSpy(button.clicked)
+    entry.setFocus()
+    QtTest.QTest.keyClick(entry, QtCore.Qt.Key_Return)
+    assert spy.count() == 1
+    before_rect, up = button.geometry(), button.grab().toImage()
+    QtTest.QTest.mousePress(button, QtCore.Qt.LeftButton)
+    themed.processEvents()
+    assert button.isDown() and button.geometry() == before_rect
+    assert up != button.grab().toImage()
+    QtTest.QTest.mouseRelease(button, QtCore.Qt.LeftButton)
+    assert spy.count() == 2
+    button.setDisabled(True)
+    QtTest.QTest.mouseClick(button, QtCore.Qt.LeftButton)
+    assert spy.count() == 2
+    dialog.close()
+
+
+def test_checkbox_radio_slider_tree_and_tabs(themed):
+    """键盘、互斥选择、树节点、标签页仍由 Qt 控件管理。"""
+    page = QtWidgets.QWidget()
+    layout = QtWidgets.QVBoxLayout(page)
+    cb = QtWidgets.QCheckBox("Tristate")
+    cb.setTristate(True)
+    a, b = QtWidgets.QRadioButton("A"), QtWidgets.QRadioButton("B")
+    tree = QtWidgets.QTreeWidget()
+    root = QtWidgets.QTreeWidgetItem(tree, ["Root"])
+    child = QtWidgets.QTreeWidgetItem(root, ["Child"])
+    tabs = QtWidgets.QTabWidget()
+    tabs.addTab(QtWidgets.QWidget(), "One")
+    tabs.addTab(QtWidgets.QWidget(), "Two")
+    slider = QtWidgets.QSlider(QtCore.Qt.Horizontal)
+    slider.setRange(0, 20)
+    slider.setValue(5)
+    for widget in (cb, a, b, slider, tree, tabs):
+        layout.addWidget(widget)
+    page.show()
+    themed.processEvents()
+    QtTest.QTest.keyClick(cb, QtCore.Qt.Key_Space)
+    assert cb.checkState() == QtCore.Qt.PartiallyChecked
+    QtTest.QTest.keyClick(cb, QtCore.Qt.Key_Space)
+    assert cb.isChecked() and cb.checkState() == QtCore.Qt.Checked
+    a.click()
+    b.click()
+    assert b.isChecked() and not a.isChecked()
+    QtTest.QTest.keyClick(slider, QtCore.Qt.Key_Right)
+    assert slider.value() == 6
+    tree.setCurrentItem(root)
+    QtTest.QTest.keyClick(tree, QtCore.Qt.Key_Right)
+    assert root.isExpanded() and not tree.visualItemRect(child).isEmpty()
+    QtTest.QTest.mouseClick(tabs.tabBar(), QtCore.Qt.LeftButton, pos=tabs.tabBar().tabRect(1).center())
+    assert tabs.currentIndex() == 1
+    page.close()
+
+
+@pytest.mark.parametrize("density", ["compact", "normal", "comfortable"])
+def test_density_hidpi_and_reserved_area(app, density):
+    """字体不裁切，下拉和上下箭头留有实际可用的点击空间；允许系统字体自然撑大。"""
+    set_theme("studio", mode="dark", density=density, titlebar=False, animation="none")
+    try:
+        target_height = {"compact": 26, "normal": 32, "comfortable": 40}[density]
+        for control in (QtWidgets.QPushButton("Apply"), QtWidgets.QLineEdit(), QtWidgets.QSpinBox(), QtWidgets.QComboBox()):
+            assert control.sizeHint().height() >= target_height - 1
+        for direction in (QtCore.Qt.LeftToRight, QtCore.Qt.RightToLeft):
+            box = QtWidgets.QComboBox()
+            box.addItem("Calibre 2.4 / A")
+            box.setEditable(True)
+            box.setLayoutDirection(direction)
+            box.resize(max(180, box.sizeHint().width()), box.sizeHint().height())
+            box.show()
+            app.processEvents()
+            opt = QtWidgets.QStyleOptionComboBox()
+            box.initStyleOption(opt)
+            arrow = box.style().subControlRect(QtWidgets.QStyle.CC_ComboBox, opt,
+                                                QtWidgets.QStyle.SC_ComboBoxArrow, box)
+            assert arrow.width() >= 8 and arrow.height() >= 8
+            assert box.rect().contains(arrow.center())
+            assert not box.lineEdit().geometry().contains(arrow.center()), (density, direction)
+            assert box.lineEdit().height() >= box.fontMetrics().height()
+            # 逻辑像素不依赖屏幕倍率；实际 1.5x 机器/插件另行运行同一组测试。
+            pix = box.grab()
+            assert pix.devicePixelRatio() >= 1.0 and not pix.isNull()
+            box.close()
+    finally:
+        set_theme("native")
+
+
+def test_viewport_policy_preserves_business_intent(themed):
+    """全局样式不得安装渲染特效，也不能顶替业务窗口自己的 QSS 或 model 数据。"""
+    page = QtWidgets.QMainWindow()
+    frame = QtWidgets.QFrame()
+    frame.setObjectName("appCanvas")
+    frame.setStyleSheet("QFrame#appCanvas { background: #0b323d; }")
+    page.setCentralWidget(frame)
+    table = QtWidgets.QTableWidget(1, 1, frame)
+    table.setFocusPolicy(QtCore.Qt.NoFocus)
+    table.setSelectionMode(QtWidgets.QAbstractItemView.NoSelection)
+    table.resize(170, 75)
+    cell = QtWidgets.QTableWidgetItem("Model color")
+    cell.setBackground(QtGui.QColor("#d8b147"))
+    table.setItem(0, 0, cell)
+    page.resize(360, 170)
+    page.show()
+    themed.processEvents()
+    # 从实际像素复核模型背景色，而不只检查 model 的返回值。
+    rect = table.visualItemRect(cell)
+    assert rect.isValid()
+    image = table.viewport().grab().toImage()
+    dpr = image.devicePixelRatio()
+    sample = image.pixelColor(int((rect.right() - 5) * dpr), int(rect.center().y() * dpr))
+    assert max(abs(a-b) for a, b in zip(sample.getRgb()[:3], (216, 177, 71))) <= 3
+    assert frame.graphicsEffect() is None and table.viewport().graphicsEffect() is None
+    assert frame.styleSheet().endswith("background: #0b323d; }")
+    page.close()
+
+
+def test_scrollbar_step_buttons_and_view_state(themed):
+    """不以隐藏步进箭头来换取外观；验证两个方向的原生命中与步进行为。"""
+    for orientation in (QtCore.Qt.Horizontal, QtCore.Qt.Vertical):
+        bar = QtWidgets.QScrollBar(orientation)
+        bar.setRange(0, 100)
+        bar.setSingleStep(3)
+        bar.setValue(20)
+        bar.resize(180, 12) if orientation == QtCore.Qt.Horizontal else bar.resize(12, 180)
+        bar.show()
+        themed.processEvents()
+        opt = QtWidgets.QStyleOptionSlider()
+        bar.initStyleOption(opt)
+        for target, expected in ((QtWidgets.QStyle.SC_ScrollBarAddLine, 23),
+                                 (QtWidgets.QStyle.SC_ScrollBarSubLine, 20)):
+            rect = bar.style().subControlRect(QtWidgets.QStyle.CC_ScrollBar, opt, target, bar)
+            assert rect.isValid()
+            QtTest.QTest.mouseClick(bar, QtCore.Qt.LeftButton, pos=rect.center())
+            assert bar.value() == expected, (orientation, target, rect)
+        bar.close()
+
+
+def test_explicit_no_frame_is_preserved(themed):
+    """应用可自主去掉内层滚动/编辑区边框；常规有框容器不受影响。"""
+    for widget_type in (QtWidgets.QScrollArea, QtWidgets.QTableView, QtWidgets.QTextEdit):
+        no_frame, framed = widget_type(), widget_type()
+        no_frame.setFrameShape(QtWidgets.QFrame.NoFrame)
+        framed.setFrameShape(QtWidgets.QFrame.StyledPanel)
+        no_frame.ensurePolished()
+        framed.ensurePolished()
+        assert no_frame.frameWidth() == 0, widget_type
+        assert framed.frameWidth() > 0, widget_type

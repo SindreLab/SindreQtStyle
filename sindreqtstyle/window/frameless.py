@@ -1,0 +1,122 @@
+"""窗口接管策略、几何状态保护和八方向系统缩放。"""
+from __future__ import annotations
+from PySide6.QtCore import QRect, Qt, Signal
+from PySide6.QtWidgets import QApplication, QDockWidget, QFileDialog, QMainWindow, QMenu, QMessageBox, QWidget
+from shiboken6 import isValid
+from .platform.linux import requires_native_frame as linux_native
+from .platform.macos import requires_native_frame as macos_native
+
+E, F, W = Qt.Edge, Qt.FindChildOption, Qt.WindowType
+
+def has_native_surface(window: QWidget) -> bool:
+    """只读检查现有对象；不要调用 winId()，以免检查本身创建原生句柄。"""
+    for widget in (window, *window.findChildren(QWidget)):
+        meta = widget.metaObject()
+        while meta is not None:
+            name = meta.className().lower()
+            if any(tag in name for tag in ("opengl", "vtk", "windowcontainer", "quickwidget", "webengine")):
+                return True
+            meta = meta.superClass()
+        if widget.testAttribute(Qt.WidgetAttribute.WA_PaintOnScreen):
+            return True
+        if widget is not window and widget.testAttribute(Qt.WidgetAttribute.WA_NativeWindow):
+            return True
+    return False
+
+
+def compatible(window: QWidget) -> bool:
+    """仅处理可覆盖、不会遮住绝对定位子控件的普通窗口。"""
+    if not window.isWindow() or window.windowType() not in (W.Window, W.Dialog):
+        return False
+    if isinstance(window, (QMenu, QFileDialog, QMessageBox, QDockWidget)):
+        return False
+    if window.windowFlags() & W.FramelessWindowHint:
+        return False
+    if window.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground):
+        return False
+    platform = QApplication.platformName().lower()
+    if platform.startswith(('xcb', 'wayland')) and linux_native(window, platform):
+        return False
+    if platform == 'cocoa' and macos_native(window):
+        return False
+    if has_native_surface(window):
+        return False
+    if not isinstance(window, QMainWindow):
+        # Qt 的 margins 不会平移固定坐标的业务控件，这类窗口保留原生标题栏。
+        layout = window.layout()
+        children = window.findChildren(QWidget, options=F.FindDirectChildrenOnly)
+        if layout is None and any(not child.isWindow() for child in children):
+            return False
+    return True
+
+
+def set_frame_flag(window: QWidget, frameless: bool):
+    """只改本库负责的一位标志，恢复显示、正常尺寸、全屏/最大化与焦点。
+
+    QWidget.setWindowFlag 可能导致窗口隐藏，因此不可在活跃原生渲染表面调用。
+    """
+    state, visible = window.windowState(), window.isVisible()
+    normal = QRect(window.normalGeometry() if state else window.geometry())
+    focus = window.focusWidget() if visible and window.isActiveWindow() else None
+    window.setWindowFlag(W.FramelessWindowHint, frameless)
+    if normal.isValid() and not state and window.geometry() != normal:
+        window.setGeometry(normal)
+    if window.windowState() != state:
+        window.setWindowState(state)
+    if visible and not window.isVisible():
+        window.show()
+    if focus is not None and isValid(focus):
+        focus.setFocus(Qt.FocusReason.OtherFocusReason)
+
+
+class ResizeEdge(QWidget):
+    """只在边缘接收鼠标；适配单轴固定尺寸、最大化及全屏窗口。"""
+
+    unsupported_interaction = Signal()
+
+    def __init__(self, window: QWidget, edges):
+        super().__init__(window)
+        self.setObjectName("sindreWindowResizeEdge")
+        self.edges = edges
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        cursor = Qt.CursorShape
+        self.setCursor({
+            E.LeftEdge: cursor.SizeHorCursor, E.RightEdge: cursor.SizeHorCursor,
+            E.TopEdge: cursor.SizeVerCursor, E.BottomEdge: cursor.SizeVerCursor,
+            E.TopEdge | E.LeftEdge: cursor.SizeFDiagCursor,
+            E.BottomEdge | E.RightEdge: cursor.SizeFDiagCursor,
+            E.TopEdge | E.RightEdge: cursor.SizeBDiagCursor,
+            E.BottomEdge | E.LeftEdge: cursor.SizeBDiagCursor,
+        }[edges])
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            window = self.window()
+            handle = window.windowHandle()
+            if handle is not None and handle.startSystemResize(self.edges):
+                event.accept()
+                return
+            if QApplication.platformName().lower().startswith(("wayland", "xcb", "cocoa", "windows")):
+                self.unsupported_interaction.emit()
+        super().mousePressEvent(event)
+
+
+def position_edges(window: QWidget, edges: list[ResizeEdge]):
+    """在逻辑像素空间排列边缘命中区，避免拦截内部控件。"""
+    w, h = window.width(), window.height()
+    n = min(4, w // 2, h // 2)
+    allow_x = window.minimumWidth() < window.maximumWidth()
+    allow_y = window.minimumHeight() < window.maximumHeight()
+    for grip in edges:
+        edge = grip.edges
+        horizontal = bool(edge & (E.LeftEdge | E.RightEdge))
+        vertical = bool(edge & (E.TopEdge | E.BottomEdge))
+        visible = (n > 0 and not (window.isMaximized() or window.isFullScreen())
+                   and (not horizontal or allow_x) and (not vertical or allow_y))
+        if visible:
+            x = 0 if edge & E.LeftEdge else w - n if edge & E.RightEdge else n
+            y = 0 if edge & E.TopEdge else h - n if edge & E.BottomEdge else n
+            grip.setGeometry(x, y, n if horizontal else w - 2*n, n if vertical else h - 2*n)
+            grip.raise_()
+        grip.setVisible(visible)

@@ -1,0 +1,55 @@
+# 设计与技术参考
+
+以下是设计取舍的依据，不是素材包。三个预设、20 单位图标路径、交互绘制均独立编写；本仓库不收录参考产品截图、Logo、商业字体或第三方 QSS。示例和验收图应由真实 PySide6 程序生成，并标出平台；离屏渲染不是物理平台验收。
+
+## 三套主题的分工
+
+| | Modern：日常桌面工具 | Premium：精致的设置与编辑 | Studio：高密度专业工作台 |
+|---|---|---|---|
+| 信息层次 | 浅灰工作面与白色内容面分离；状态优先于装饰 | 暖白或炭灰底，细内缘和适量明暗分出实体层级 | 面板冷灰，视口低干扰；仅对正在使用的工具突出标记 |
+| 按钮 | 平坦控件；强调操作用蓝色，不把普通操作全部染蓝 | 较软圆角、轻量纵向明暗；按下时深浅关系翻转 | 紧凑、近直角的轮廓；选中标记清楚，行列对齐 |
+| 动效 | subtle：小范围短响应 | spring：细微回弹，只用于主动交互 | mechanical：明确、短促；不在三维区域做特效 |
+| 默认配置 | normal / rounded / flat | normal / soft / elevated | compact / sharp / solid |
+
+预设不是锁定选项。全局入口可分别覆盖 density、radius、material、animation、accent。原生字体优先，避免为外观加载网络字体。
+
+### 色彩要读得清
+
+`surface` 是阅读面，`surface_alt` 是辅助面，`selected` 是选中区域，不用主按钮底色代替整行选中。Modern Light 的蓝色 `#3478F6` 并不适合配小白字，所以实心主按钮用深墨 `#080F1D`。六个明暗预设对正文/阅读面、次要文字/阅读面、强调文字/强调底色、选中文字/选中行做 4.5:1 数值回归；这不是对所有宿主自定义配色的无障碍认证。
+
+## 商业视觉观察（不复用实现）
+
+| 一手资料/参考入口 | 参考点 | 在本项目中如何取舍 |
+|---|---|---|
+| [Linear 设计团队：界面重设](https://linear.app/now/how-we-redesigned-the-linear-ui) | 减少无意义框线、工具层次 | Modern 让内容区与外围底面区分，留白和描边不同时加重 |
+| [Apple HIG：材质](https://developer.apple.com/design/human-interface-guidelines/materials) | 表面层次、可读性、材质服务于内容 | Premium 用细微明暗模拟层次；不要求平台模糊或透明窗口 |
+| [Microsoft Fluent 2：动效](https://fluent2.microsoft.design/motion) | 动效表达状态及因果关系 | 有输入才启动；不过度回弹，能立即关闭 |
+| [Radix Colors：色阶角色](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale) | 正常、悬停、按压、实心底色、前景分开 | 用语义色，不把十六进制颜色散落在业务界面 |
+| [Autodesk Fusion](https://www.autodesk.com/products/fusion-360/overview) · [Blender 使用手册](https://docs.blender.org/manual/en/latest/interface/index.html) | 视口、停靠面板、工具上下文 | Studio 降低非活动面板强调程度，不在 VTK/OpenGL 上叠加效果 |
+| [UINotes](https://uinotes.com/app) · [shadcn/ui](https://ui.shadcn.com/docs/components) | 常见界面组织、组件状态覆盖 | 仅为视觉检查索引，不加载网页、React 或外部组件代码 |
+| [Lucide](https://lucide.dev/guide/design/icon-design-guide) | 图标的描边和尺寸规范 | 自绘 20×20 统一网格；没有打包 Lucide 图标或其 SVG 路径 |
+
+## 同类工程技术阅读（非运行依赖）
+
+| 项目 | 可用于对照的问题 |
+|---|---|
+| [QDarkStyleSheet](https://github.com/ColinDuquesnoy/QDarkStyleSheet) · [Qt Material](https://github.com/UN-GCPDS/qt-material) · [PyQtDarkTheme](https://github.com/5yutan5/PyQtDarkTheme) | QSS 控件状态、参数化配色和亮暗切换 |
+| [Qlementine](https://github.com/oclero/qlementine) | 原生控件一致性、绘制与风格边界 |
+| [ElaWidgetTools](https://github.com/Liniyous/ElaWidgetTools) · [QWindowKit](https://github.com/stdware/qwindowkit) | 标题栏和不同平台窗口管理器的边界 |
+| [PyQt-Frameless-Window](https://github.com/zhiyiYo/PyQt-Frameless-Window) · [PyQt-Fluent-Widgets](https://github.com/zhiyiYo/PyQt-Fluent-Widgets) | 无边框交互、状态及过渡表现 |
+
+以上项目只作为链接及观察对象，不表示许可相同或可以复制。GPL 组件不复制源码；将来若引入外部代码、字体、图片或图标，须逐件核对来源、许可、版本和署名要求。
+
+## Qt 接口依据
+
+- [Qt Style Sheets](https://doc.qt.io/qt-6/stylesheet.html)、[QSS 控件及状态参考](https://doc.qt.io/qt-6/stylesheet-reference.html)、[QPalette](https://doc.qt.io/qt-6/qpalette.html)：QSS 负责状态，调色板为原生及自绘路径提供共同颜色。
+- [QPainter](https://doc.qt.io/qt-6/qpainter.html)、[QPropertyAnimation](https://doc.qt.io/qt-6/qpropertyanimation.html)：只在正在交互的控件上短暂绘制，不移动布局、不修改业务值、不挂全局动画时钟。
+- [QIconEngine](https://doc.qt.io/qt-6/qiconengine.html)、[QSvgRenderer](https://doc.qt.io/qt-6/qsvgrenderer.html)：根据实际逻辑尺寸、显示倍率和调色板渲染矢量，在 Qt 图像缓存中复用。
+- [QAccessibilityHints](https://doc.qt.io/qt-6/qaccessibilityhints.html)：可用时遵从系统减少动效偏好；不提供该属性的 Qt 版本可指定 `animation="none"`。
+- [QWindow](https://doc.qt.io/qt-6/qwindow.html)、[QAbstractNativeEventFilter](https://doc.qt.io/qt-6/qabstractnativeeventfilter.html)：系统移动/缩放优先；保留平台或特殊窗口降级路径。
+
+### 动效的明确边界
+
+按钮的按压深度和颜色持续状态由原生控件与 QSS 保持，短期动画只补充内缘变化；选项指示器、滑块、标签和进度在局部绘制。进度动画不反写 `value`；程序读到的是真实业务值。对话框不会为退出动画扣住关闭事件或改变返回值：能安全覆盖已显示父窗时短暂显示退场边缘，没有安全宿主就立即关闭。系统文件框、特殊原生或三维窗口不叠加这类效果。
+
+在自有布局中特别密集、或需自行绘制的控件上可用 `widget.setProperty("sindreMotion", False)` 关闭局部动态反馈；全局关闭请用 `set_animation("none")`。把开关关掉后原生按钮、焦点、快捷键和进度值仍可用。

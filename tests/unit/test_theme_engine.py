@@ -86,3 +86,12 @@ def test_system_overrides_and_custom_registration_validation(app):
     assert s.get_theme() == {**previous, "animation": "mechanical"}
     if app.styleHints().colorScheme() == Qt.ColorScheme.Dark:
         assert s.get_theme()["resolved_mode"] == "dark"
+
+def test_brand_button_feedback_remains_legible_for_six_palettes():
+    for name in ("modern", "premium", "studio"):
+        for mode in ("light", "dark"):
+            _, t = tokens.resolve(name, system_mode=mode, system_font="Sans", mode=mode)
+            ink = tokens.luminance(t["accent_text"])
+            for state in ("accent", "accent_hover", "accent_pressed"):
+                bg = tokens.luminance(t[state])
+                assert (max(ink, bg) + .05) / (min(ink, bg) + .05) >= 4.5, (name, mode, state)
