@@ -17,11 +17,14 @@ from time import perf_counter
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 
 from .components import CommandPalette, Toast
-from .specimens import action, card, data_page, extra_page, input_page, inspection, label, row, windows_page
+from .specimens import (
+    action, card, compact_row, data_page, extra_page, form_group, input_page,
+    inspection, label, row, windows_page,
+)
 
 
 class Editor(W.QWidget):
-    """主题参数编辑面板。本页只调用公开主题 API。"""
+    """主题参数编辑面板；显式值与预设默认值分开，草稿不参与其它操作。"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -30,8 +33,17 @@ class Editor(W.QWidget):
         layout = W.QVBoxLayout(self)
         layout.addWidget(label("主题编辑器",20,True))
         layout.addWidget(label("调整当前应用的外观，不写入用户配置。",10,muted=True))
-        self.form = W.QFormLayout()
-        layout.addLayout(self.form)
+        groups = W.QWidget()
+        groups.setMaximumWidth(1100)
+        groups.setSizePolicy(W.QSizePolicy.Policy.Expanding, W.QSizePolicy.Policy.Fixed)
+        self.groups_layout = W.QBoxLayout(W.QBoxLayout.Direction.TopToBottom, groups)
+        self.groups_layout.setContentsMargins(0, 0, 0, 0)
+        self.groups_layout.setSpacing(12)
+        appearance, self.form = form_group("视觉和排版")
+        advanced, self.advanced_form = form_group("交互和系统")
+        self.groups_layout.addWidget(appearance, 1, C.Qt.AlignmentFlag.AlignTop)
+        self.groups_layout.addWidget(advanced, 1, C.Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(groups)
         self.fields = {}
         self.choices = {
             "theme": ("预设", [(name.title(),name) for name in get_themes() if name != "native"]),
@@ -41,6 +53,8 @@ class Editor(W.QWidget):
             "material": ("材质", [("平面","flat"),("悬浮","elevated"),("玻璃","glass"),("实色","solid")]),
             "animation": ("动效", [("轻微","subtle"),("弹簧","spring"),("机械","mechanical"),("关闭","none")]),
             "shadow": ("阴影", [("无","none"),("轻量","light"),("增强","enhanced")]),
+            "backdrop": ("系统背景（仅支持的 Windows）",
+                         [("不启用", "none"), ("尝试 Mica", "mica"), ("尝试 Acrylic", "acrylic")]),
         }
         for key, (title, choices) in self.choices.items():
             select = W.QComboBox()
@@ -51,29 +65,51 @@ class Editor(W.QWidget):
             for name, value in choices:
                 select.addItem(name,value)
             self.fields[key] = select
-            self.form.addRow(title,select)
+            target = self.advanced_form if key in {"animation", "shadow", "backdrop"} else self.form
+            select.setMaximumWidth(330)
+            target.addRow(title, select)
         self.accent = W.QLineEdit()
         self.accent.setPlaceholderText("主题默认，例如 #3478F6")
         self.accent.setAccessibleName("自定义品牌色")
+        self.accent.setMaximumWidth(360)
         self.form.addRow("品牌色",self.accent)
         self.font_family = W.QLineEdit()
         self.font_family.setAccessibleName("字体名称")
         self.font_family.setPlaceholderText("系统字体")
+        self.font_family.setMaximumWidth(360)
         self.form.addRow("字体",self.font_family)
         self.chrome = W.QCheckBox("使用自定义标题栏（平台支持时）")
         self.chrome.setChecked(True)
-        self.form.addRow("窗口",self.chrome)
+        self.advanced_form.addRow("窗口", self.chrome)
         self.note = label("",9,muted=True)
         self.note.setWordWrap(True)
         self.note.setAccessibleName("主题更新状态")
-        layout.addWidget(row(action("应用外观",self.apply,primary=True),action("恢复原生",self.native)))
+        buttons = compact_row(action("应用外观", self.apply, primary=True), action("恢复原生", self.native))
+        buttons.setMaximumWidth(300)
+        layout.addWidget(buttons)
+        self.note.setMaximumWidth(780)
         layout.addWidget(self.note)
         layout.addStretch()
         # 编辑中采用显式“应用”避免反复重建标题栏及意外丢失焦点。
         self.fields["theme"].currentIndexChanged.connect(self._reset_overrides)
         opts=get_theme()
         self.refresh(opts)
-        self.resize(520,640)
+        from sindreqtstyle.theme.manager import manager
+        manager().themeChanged.connect(self._theme_changed)
+        self.resize(540, 720)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "groups_layout"):
+            direction = (W.QBoxLayout.Direction.LeftToRight if self.width() >= 820
+                         else W.QBoxLayout.Direction.TopToBottom)
+            if self.groups_layout.direction() != direction:
+                self.groups_layout.setDirection(direction)
+
+    @C.Slot()
+    def _theme_changed(self):
+        from sindreqtstyle import get_theme
+        self.refresh(get_theme())
 
     def _reset_overrides(self,*args):
         for key in self.fields:
@@ -83,19 +119,26 @@ class Editor(W.QWidget):
         self.font_family.clear()
 
     def refresh(self, opts):
+        # 表单显示用户提交的请求，不把渲染所用的实际颜色等默认值锁成显式覆盖。
+        from sindreqtstyle.theme.manager import current_request
+        request = current_request()
         for key, select in self.fields.items():
-            value=opts.get(key)
-            if key == "theme" and value=="native":
-                value="modern"
-            idx=select.findData(value)
+            value = request.get(key)
+            if key == "theme":
+                value = opts["theme"] if opts["theme"] != "native" else "modern"
+            elif key == "mode":
+                value = request.get("mode") or "system"
+            idx = select.findData(value)
             with C.QSignalBlocker(select):
-                select.setCurrentIndex(max(0,idx))
+                select.setCurrentIndex(max(0, idx))
+        self.accent.setText(request.get("accent") or "")
         self.accent.setPlaceholderText(opts.get("accent") or "主题默认，例如 #3478F6")
+        self.font_family.setText(request.get("font") or "")
         self.font_family.setPlaceholderText(str(opts.get("font") or "系统默认"))
-        self.chrome.setChecked(bool(opts.get("titlebar",True)))
+        self.chrome.setChecked(bool(request.get("titlebar", True)) if opts["theme"] != "native" else True)
 
     def apply(self):
-        from sindreqtstyle import set_theme
+        from sindreqtstyle import get_theme, set_theme
         values={key: select.currentData() for key,select in self.fields.items() if select.currentData() is not None}
         value = self.accent.text().strip()
         if value and (len(value) != 7 or not value.startswith("#") or not G.QColor.isValidColorName(value)):
@@ -108,12 +151,14 @@ class Editor(W.QWidget):
         except (ValueError,TypeError,RuntimeError) as exc:
             self.note.setText(f"未能应用：{exc}")
             return
+        self.refresh(get_theme())
         self.note.setText("已应用；所有窗口共用当前主题。")
         self.changed.emit()
 
     def native(self):
-        from sindreqtstyle import set_theme
+        from sindreqtstyle import get_theme, set_theme
         set_theme("native")
+        self.refresh(get_theme())
         self.note.setText("已恢复应用的原生外观。")
         self.changed.emit()
 
@@ -197,7 +242,6 @@ class Gallery(W.QMainWindow):
         for factory in (inspection,input_page,data_page,windows_page,extra_page):
             self._add_page(factory(self))
         self.editor=Editor()
-        self.editor.changed.connect(self.refresh)
         self._add_page(self.editor)
         split.addWidget(self.pages,1)
         self.nav.currentRowChanged.connect(self.pages.setCurrentIndex)
@@ -209,6 +253,8 @@ class Gallery(W.QMainWindow):
         self.statusBar().addPermanentWidget(self.status)
         self.preset.currentIndexChanged.connect(self.apply_preset)
         self.mode.currentIndexChanged.connect(self.apply_mode)
+        from sindreqtstyle.theme.manager import manager
+        manager().themeChanged.connect(self.refresh)
         self.refresh()
 
     def resizeEvent(self,event):
@@ -227,21 +273,23 @@ class Gallery(W.QMainWindow):
     def apply_preset(self,*args):
         from sindreqtstyle import set_theme
         set_theme(self.preset.currentData(),mode=self.mode.currentData())
-        self.editor.accent.clear()
-        self.editor.font_family.clear()
         self.refresh()
 
-    def apply_mode(self,*args):
+    def apply_mode(self, *args):
         from sindreqtstyle import get_theme, set_theme
-        opts=get_theme()
-        if opts["theme"]=="native": return
-        # 切换深浅色不应重置密度、动效和标题栏。对于自动默认值不锁定色板。
-        keep={k:opts[k] for k in ("density","radius","material","animation","font","shadow","titlebar") if opts.get(k) is not None}
-        if self.editor.accent.text().strip():
-            keep["accent"]=self.editor.accent.text().strip()
-        set_theme(opts["theme"],mode=self.mode.currentData(),**keep)
-        self.refresh()
+        from sindreqtstyle.theme.manager import current_request
+        if get_theme()["theme"] == "native":
+            return
+        # 保留已提交的显式选项。未应用的表单与此操作完全隔离。
+        request = current_request()
+        request["mode"] = self.mode.currentData()
+        try:
+            set_theme(**request)
+        finally:
+            # 即使主题层出现异常，选择器也不能显示尚未生效的色彩模式。
+            self.refresh()
 
+    @C.Slot()
     def refresh(self):
         from sindreqtstyle import get_theme
         opts=get_theme()
@@ -250,7 +298,6 @@ class Gallery(W.QMainWindow):
                 picker.setCurrentIndex(max(0,picker.findData(opts.get(key,default))))
         self.mode.setEnabled(opts.get("theme")!="native")
         self.status.setText(f"  {opts.get('theme','native').upper()}   /   {opts.get('resolved_mode','system').upper()}   ")
-        self.editor.refresh(opts)
 
     def record_inspection(self):
         number=self.records.rowCount()
@@ -273,7 +320,6 @@ class Gallery(W.QMainWindow):
 
     def open_editor(self):
         ed=Editor()
-        ed.changed.connect(self.refresh)
         return self._show(ed)
 
     def open_sample(self, modal=False):
@@ -322,11 +368,11 @@ class Gallery(W.QMainWindow):
             self.statusBar().showMessage("已导出 PNG" if ok else "保存失败，请检查路径或写入权限。",5000)
 
     def benchmark(self):
-        from sindreqtstyle import get_theme, set_theme
+        from sindreqtstyle import set_theme
+        from sindreqtstyle.theme.manager import current_request
         if self._benchmark:
             return
-        original=get_theme()
-        controls={key:original.get(key) for key in ("mode","density","radius","material","animation","accent","font","shadow","titlebar") if original.get(key) is not None}
+        original = current_request() or {"theme": "native"}
         self._benchmark=True
         try:
             samples=[]
@@ -337,7 +383,7 @@ class Gallery(W.QMainWindow):
                 self.grab()
                 samples.append(f"{name} {(perf_counter()-start)*1000:.1f} ms")
         finally:
-            set_theme(original["theme"], **controls)
+            set_theme(**original)
             self._benchmark=None
             self.refresh()
         self.statusBar().showMessage("本窗口切换至完成一次 Qt 抓图（非 FPS/硬件验收）： "+"  ·  ".join(samples),14000)
@@ -358,12 +404,16 @@ class Gallery(W.QMainWindow):
         process = C.QProcess(self)
         ctx["proc"] = process
         self._comparison=ctx
-        from sindreqtstyle import get_theme
-        settings=get_theme()
-        # 两侧在各自新进程中用同一布局 + 数据 + 尺寸。当前主题覆盖显式传递。
+        from sindreqtstyle.theme.manager import current_request
+        from sindreqtstyle.theme.tokens import presets
         import json
-        snapshot={k:settings[k] for k in ("mode","density","radius","material","animation","accent","font","shadow","titlebar") if settings.get(k) is not None}
-        requests=[("native",{}),(settings["theme"],snapshot)]
+        # 两侧在各自新进程中用同一布局、数据和尺寸；仅继承已经提交的请求。
+        snapshot = current_request()
+        preset_name = snapshot.pop("theme", "native")
+        requests = [("native", {}), (preset_name, snapshot)]
+        # add_theme() 属于当前进程。只向子进程传当前已注册主题的受校验设计参数；
+        # 不复制应用的其它预设、工作目录内容或未提交表单。
+        current_preset = presets().get(preset_name) if preset_name != "native" else None
         timer=C.QTimer(process);timer.setSingleShot(True)
         def stop(*_):
             timer.stop()
@@ -377,8 +427,11 @@ class Gallery(W.QMainWindow):
             i=ctx["index"]
             preset,kwargs=requests[i]
             path=temp.filePath(f"side-{i}.png")
-            process.start(sys.executable,["-m","sindreqtstyle.widgets.gallery","--capture",path,"--preset",preset,
-                "--settings",json.dumps(kwargs),"--size",f"{self.width()}x{self.height()}"])
+            arguments = ["-m", "sindreqtstyle.widgets.gallery", "--capture", path, "--preset", preset,
+                         "--settings", json.dumps(kwargs), "--size", f"{self.width()}x{self.height()}"]
+            if i == 1 and current_preset is not None:
+                arguments.extend(("--preset-config", json.dumps(current_preset)))
+            process.start(sys.executable, arguments)
             timer.start(45000)
         def finished(code,*_):
             if self._comparison is not ctx: return
@@ -473,7 +526,14 @@ def main(argv=None):
     parser.add_argument("--mode",default="system",choices=["system","light","dark"])
     parser.add_argument("--size",default="1280x820")
     parser.add_argument("--capture",type=Path)
+    page_names = ("inspection", "input", "data", "windows", "extras", "editor")
+    tab_names = {1: ("fields", "states", "calendar"),
+                 2: ("table", "tree", "list", "tree-items"),
+                 3: ("mdi", "platform"), 4: ("common", "advanced")}
+    parser.add_argument("--page", default="inspection", help="页面: " + " / ".join(page_names))
+    parser.add_argument("--tab", help="页面内页签：索引或语义名称，如 input states，data tree")
     parser.add_argument("--settings",default="{}",help=argparse.SUPPRESS)
+    parser.add_argument("--preset-config", help=argparse.SUPPRESS)
     args=parser.parse_args(argv)
     try:
         width,height=(int(x) for x in args.size.lower().split("x"))
@@ -482,12 +542,33 @@ def main(argv=None):
         if not isinstance(config,dict): raise ValueError
     except (ValueError,TypeError):
         parser.error("尺寸格式应为 1280x820，范围 320×240 至 8192×8192；settings 应为 JSON 对象。")
+    def section(value, names):
+        if value in names:
+            return names.index(value)
+        if value.isdecimal() and 0 <= int(value) < len(names):
+            return int(value)
+        parser.error("无效页面或页签: " + value + "；可选：" + ", ".join(names))
+
+    page_index = section(args.page, page_names)
+    tab_index = section(args.tab, tab_names.get(page_index, ())) if args.tab is not None else None
     app=W.QApplication(sys.argv[:1])
-    from sindreqtstyle import set_theme
+    from sindreqtstyle import add_theme, set_theme
     config.setdefault("mode",args.mode)
-    set_theme(args.preset,**config)
+    try:
+        if args.preset_config:
+            add_theme(args.preset, json.loads(args.preset_config), replace=True)
+        set_theme(args.preset, **config)
+    except (TypeError, ValueError) as exc:
+        parser.error(str(exc))
     window=Gallery()
     window.resize(width,height)
+    window.nav.setCurrentRow(page_index)
+    if tab_index is not None:
+        item = window.indexed[page_index]
+        tabs = item.findChild(W.QTabWidget) or item.findChild(W.QToolBox)
+        if tabs is None or tab_index >= tabs.count():
+            parser.error("当前页面没有指定的页签")
+        tabs.setCurrentIndex(tab_index)
     window.show()
     if args.capture:
         def capture():

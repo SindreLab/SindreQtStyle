@@ -103,17 +103,33 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--size", default="1280x820", help="Qt 逻辑宽x高")
     parser.add_argument("--dpi-samples", action="store_true", help="新增 1.25/1.5/2 倍缩放排版检查")
+    parser.add_argument("--feature-pages", action="store_true",
+                        help="拍摄其它真实控件页，不用首页替代全量视觉证据")
     args = parser.parse_args()
     directory = args.output.resolve()
     directory.mkdir(parents=True, exist_ok=True)
-    cases = [("native", "system", "1")]
-    cases += [(theme, mode, "1") for theme in ("modern", "premium", "studio") for mode in ("light", "dark")]
-    if args.dpi_samples:
-        cases += [("studio", "dark", scale) for scale in ("1.25", "1.5", "2")]
+    if args.feature_pages:
+        # 不重复四端首页矩阵。只增加一组真实 X11 页面，覆盖不同控件和布局。
+        cases = [("modern", "light", "1", 1, 0, "input-fields"),
+                 ("premium", "dark", "1", 1, 1, "input-states"),
+                 ("modern", "light", "1", 1, 2, "calendar"),
+                 ("studio", "dark", "1", 2, 0, "data-table"),
+                 ("studio", "light", "1", 2, 3, "data-tree"),
+                 ("studio", "dark", "1", 3, 0, "window-mdiarea"),
+                 ("premium", "light", "1", 4, 0, "components"),
+                 ("modern", "dark", "1", 4, 1, "advanced-components"),
+                 ("modern", "light", "1", 5, None, "theme-editor")]
+    else:
+        cases = [("native", "system", "1", 0, None, None)]
+        cases += [(theme, mode, "1", 0, None, None)
+                  for theme in ("modern", "premium", "studio") for mode in ("light", "dark")]
+        if args.dpi_samples:
+            cases += [("studio", "dark", scale, 0, None, None) for scale in ("1.25", "1.5", "2")]
     evidence = []
-    for preset, mode, scale in cases:
+    for preset, mode, scale, page, tab, label in cases:
         env = {**os.environ, "QT_SCALE_FACTOR": scale}
-        name = f"{preset}-{mode}-{scale}x.png"
+        prefix = f"{label}-" if label else ""
+        name = f"{prefix}{preset}-{mode}-{scale}x.png"
         target = directory / name
         # 不允许把上一次留下的旧图误作这次通过。
         if target.exists():
@@ -125,13 +141,19 @@ def main():
         info = json.loads(run.stdout)
         if os.environ.get("EXPECT_QPA") and info["qpa"] != os.environ["EXPECT_QPA"]:
             raise RuntimeError(f"实际 QPA 为 {info['qpa']}，与测试要求不同")
-        subprocess.run([sys.executable, "-m", "sindreqtstyle.widgets.gallery",
-                        "--preset", preset, "--mode", mode, "--size", args.size,
-                        "--capture", str(target)], env=env, check=True, timeout=60)
+        command = [sys.executable, "-m", "sindreqtstyle.widgets.gallery",
+                   "--preset", preset, "--mode", mode, "--size", args.size,
+                   "--capture", str(target)]
+        if page:
+            command.extend(("--page", str(page)))
+        if tab is not None:
+            command.extend(("--tab", str(tab)))
+        subprocess.run(command, env=env, check=True, timeout=60)
         image = QImage(str(target))
         if image.isNull() or min(image.width(), image.height()) < 20:
             raise RuntimeError(f"未得到真实 PNG：{name}")
         evidence.append({"file": name, "mode": mode, "theme": preset, "qt_scale_factor": scale,
+                         "page": page, "tab": tab, "page_label": label or "inspection",
                          "requested_logical_size": args.size,
                          "actual_png_pixels": [image.width(), image.height()],
                          "sha256": hashlib.sha256(target.read_bytes()).hexdigest(), **info})

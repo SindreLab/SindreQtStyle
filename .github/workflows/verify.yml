@@ -12,6 +12,7 @@ on:
       - "tests/**"
       - "examples/**"
       - "pyproject.toml"
+      - "uv.lock"
       - "MANIFEST.in"
       - ".github/workflows/verify.yml"
 
@@ -50,6 +51,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk weston xvfb xauth libegl1 libgl1 libopengl0 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0
       - name: Build sdist, rebuild wheel, install in a new virtual environment
+        id: install
         shell: bash
         run: |
           python -m pip install "uv>=0.9,<1"
@@ -66,9 +68,10 @@ jobs:
           cd "$RUNNER_TEMP/qt-run"
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" -I -m pytest "$GITHUB_WORKSPACE/tests" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/results.xml"
       - name: Minimum PySide6 6.8.0 compatibility / one isolated Linux smoke
-        if: matrix.qpa == 'xcb'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.qpa == 'xcb' }}
         shell: bash
         run: |
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           uv venv "$RUNNER_TEMP/qt-minimum" --python 3.12
           py="$RUNNER_TEMP/qt-minimum/bin/python"
           uv pip install --python "$py" "PySide6==6.8.0" dist/*.whl "pytest>=8.3,<10"
@@ -76,17 +79,66 @@ jobs:
           cd "$RUNNER_TEMP/qt-run"
           "$py" -I -c 'import PySide6; assert PySide6.__version__ == "6.8.0"; print("Minimum Qt", PySide6.__version__)'
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$py" -I -m pytest "$GITHUB_WORKSPACE/tests/integration/test_public_contract.py" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/minimum-6.8.0.xml"
+      - name: README locked source install and public Gallery entry / one Linux smoke
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.qpa == 'xcb' }}
+        shell: bash
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/qt-readme
+        run: |
+          # 用 README 相同的锁文件同步命令；不复用前面的 wheel 虚拟环境。
+          uv sync --locked --python 3.12
+          export QTSTYLE_README_LOCKED_SYNC=1
+          timeout 60s bash tests/platform/qt-display.sh uv run --locked python tests/platform/readme_gallery_smoke.py --output reports/readme-gallery
+          timeout 60s bash tests/platform/qt-display.sh uv run --locked python tests/platform/readme_gallery_smoke.py --embedded --output reports/readme-gallery-embedded
       - name: Capture actual Qt Gallery client areas from the wheel
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         shell: bash
         run: |
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery" --dpi-samples
+      - name: Capture additional Gallery control pages / one actual X11 backend
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.qpa == 'xcb' }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
+          cd "$RUNNER_TEMP/qt-run"
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery-pages" --size 1920x1080 --feature-pages
+      - name: Optional VTK shared CPU software rendering evidence / one X11 backend
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.qpa == 'xcb' }}
+        timeout-minutes: 8
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          # vtk 只装在独立验收 venv，产品及 lock file 的运行依赖保持不变。
+          uv venv "$RUNNER_TEMP/qt-vtk-cpu" --python 3.12
+          py="$RUNNER_TEMP/qt-vtk-cpu/bin/python"
+          uv pip install --python "$py" dist/*.whl "vtk==9.3.1"
+          uv pip check --python "$py"
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
+          cd "$RUNNER_TEMP/qt-run"
+          dest="$GITHUB_WORKSPACE/reports/vtk-cpu"
+          mkdir -p "$dest"
+          # 原生 OpenGL 初始化失败可能导致进程信号退出。保留此结果但不把它写作测量成功。
+          set +e
+          timeout 180s bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$py" "$GITHUB_WORKSPACE/tests/performance/probe_vtk_cpu.py" --output "$dest/result.json" > "$dest/native.log" 2>&1
+          status=$?
+          set -e
+          cat "$dest/native.log"
+          if [ "$status" -ne 0 ] || [ ! -s "$dest/result.json" ]; then
+            "$py" -I -c 'import json,os,platform,sys; from pathlib import Path; Path(sys.argv[1]).write_text(json.dumps(dict(status="not_measured",reason="native VTK subprocess did not complete",exit_code=int(sys.argv[2]),platform=platform.platform(),qpa_requested=os.environ.get("QT_QPA_PLATFORM"))))' "$dest/result.json" "$status"
+            echo "::warning::Native CPU VTK probe did not complete. No FPS or GPU qualification."
+          fi
+          cat "$dest/result.json"
       - name: Benchmark on request; record failures without claiming release qualification
-        if: github.event_name == 'workflow_dispatch'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name == 'workflow_dispatch' }}
         shell: bash
         env:
           FULL: ${{ inputs.stability }}
         run: |
+          mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
           case "$FULL" in true) run=(--cycles 1000 --samples 21 --idle 5 --enforce);; *) run=(--cycles 5 --samples 3 --idle 0.5);; esac
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/performance/bench.py" --output "$GITHUB_WORKSPACE/reports/performance.json" "${run[@]}"
@@ -96,5 +148,53 @@ jobs:
         with:
           name: qt-evidence-${{ matrix.qpa }}
           path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+  windows-dwm:
+    name: Native DWM roundtrip / Windows Server 2025
+    # https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+    # 补高于 Windows Server 2022 的系统版本；不是 Windows 11 实体桌面的视觉验收。
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: windows
+      EXPECT_QPA: windows
+      VERIFY_QTSTYLE_WHEEL: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Build and install wheel for native DWM probe
+        shell: bash
+        run: |
+          python -m pip install "uv>=0.9,<1"
+          uv build
+          uv venv "$RUNNER_TEMP/qt-dwm" --python 3.12
+          py="$RUNNER_TEMP/qt-dwm/Scripts/python.exe"
+          uv pip install --python "$py" dist/*.whl "pytest>=8.3,<10"
+          uv pip check --python "$py"
+          echo "QA_PYTHON=$py" >> "$GITHUB_ENV"
+      - name: Real HWND DWM request, readback, and restoration only
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/qt-dwm-run" "$GITHUB_WORKSPACE/dwm-evidence"
+          cd "$RUNNER_TEMP/qt-dwm-run"
+          "$QA_PYTHON" -I -c 'import sys,os,platform,ctypes; k=ctypes.WinDLL("kernel32",use_last_error=True); s=ctypes.c_uint(); ok=k.ProcessIdToSessionId(os.getpid(),ctypes.byref(s)); print("NATIVE_DWM_RUNNER",platform.platform(),sys.getwindowsversion(), "SESSION",s.value if ok else "unavailable")' | tee "$GITHUB_WORKSPACE/dwm-evidence/session.txt"
+          "$QA_PYTHON" -I -m pytest -s -q -rs \
+            "$GITHUB_WORKSPACE/tests/integration/test_platform_material.py::test_real_hwnd_native_requests_and_restoration" \
+            "$GITHUB_WORKSPACE/tests/integration/test_window_specials.py::WindowSpecialTests::test_system_shadow_requires_explicit_exclusive_window" \
+            "$GITHUB_WORKSPACE/tests/integration/test_window_specials.py::WindowSpecialTests::test_real_exposed_qwindow_handle_and_hidden_restore" \
+            "$GITHUB_WORKSPACE/tests/integration/test_window_specials.py::WindowSpecialTests::test_exposed_future_window_system_request_and_surface_destruction" \
+            --import-mode=importlib --junitxml="$GITHUB_WORKSPACE/dwm-evidence/result.xml" | tee "$GITHUB_WORKSPACE/dwm-evidence/native.txt"
+      - name: Store native DWM evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qt-dwm-native-windows-2025
+          path: dwm-evidence/
           if-no-files-found: warn
           retention-days: 14

@@ -110,3 +110,58 @@ def test_resetting_an_override_survives_a_preset_update(app):
         assert s.get_theme()["density"] == "compact"
     finally:
         tokens.CUSTOM.pop("reusable-theme", None)
+
+
+def test_committed_request_is_not_derived_from_the_palette(app):
+    """默认、显式同色与工作台的未提交值不能混为一谈。"""
+    from sindreqtstyle.theme.manager import current_request
+    assert current_request() == {"theme": "native"}
+    s.set_theme("modern", mode="light")
+    assert current_request().get("accent") is None
+    explicit = s.get_color("accent")
+    s.set_theme("modern", mode="light", accent=explicit)
+    request = current_request()
+    assert request["accent"] == explicit
+    request["accent"] = "#000000"
+    assert current_request()["accent"] == explicit
+    s.set_animation("mechanical")
+    assert current_request()["accent"] == explicit
+
+
+def test_native_backdrop_is_opt_in_not_a_synonym_for_glass(app):
+    """不知道合成器能力时也可读取请求，不能把平台降级说成已显示。"""
+    s.set_theme("premium", material="glass")
+    assert s.get_theme()["backdrop"] == "none"
+    s.set_theme("studio", material="flat", backdrop="mica")
+    assert s.get_theme()["backdrop"] == "mica"
+    with pytest.raises(ValueError):
+        s.set_theme("premium", backdrop="blur-the-screen")
+    assert s.get_theme()["backdrop"] == "mica"
+    cfg = deepcopy(tokens.presets()["studio"])
+    cfg["defaults"]["backdrop"] = "acrylic"
+    with pytest.raises(ValueError):
+        s.add_theme("implicit-system-effect", cfg)
+
+
+def test_internal_notification_only_publishes_committed_requests(app):
+    from sindreqtstyle.theme.manager import current_request, manager
+    seen = []
+    signal = manager().themeChanged
+    def observer():
+        seen.append((s.get_theme()["theme"], current_request().get("accent")))
+    connection = signal.connect(observer)
+    try:
+        s.set_theme("modern", mode="light")
+        accent = s.get_color("accent")
+        assert seen == [("modern", None)]
+        s.set_theme("modern", mode="light", accent=accent)
+        s.set_theme("modern", mode="light", accent=accent)
+        with pytest.raises(ValueError):
+            s.set_theme("modern", accent="invalid")
+        assert seen == [("modern", None), ("modern", accent)]
+        s.set_theme("native")
+        s.set_theme("native")
+        assert seen[-1] == ("native", None)
+        assert len(seen) == 3
+    finally:
+        signal.disconnect(connection)

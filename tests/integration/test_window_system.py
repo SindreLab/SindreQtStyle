@@ -218,26 +218,85 @@ class WindowTests(unittest.TestCase):
             self.skipTest("native QPA windows backend required")
         import ctypes
         from ctypes import wintypes
+        from shiboken6 import VoidPtr
+        from sindreqtstyle.window.platform.material import current_handle, is_own_top_level
         from sindreqtstyle.window.platform.windows import HTMAXBUTTON, WM_NCHITTEST
         win = self.host()
         win.resize(600, 400)
         self.manager.configure(True, {})
         win.show()
-        self.app.processEvents()
+        self.wait_state(win, lambda: win.isVisible() and win.windowHandle() is not None
+                        and win.windowHandle().isExposed() and current_handle(win) != 0,
+                        "managed HWND must already exist and be exposed")
         bar = self.manager.get_window(win)
+        self.assertIsNotNone(bar)
         button = bar.controls["maximize"]
-        hwnd = int(win.winId())
+        hwnd = current_handle(win)
+        self.assertTrue(is_own_top_level(hwnd))
+        self.assertEqual((win, bar), self.manager.native_adapter.find_managed_caption(hwnd))
         logical = button.mapTo(win, button.rect().center())
-        dpr = win.devicePixelRatioF()
-        point = wintypes.POINT(round(logical.x()*dpr), round(logical.y()*dpr))
         api = ctypes.WinDLL("user32", use_last_error=True)
         api.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
         api.ClientToScreen.restype = wintypes.BOOL
         api.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
         api.SendMessageW.restype = ctypes.c_ssize_t
-        self.assertTrue(api.ClientToScreen(hwnd, ctypes.byref(point)))
-        pos = ((point.y & 0xffff) << 16) | (point.x & 0xffff)
+
+        def screen_position(target, target_hwnd, position):
+            dpr = target.devicePixelRatioF()
+            point = wintypes.POINT(round(position.x()*dpr), round(position.y()*dpr))
+            self.assertTrue(api.ClientToScreen(target_hwnd, ctypes.byref(point)))
+            return ((point.y & 0xffff) << 16) | (point.x & 0xffff)
+
+        pos = screen_position(win, hwnd, logical)
         self.assertEqual(api.SendMessageW(hwnd, WM_NCHITTEST, 0, pos), HTMAXBUTTON)
+        body_pos = screen_position(win, hwnd, win.rect().center())
+        self.assertNotEqual(api.SendMessageW(hwnd, WM_NCHITTEST, 0, body_pos), HTMAXBUTTON)
+        # 取得有效原生系统菜单即可；不要在 CI 打开阻塞系统菜单等待用户选择。
+        native = self.manager.native_adapter
+        menu_hwnd, menu = native.get_system_menu(win)
+        self.assertEqual(menu_hwnd, hwnd)
+        self.assertTrue(menu and native.user.IsMenu(menu))
+
+        hidden = self.host()
+        self.assertEqual(int(hidden.internalWinId() or 0), 0)
+        self.assertEqual(native.get_system_menu(hidden), (0, 0))
+        self.assertEqual(int(hidden.internalWinId() or 0), 0)
+
+        unmanaged = self.host()
+        self.manager.set_window(unmanaged, False)
+        unmanaged.resize(320, 200)
+        unmanaged.show()
+        self.wait_state(unmanaged, lambda: unmanaged.isVisible() and unmanaged.windowHandle() is not None
+                        and unmanaged.windowHandle().isExposed() and current_handle(unmanaged) != 0,
+                        "unmanaged HWND must exist without force-create")
+        other_hwnd = current_handle(unmanaged)
+        self.assertNotEqual(other_hwnd, hwnd)
+        self.assertEqual(native.find_managed_caption(other_hwnd), (None, None))
+        self.assertEqual(native.get_system_menu(unmanaged), (0, 0))
+        other_pos = screen_position(unmanaged, other_hwnd, unmanaged.rect().center())
+        msg = wintypes.MSG()
+        msg.hWnd, msg.message, msg.lParam = other_hwnd, WM_NCHITTEST, other_pos
+        self.assertEqual(native.nativeEventFilter(b"windows_generic_MSG",
+                                                  VoidPtr(ctypes.addressof(msg))), (False, 0))
+        self.assertNotEqual(api.SendMessageW(other_hwnd, WM_NCHITTEST, 0, other_pos), HTMAXBUTTON)
+        # 明确创建一个原生子控件用于负控，而不是调用 QWidget.winId 强迫
+        # 任何普通业务窗口变成原生；系统顶层身份检查必须拒绝该子 HWND。
+        child = QWidget(unmanaged)
+        child.setAttribute(Qt.WidgetAttribute.WA_NativeWindow)
+        child.resize(60, 40)
+        child.show()
+        self.wait_state(unmanaged, lambda: int(child.internalWinId() or 0) != 0,
+                        "dedicated native child must already have a handle")
+        child_hwnd = int(child.internalWinId())
+        self.assertFalse(is_own_top_level(child_hwnd))
+        self.assertEqual(native.find_managed_caption(child_hwnd), (None, None))
+        # 即使系统尚保留被隐藏窗口的 HWND，缓存也不应让消息继续命中。
+        win.hide()
+        self.app.processEvents()
+        self.assertEqual(native.find_managed_caption(hwnd), (None, None))
+        self.assertEqual(native.get_system_menu(win), (0, 0))
+        print(f"NATIVE_CAPTION_RESULT hwnd={hwnd} max_hit={HTMAXBUTTON} menu={menu} "
+              f"unmanaged_hwnd={other_hwnd} rejected_child={child_hwnd} visual_verified=False")
 
     def test_per_window_exclusion_survives_global_toggle(self):
         win = self.host()

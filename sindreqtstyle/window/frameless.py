@@ -1,35 +1,53 @@
 """窗口接管策略、几何状态保护和八方向系统缩放。"""
 from __future__ import annotations
 from PySide6.QtCore import QRect, Qt, Signal
-from PySide6.QtWidgets import QApplication, QDockWidget, QFileDialog, QMainWindow, QMenu, QMessageBox, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QDockWidget, QFileDialog, QMainWindow, QMenu, QMessageBox, QWidget
 from shiboken6 import isValid
+from .titlebar import TitleBar, CaptionButton
 from .platform.linux import requires_native_frame as linux_native
 from .platform.macos import requires_native_frame as macos_native
 
 E, F, W = Qt.Edge, Qt.FindChildOption, Qt.WindowType
 
-def has_native_surface(window: QWidget) -> bool:
-    """只读检查现有对象；不要调用 winId()，以免检查本身创建原生句柄。"""
+def native_surface_widgets(window: QWidget):
+    """枚举已有原生绘制表面；检查本身从不创建原生句柄。"""
     for widget in (window, *window.findChildren(QWidget)):
         meta = widget.metaObject()
-        while meta is not None:
+        native = widget.testAttribute(Qt.WidgetAttribute.WA_PaintOnScreen)
+        # Qt 同级原生窗口传播会令本库自己的标题栏/缩放条拥有 native handle。
+        # 这不构成业务渲染表面：只豁免由本库负责销毁的确切装饰类型。
+        owns_frame_part = type(widget) in (TitleBar, CaptionButton, ResizeEdge)
+        native = native or (widget is not window and not owns_frame_part
+                            and widget.testAttribute(Qt.WidgetAttribute.WA_NativeWindow))
+        while meta is not None and not native:
             name = meta.className().lower()
-            if any(tag in name for tag in ("opengl", "vtk", "windowcontainer", "quickwidget", "webengine")):
-                return True
+            native = any(tag in name for tag in ("opengl", "vtk", "windowcontainer", "quickwidget", "webengine"))
             meta = meta.superClass()
-        if widget.testAttribute(Qt.WidgetAttribute.WA_PaintOnScreen):
-            return True
-        if widget is not window and widget.testAttribute(Qt.WidgetAttribute.WA_NativeWindow):
-            return True
-    return False
+        if native:
+            yield widget
+
+
+def has_native_surface(window: QWidget) -> bool:
+    """判断活跃或潜在原生渲染表面是否仍需保护。"""
+    return next(native_surface_widgets(window), None) is not None
 
 
 def compatible(window: QWidget) -> bool:
     """仅处理可覆盖、不会遮住绝对定位子控件的普通窗口。"""
     if not window.isWindow() or window.windowType() not in (W.Window, W.Dialog):
         return False
-    if isinstance(window, (QMenu, QFileDialog, QMessageBox, QDockWidget)):
+    if isinstance(window, (QMenu, QFileDialog, QDockWidget)):
+        # QDockWidget 本身负责停靠/浮动标题，不能给浮动态再套一条通用标题。
         return False
+    if isinstance(window, QDialog) and window.isVisible():
+        # QWidget.setWindowFlag 可能隐藏对话框并结束其 exec()，只能在显示前接管。
+        return False
+    if isinstance(window, QMessageBox):
+        widget_dialog = (window.testOption(QMessageBox.Option.DontUseNativeDialog)
+                         or QApplication.testAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs)
+                         or window.testAttribute(Qt.WidgetAttribute.WA_StyleSheet))
+        if not widget_dialog or window.testAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen):
+            return False
     if window.windowFlags() & W.FramelessWindowHint:
         return False
     if window.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground):

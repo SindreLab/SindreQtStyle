@@ -1,79 +1,141 @@
 """补齐 Qt Widgets 缺少的通用组件。尽量组合原生控件，保留键盘操作与系统辅助功能。"""
 
-from PySide6.QtCore import Property, QEasingCurve, QPropertyAnimation, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QKeySequence, QPainter, QPalette, QPen, QShortcut
+from PySide6.QtCore import QEvent, Property, QEasingCurve, QPropertyAnimation, QRectF, QSize, Qt, QTimer, Signal, Slot
+from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
-    QApplication, QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QFrame,
-    QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, QSizePolicy,
+    QButtonGroup, QCheckBox, QDialog, QFrame,
+    QHBoxLayout, QLabel, QLineEdit, QListWidget, QSizePolicy,
     QSlider, QStyle, QToolButton, QVBoxLayout, QWidget,
 )
 
 
-def _animate():
-    """不创建主题管理器；原生模式与禁用动效均采用即时反馈。"""
-    from sindreqtstyle import get_theme
-    settings = get_theme()
-    return settings["theme"] != "native" and settings.get("animation") != "none"
+def _contrast_color(background, *colors):
+    """选取调色板中对比度最高的色用于细小轮廓和拇指，不把浅色主题常量套到深色。"""
+    def luminance(color):
+        channels = color.getRgbF()[:3]
+        linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in channels]
+        return sum(c * w for c, w in zip(linear, (.2126, .7152, .0722)))
+
+    base = luminance(background)
+
+    def contrast(color):
+        other = luminance(color)
+        return (max(base, other) + .05) / (min(base, other) + .05)
+
+    # 优先遵循宿主/高对比调色板，只有极端低对比输入才使用黑白后备。
+    best = max(colors, key=contrast)
+    if contrast(best) >= 4.5:
+        return best
+    return max((best, QColor("black"), QColor("white")), key=contrast)
 
 
 class Switch(QCheckBox):
-    """语义和键盘行为与 QCheckBox 相同的开关；只在状态切换时播放动效。"""
+    """语义和键盘行为与 QCheckBox 相同；切换时有局部动效，减少动效时立即显示终态。"""
 
     def __init__(self, text="", parent=None):
         super().__init__(text, parent)
-        self._position = 0.0
+        from sindreqtstyle.animation import get_motion_policy
+        self._motion = get_motion_policy()
+        self._position = float(self.isChecked())
         self._slide = QPropertyAnimation(self, b"position", self)
-        self._slide.setDuration(160)
-        self._slide.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._slide.finished.connect(self._finish)
         self.toggled.connect(self._move_thumb)
+        self._motion.policyChanged.connect(self._finish)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
     def sizeHint(self):
-        return QSize(43 + self.fontMetrics().horizontalAdvance(self.text()), max(28, self.fontMetrics().height() + 6))
+        return QSize(49 + self.fontMetrics().horizontalAdvance(self.text()),
+                     max(28, self.fontMetrics().height() + 8))
+
+    def minimumSizeHint(self):
+        return self.sizeHint()
+
+    @Slot()
+    def _finish(self):
+        self._slide.stop()
+        self._set_position(float(self.isChecked()))
 
     def _move_thumb(self, checked):
         self._slide.stop()
-        end = 1.0 if checked else 0.0
-        if self.isVisible() and _animate():
-            self._slide.setStartValue(self._position)
+        start = self._position
+        end = float(checked)
+        settings = self._motion.get_policy()
+        if (self.isVisible() and self.isEnabled() and settings["enabled"]
+                and self.property("sindreMotion") is not False):
+            curve = QEasingCurve(settings["easing"])
+            if settings["mode"] == "spring":
+                # 18px 行程上的有限回弹需要可见的位移，预留轨道内边距避免跑出轨道。
+                curve.setOvershoot(1.65)
+            self._slide.setEasingCurve(curve)
+            self._slide.setDuration(settings["duration_ms"])
+            self._slide.setStartValue(start)
             self._slide.setEndValue(end)
             self._slide.start()
         else:
             self._set_position(end)
 
     def _set_position(self, value):
-        self._position = float(value)
+        # 即使快速重复点击、从过冲的一帧反向运动，也不允许拇指越过轨道端点。
+        self._position = max(-.12, min(1.12, float(value)))
         self.update()
 
     position = Property(float, lambda self: self._position, _set_position)
+
+    def event(self, event):
+        if (event.type() == QEvent.Type.DynamicPropertyChange and bytes(event.propertyName()) == b"sindreMotion"
+                and self.property("sindreMotion") is False and hasattr(self, "_slide")):
+            self._finish()
+        return super().event(event)
+
+    def hideEvent(self, event):
+        self._finish()
+        super().hideEvent(event)
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.Type.EnabledChange and not self.isEnabled() and hasattr(self, "_slide"):
+            self._finish()
+        super().changeEvent(event)
 
     def hitButton(self, pos):
         return self.rect().contains(pos)
 
     def paintEvent(self, event):
-        from PySide6.QtCore import QRectF
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         pal = self.palette()
+        group = pal.currentColorGroup() if self.isEnabled() else QPalette.ColorGroup.Disabled
+        role = QPalette.ColorRole
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
-        x = self.width() - 36 if rtl else 2
-        y = (self.height() - 18) / 2
-        track = pal.color(QPalette.ColorRole.Highlight if self.isChecked() else QPalette.ColorRole.Mid)
-        painter.setPen(Qt.PenStyle.NoPen)
+        x = self.width() - 42 if rtl else 2
+        y = (self.height() - 20) / 2
+        bg = pal.color(group, role.Window)
+        text_color = pal.color(group, role.WindowText)
+        accent = getattr(role, "Accent", role.Highlight)
+        if not self.isEnabled():
+            track = pal.color(group, role.Button)
+        else:
+            track = pal.color(group, accent if self.isChecked() else role.Mid)
+        outline = _contrast_color(bg, text_color, pal.color(group, role.Text))
+        # 边框勾勒两种状态，拇指位置本身也表示状态，而非只靠颜色。
+        painter.setPen(QPen(outline if self.isEnabled() else text_color, 1))
         painter.setBrush(track)
-        painter.drawRoundedRect(QRectF(x, y, 32, 18), 9, 9)
+        painter.drawRoundedRect(QRectF(x, y, 40, 20), 10, 10)
         value = 1.0 - self._position if rtl else self._position
-        thumb = QColor("#ffffff") if track.lightnessF() < .72 else QColor("#30343a")
+        thumb = _contrast_color(track, pal.color(group, role.ButtonText), pal.color(group, role.Base),
+                                pal.color(group, role.WindowText))
+        painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(thumb)
-        painter.drawEllipse(QRectF(x + 3 + 14 * value, y + 3, 12, 12))
-        area = self.rect().adjusted(0, 0, -41, 0) if rtl else self.rect().adjusted(41, 0, 0, 0)
-        painter.setPen(pal.color(QPalette.ColorRole.WindowText))
-        align = Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft
-        painter.drawText(area, align | Qt.AlignmentFlag.AlignVCenter, self.text())
+        painter.drawEllipse(QRectF(x + 4 + 18 * value, y + 3, 14, 14))
+        area = self.rect().adjusted(0, 0, -47, 0) if rtl else self.rect().adjusted(47, 0, 0, 0)
+        painter.setPen(text_color)
+        align = Qt.AlignmentFlag.AlignAbsolute | (Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft)
+        underline = self.style().styleHint(QStyle.StyleHint.SH_UnderlineShortcut, None, self)
+        mnemonic = Qt.TextFlag.TextShowMnemonic if underline else Qt.TextFlag.TextHideMnemonic
+        painter.drawText(area, int(align | Qt.AlignmentFlag.AlignVCenter) | int(mnemonic), self.text())
         if self.hasFocus():
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(pal.color(QPalette.ColorRole.Highlight), 1, Qt.PenStyle.DotLine))
+            painter.setPen(QPen(outline, 1.5, Qt.PenStyle.DotLine))
             painter.drawRoundedRect(self.rect().adjusted(1, 1, -2, -2), 3, 3)
 
 
@@ -122,11 +184,12 @@ class Toast(QFrame):
 
 
 class Loading(QWidget):
-    """有文字说明的加载指示；隐藏后不运行不定进度动画。"""
+    """有文字说明的加载指示；隐藏或减少动效时只保留静态文字，不显示假定进度。"""
 
     def __init__(self, text="载入中", parent=None):
         super().__init__(parent)
         from PySide6.QtWidgets import QProgressBar
+        from sindreqtstyle.animation import get_motion_policy
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         self.label = QLabel(text)
@@ -135,15 +198,37 @@ class Loading(QWidget):
         self.bar.setAccessibleName(text)
         row.addWidget(self.label)
         row.addWidget(self.bar, 1)
+        self._motion = get_motion_policy()
+        self._motion.policyChanged.connect(self._refresh)
+        self._refresh()
+
+    @Slot()
+    def _refresh(self):
+        enabled = (self.isVisible() and self.isEnabled() and self._motion.get_policy()["enabled"]
+                   and self.property("sindreMotion") is not False)
+        self.bar.setRange(0, 0 if enabled else 1)
+        self.bar.setValue(0)
+        self.bar.setVisible(enabled)
+
+    def event(self, event):
+        if (event.type() == QEvent.Type.DynamicPropertyChange and bytes(event.propertyName()) == b"sindreMotion"
+                and hasattr(self, "_motion")):
+            self._refresh()
+        return super().event(event)
 
     def showEvent(self, event):
-        self.bar.setRange(0, 0 if _animate() else 1)
-        self.bar.setValue(0)
         super().showEvent(event)
+        self._refresh()
 
     def hideEvent(self, event):
         self.bar.setRange(0, 1)
+        self.bar.hide()
         super().hideEvent(event)
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.Type.EnabledChange and hasattr(self, "_motion"):
+            self._refresh()
+        super().changeEvent(event)
 
 
 class Badge(QLabel):
@@ -165,8 +250,16 @@ class SearchInput(QLineEdit):
         self.setPlaceholderText(placeholder)
         self.setAccessibleName(placeholder)
         self.setClearButtonEnabled(True)
-        self.addAction(self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogContentsView),
-                       QLineEdit.ActionPosition.LeadingPosition)
+        from sindreqtstyle import get_icon
+        from sindreqtstyle.theme.manager import manager
+        self._search_action = self.addAction(get_icon("search"), QLineEdit.ActionPosition.LeadingPosition)
+        manager().themeChanged.connect(self._refresh_icon)
+
+    @Slot()
+    def _refresh_icon(self):
+        # 复用唯一 QAction；重新分配主题矢量，避免平台原生的行内图标缓存旧颜色。
+        from sindreqtstyle import get_icon
+        self._search_action.setIcon(get_icon("search"))
 
 
 class SegmentedControl(QWidget):
@@ -180,6 +273,8 @@ class SegmentedControl(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(2)
+        row.setAlignment(Qt.AlignmentFlag.AlignLeading)
+        self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         for idx, label in enumerate(labels):
             button = QToolButton()
             button.setText(str(label))

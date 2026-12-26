@@ -2,7 +2,7 @@
 
 标准不等于实测。源码合入、wheel 构建成功、自动测试通过、人工视觉确认、物理平台验收是五个不同的状态。结果要绑定同一候选提交，报告用「通过 / 未通过 / 未验证」；不能用平台降级掩盖产品阻断。
 
-[真实 Linux 开发快照：wheel、DPI 原图、千次稳定性和 3000 次内存对照](linux-qt6.12-offscreen.md)。其他平台按各次 CI 实际结果单列。
+[真实 Linux 开发快照：wheel、DPI 原图、千次稳定性和 3000 次内存对照](linux-qt6.12-offscreen.md)。其他平台按各次 CI 实际结果单列。 另见[增量实测：锁定安装、软件 VTK 帧率、Windows DWM 和明确的失败项](desktop-preview-2.md)。
 
 ## 最短复现路径
 
@@ -27,6 +27,17 @@
 | macOS | cocoa 托管 UI 冒烟不等于实体多屏/原生面板 | 全屏/任务控制、保留原生对话框、恢复应用样式 |
 | 1080p、2K、4K；CPU、RTX 3060 / 4090 | 软件离屏截图不得冒充桌面截图；缩放变量模拟不得冒充真实跨屏 | 同份 Gallery、QPA、物理像素和 Qt 逻辑像素、DPR、设备与 OS |
 | VTK / OpenGL | 可选依赖；不能用计时器模拟 FPS | 同份真实场景、分辨率、窗口、交替比较 Native/主题；GPU、驱动、采样分布、无上下文重建 |
+
+## 在目标桌面复现 VTK 对照
+
+在 RTX 3060 或 RTX 4090 的**本机可见图形会话**中，从源码根目录运行下面命令；不要设置 `QT_QPA_PLATFORM=offscreen`。VTK 只安装到该次验收环境，不是本库运行依赖：
+
+```bash
+uv sync --locked --python 3.12
+uv run --with vtk==9.3.1 python tests/performance/bench.py --vtk --cycles 1000 --samples 21 --output qt-vtk-report.json
+```
+
+分别保存两张卡各自的报告；先核对 Qt 平台、OpenGL renderer 和相同的视口像素，再比较 Native 与 Studio 的每组秒数/FPS。托管 X11 的 Mesa/llvmpipe 单项是软件 CPU 基线，不能填成任何一张实体 GPU 的结果。这个合成场景也不能替代实际 CAD 操作手感、Windows 贴靠或双屏拖动的确认。若 Qt、VTK 或平台不能创建安全上下文，标“未测”，不要换成离屏成绩。
 
 ## 路径与定量门槛
 

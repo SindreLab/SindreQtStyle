@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QThread, QTimer, Qt
+from PySide6.QtCore import QObject, QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QFont, QPalette
 from PySide6.QtWidgets import QApplication
 from shiboken6 import isValid
@@ -24,6 +24,8 @@ def current_app():
 class ThemeManager(QObject):
     """在 QApplication 生命周期内复用一套事件管理器；不替换业务控件或 QStyle。"""
 
+    themeChanged = Signal()
+
     def __init__(self, app):
         super().__init__(app)
         self.app = app
@@ -35,6 +37,7 @@ class ThemeManager(QObject):
         self.motion = None
         self.applied_qss = None
         self.pending_mode_refresh = False
+        self.restoring_transaction = False
         app.styleHints().colorSchemeChanged.connect(self.system_changed)
 
     def system_changed(self, *_):
@@ -78,7 +81,11 @@ class ThemeManager(QObject):
                               **options)
         if self.saved is not None and cfg == self.config and self.tokens == tokens:
             # 当前显示相同不等于下次切换意图相同，例如从显式密度恢复预设默认。
-            self.request = {"theme": theme, **options}
+            next_request = {"theme": theme, **options}
+            changed = self.request != next_request
+            self.request = next_request
+            if changed and not self.restoring_transaction:
+                self.themeChanged.emit()
             return
         stylesheet = style_sheet(tokens)
         # 旧业务样式放在末尾，避免全局主题夺走应用的特定规则。
@@ -102,10 +109,18 @@ class ThemeManager(QObject):
             window_manager.configure(cfg["titlebar"], tokens)
             motion.configure(tokens)
         except Exception:
-            self.restore()
-            if previous:
-                self.apply(**previous)
+            # 观察者只看见此前最后一次成功设置；回滚中间态不是新的公开状态。
+            was_restoring = self.restoring_transaction
+            self.restoring_transaction = True
+            try:
+                self.restore()
+                if previous:
+                    self.apply(**previous)
+            finally:
+                self.restoring_transaction = was_restoring
             raise
+        if not self.restoring_transaction:
+            self.themeChanged.emit()
 
     def restore(self):
         if self.saved is None:
@@ -119,6 +134,8 @@ class ThemeManager(QObject):
         self.app.setStyleSheet(stylesheet)
         self.app.setFont(font)
         self.app.setPalette(palette)
+        if not self.restoring_transaction:
+            self.themeChanged.emit()
 
 
 def manager():
@@ -136,16 +153,27 @@ def current_tokens():
     return dict(manager().tokens)
 
 
+def current_request():
+    """取得上次成功提交的主题选项，不将预设默认值误当作显式覆盖。
+
+    包内用于工作台复现和还原。返回独立字典，绝不读取未提交的表单。
+    原生状态只返回恢复指令。
+    """
+    return dict(manager().request) or {"theme": "native"}
+
+
 def set_theme(theme="modern", *, mode="system", density=None, radius=None, material=None,
-              animation=None, accent=None, font=None, shadow=None, titlebar=True):
+              animation=None, accent=None, font=None, shadow=None, titlebar=True,
+              backdrop="none"):
     """全局应用或切换主题；传 `native` 恢复首次接管前的应用设置。
 
     先创建 QApplication，再调用本函数；不改变窗口继承关系。
     mode 可选 light、dark、system；accent 为 #RRGGBB，font 为字体家族名。
-    单独关闭自绘标题栏时传 titlebar=False。
+    单独关闭自绘标题栏时传 titlebar=False。backdrop 仅显式请求系统级材质，默认不请求。
     """
     manager().apply(theme, mode=mode, density=density, radius=radius, material=material,
-                    animation=animation, accent=accent, font=font, shadow=shadow, titlebar=titlebar)
+                    animation=animation, accent=accent, font=font, shadow=shadow, titlebar=titlebar,
+                    backdrop=backdrop)
 
 
 def get_theme():

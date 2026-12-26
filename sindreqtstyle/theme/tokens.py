@@ -19,6 +19,7 @@ OPTIONS = {
     "material": ("flat", "solid", "elevated", "glass"),
     "animation": ("none", "subtle", "spring", "mechanical"),
     "shadow": ("none", "light", "enhanced"),
+    "backdrop": ("none", "mica", "acrylic"),
 }
 DEFAULTS = dict(density="normal", radius="rounded", material="flat", animation="subtle", shadow="light")
 ROLES = frozenset("window surface surface_alt text muted border accent accent_text hover pressed selected selected_text disabled disabled_text focus".split())
@@ -117,7 +118,7 @@ def resolve(name, *, system_mode, system_font, **options):
     except (KeyError, TypeError):
         raise ValueError(f"unknown theme {name!r}; available: {', '.join(presets())}") from None
     cfg = {"theme": name, **DEFAULTS, **preset.get("defaults", {}), "mode": "system",
-           "accent": None, "font": None, "titlebar": True}
+           "accent": None, "font": None, "titlebar": True, "backdrop": "none"}
     unknown = set(options) - (set(cfg) - {"theme"})
     if unknown:
         raise TypeError(f"unknown options: {sorted(unknown)}")

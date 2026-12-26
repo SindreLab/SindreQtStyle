@@ -143,12 +143,12 @@ def benchmark(args):
               "undisposed_window_numbers": live, "leak_claim": "review growth after warmup; no blanket pass",
               "vtk": {"status":"not_measured", "reason":"dedicated real GPU run required"}}
     if args.vtk:
-        from bench_vtk import measure_vtk
+        from bench_vtk import device_evidence, measure_vtk
         report["vtk"] = measure_vtk(app, style)
-        if report["vtk"]["status"] == "measured":
-            checks["vtk_fps_loss_under_3pct"] = report["vtk"]["loss_pct"] <= 3
-        else:
-            checks["vtk_fps_loss_under_3pct"] = False
+        qualification = device_evidence(report["vtk"])
+        report["vtk"].update(qualification)
+        # --enforce --vtk 只能签本次驱动标识的目标型号和数值，不签物理机器或两卡矩阵。
+        checks["vtk_reported_target_model_scene_under_3pct"] = qualification["reported_model_numeric_target_met"]
     return report
 
 
