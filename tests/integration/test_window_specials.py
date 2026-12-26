@@ -1,5 +1,6 @@
 """使用公开入口验证原生对话框、Dock 和可逆菜单，不使用网页模拟。"""
 import importlib.util
+import sys
 import unittest
 from time import monotonic
 
@@ -363,6 +364,139 @@ class WindowSpecialTests(unittest.TestCase):
         set_theme("native")
         self.assertIsNone(get_titlebar(host))
         self.assertFalse(effects.frame_applied)
+
+    @unittest.skipUnless(sys.platform == "win32", "requires real Windows HWND")
+    def test_real_exposed_qwindow_handle_and_hidden_restore(self):
+        """真实平台正控，同时强制 QWidget 查询为零以稳定覆盖实测 fallback 分支。"""
+        if self.app.platformName() != "windows":
+            self.skipTest("requires native Windows QPA")
+        from sindreqtstyle.window.platform.material import (
+            DwmApi, DWMWA_SYSTEMBACKDROP_TYPE, MIN_BACKDROP_BUILD,
+            current_handle, is_own_top_level,
+        )
+
+        class FallbackHost(QMainWindow):
+            def internalWinId(self):
+                return 0  # 仅控制 Python 的查询分支；真实 Qt QWindow 和 HWND 不作模拟。
+
+        set_theme("modern", animation="none")
+        host = FallbackHost()
+        self.windows.append(host)
+        host.setWindowTitle("Existing exposed HWND")
+        host.resize(640, 480)
+        child = QLabel("Native handle test", host)
+        host.setCentralWidget(child)
+        initial_native = host.testAttribute(Qt.WidgetAttribute.WA_NativeWindow)
+        self.assertEqual(current_handle(host), 0)
+        self.assertEqual(current_handle(child), 0)
+        before_window = host.windowHandle()
+        self.assertTrue(before_window is None or not before_window.isExposed())
+        self.assertEqual(host.testAttribute(Qt.WidgetAttribute.WA_NativeWindow), initial_native)
+        host.show()
+        self.wait_state(lambda: host.isVisible() and host.windowHandle() is not None
+                        and host.windowHandle().isExposed(), "fallback host did not actually expose")
+        exposed = host.windowHandle()
+        hwnd = current_handle(host)
+        self.assertNotEqual(hwnd, 0)
+        self.assertTrue(is_own_top_level(hwnd))
+        self.assertEqual(hwnd, int(exposed.winId()))  # 该 QWindow 已真实 expose。
+        self.assertEqual(host.internalWinId(), 0)
+        self.assertEqual(current_handle(child), 0)
+        self.assertIs(host.windowHandle(), exposed)
+        after_native = host.testAttribute(Qt.WidgetAttribute.WA_NativeWindow)
+        self.assertEqual(current_handle(host), hwnd)
+        self.assertEqual(host.testAttribute(Qt.WidgetAttribute.WA_NativeWindow), after_native)
+        bar = get_titlebar(host)
+        self.assertIsNotNone(bar)
+        effects = bar.window_effects
+        api = DwmApi()
+        baseline_hr, baseline = (api.get(hwnd, DWMWA_SYSTEMBACKDROP_TYPE)
+                                 if api.build >= MIN_BACKDROP_BUILD else (None, None))
+        set_theme("modern", backdrop="mica", animation="none")
+        result = bar.set_system_shadow(True, owns_frame=True)
+        self.assertTrue(result["owns_frame"])
+        self.assertFalse(result["visual_verified"])
+        frame_applied = result["shadow"] == "frame-extended"
+        backdrop_applied = result["backdrop"] == "applied"
+        if frame_applied:
+            self.assertGreaterEqual(result["native_results"]["extend_frame"], 0)
+        if backdrop_applied:
+            self.assertGreaterEqual(baseline_hr, 0)
+            hr, value = api.get(hwnd, DWMWA_SYSTEMBACKDROP_TYPE)
+            self.assertGreaterEqual(hr, 0)
+            self.assertEqual(value, 2)
+        host.hide()
+        self.wait_state(lambda: not host.isVisible() and not exposed.isExposed(), "window did not hide")
+        self.assertEqual(current_handle(host), 0)  # 隐藏 fallback 不许调用 QWindow.winId。
+        self.assertIs(host.windowHandle(), exposed)
+        if frame_applied or backdrop_applied:
+            self.assertEqual(effects.known_handle(), hwnd)
+        set_theme("native")
+        self.assertIsNone(get_titlebar(host))
+        restored = effects.get_status()
+        if frame_applied:
+            self.assertGreaterEqual(restored["native_results"].get("restore_frame", -1), 0, restored)
+        if backdrop_applied and baseline != 2:
+            self.assertGreaterEqual(restored["native_results"].get("restore_verify", -1), 0, restored)
+        self.assertFalse(effects.frame_applied)
+        self.assertIsNone(effects.backdrop_applied)
+        host.show()
+        self.wait_state(lambda: host.isVisible() and host.windowHandle() is not None
+                        and host.windowHandle().isExposed(), "restored native host did not expose")
+        actual = current_handle(host)
+        self.assertTrue(is_own_top_level(actual))
+        if backdrop_applied and actual == hwnd:
+            hr, value = api.get(actual, DWMWA_SYSTEMBACKDROP_TYPE)
+            self.assertGreaterEqual(hr, 0)
+            self.assertEqual(value, baseline)
+        import json
+        print(json.dumps({"case": "real-qwindow-fallback-hidden-restore",
+                          "before_hwnd": hwnd, "after_hwnd": actual,
+                          "apply": result, "restore": restored}, ensure_ascii=True))
+
+    @unittest.skipUnless(sys.platform == "win32", "requires real Windows QWindow lifetime")
+    def test_exposed_future_window_system_request_and_surface_destruction(self):
+        if self.app.platformName() != "windows":
+            self.skipTest("requires native Windows QPA")
+        from sindreqtstyle.window.platform.material import current_handle
+
+        class FallbackHost(QMainWindow):
+            def internalWinId(self):
+                return 0
+
+        set_theme("premium", backdrop="mica", animation="none")
+        host = FallbackHost()
+        self.windows.append(host)
+        host.resize(640, 480)
+        host.show()
+        self.wait_state(lambda: host.windowHandle() is not None and host.windowHandle().isExposed(),
+                        "future window never exposed")
+        bar = get_titlebar(host)
+        self.assertIsNotNone(bar)
+        self.wait_state(lambda: bar.get_window_effects()["backend"] == "dwm",
+                        "after-expose automatic DWM request never reached the native backend")
+        self.assertEqual(bar.get_window_effects()["requested_backdrop"], "mica")
+        self.assertNotEqual(current_handle(host), 0)
+        bar.set_system_shadow(True, owns_frame=True)
+        self.assertTrue(bar.get_window_effects()["owns_frame"])
+        surface = host.windowHandle()
+        effects = bar.window_effects
+        surface.destroy()
+        self.app.processEvents()
+        self.assertEqual(current_handle(host), 0)
+        self.assertEqual(effects.known_handle(), 0)
+        self.assertFalse(effects.frame_applied)
+        self.assertFalse(bar.get_window_effects()["owns_frame"])
+        # 不会因为 Windows 重用 HWND 数值让旧独占授权出现在新窗口。
+        host.hide()
+        host.show()
+        self.wait_state(lambda: host.windowHandle() is not None and host.windowHandle().isExposed(),
+                        "recreated window did not expose")
+        self.assertNotEqual(current_handle(host), 0)
+        self.assertFalse(bar.get_window_effects()["owns_frame"])
+        self.assertFalse(effects.frame_applied)
+        set_theme("native")
+        self.app.processEvents()
 
     def test_corner_control_and_explicit_exclusion(self):
         set_theme("modern")

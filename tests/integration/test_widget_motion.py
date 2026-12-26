@@ -130,20 +130,39 @@ def test_switch_repeated_toggles_bound_thumb_and_restore(controls):
     assert switch.position == float(switch.isChecked())
 
 
-def test_switch_high_contrast_palette_qt_pixels_and_focus(controls, record_property):
+def test_switch_high_contrast_palette_qt_pixels_and_focus(controls, record_property, request, tmp_path):
     """验证 Qt 本身的焦点事件、键盘切换、实拍焦点描边和高对比像素。
 
     无窗口管理器的 Xvfb、无输入 seat 的 Weston 可能不给系统键盘焦点。
     先限时等待真实 QWindow 激活，再通过 QApplication 文档化的 Qt Widgets
     激活入口建立测试内焦点。它会发送真实 FocusIn/Out；并不请求或证明系统输入焦点。
     """
+    from pathlib import Path
     app, switch, _, _, _ = controls
     set_theme("native")
     host = switch.window()
+    report = request.config.getoption("xmlpath", default=None)
+    output = (Path(report).parent if report else tmp_path) / "switch-focus-evidence"
+    output.mkdir(parents=True, exist_ok=True)
+    record_property("focus_evidence_directory", "switch-focus-evidence")
+
+    def capture(widget, name):
+        image = widget.grab().toImage()
+        assert image.save(str(output / name), "PNG")
+        return image
+    # 同窗口、同平台默认设置、同类原生控件对照；两次 Tab 起点均为 QLineEdit。
     peer = W.QLineEdit(host)
-    peer.setText("Tab 焦点起点")
-    host.layout().addWidget(peer)
-    peer.show()
+    peer.setObjectName("native-tab-start")
+    peer.setText("原生复选框 Tab 起点")
+    native_box = W.QCheckBox("原生复选框对照", host)
+    native_box.setObjectName("native-checkbox")
+    switch_peer = W.QLineEdit(host)
+    switch_peer.setObjectName("switch-tab-start")
+    switch_peer.setText("Switch Tab 起点")
+    switch.setObjectName("themed-switch")
+    for widget in (peer, native_box, switch_peer):
+        host.layout().addWidget(widget)
+        widget.show()
     host.show()
     app.processEvents()
     assert T.QTest.qWaitForWindowExposed(host, 2000)
@@ -165,11 +184,21 @@ def test_switch_high_contrast_palette_qt_pixels_and_focus(controls, record_prope
     if fallback_used:
         W.QApplication.setActiveWindow(host)
     assert app.activeWindow() is host
-    W.QWidget.setTabOrder(peer, switch)
-    assert switch.focusPolicy() in (C.Qt.FocusPolicy.TabFocus, C.Qt.FocusPolicy.StrongFocus,
-                                    C.Qt.FocusPolicy.WheelFocus)
+    # 两个等价起点→各自控件→另一个文本起点，实际比较平台遍历结果。
+    for first, second in ((peer, native_box), (native_box, switch_peer), (switch_peer, switch)):
+        W.QWidget.setTabOrder(first, second)
+    behavior = app.styleHints().tabFocusBehavior()  # 只读；不替用户开启 macOS 完整键盘访问。
+    record_property("tab_focus_behavior", str(behavior))
+    assert isinstance(switch, W.QCheckBox)
+    assert switch.focusPolicy() == native_box.focusPolicy(), "Switch 应保留 QCheckBox 的平台焦点策略"
     peer.setFocus(C.Qt.FocusReason.OtherFocusReason)
     assert peer.hasFocus() and app.focusWidget() is peer
+    T.QTest.keyClick(peer, C.Qt.Key.Key_Tab)
+    native_tab_target = app.focusWidget()
+    native_tab_entered = native_tab_target is native_box and native_box.hasFocus()
+    record_property("native_checkbox_tab_entered", str(native_tab_entered))
+    record_property("native_tab_result", native_tab_target.objectName() if native_tab_target else "<none>")
+    capture(host, "native-checkbox-after-tab.png")
 
     class FocusEvents(C.QObject):
         def __init__(self, parent):
@@ -178,15 +207,38 @@ def test_switch_high_contrast_palette_qt_pixels_and_focus(controls, record_prope
 
         def eventFilter(self, obj, event):
             if event.type() in (C.QEvent.Type.FocusIn, C.QEvent.Type.FocusOut):
-                self.received.append(event.type())
+                self.received.append((event.type(), event.reason()))
             return False
 
     probe = FocusEvents(switch)
     switch.installEventFilter(probe)
-    # 真正的 Qt Tab 键事件沿原生焦点链转移，不能直接把 hasFocus 改成 True。
-    T.QTest.keyClick(peer, C.Qt.Key.Key_Tab)
+    switch_peer.setFocus(C.Qt.FocusReason.OtherFocusReason)
+    assert switch_peer.hasFocus() and app.focusWidget() is switch_peer
+    T.QTest.keyClick(switch_peer, C.Qt.Key.Key_Tab)
+    switch_tab_target = app.focusWidget()
+    switch_tab_entered = switch_tab_target is switch and switch.hasFocus()
+    record_property("switch_tab_entered", str(switch_tab_entered))
+    record_property("switch_tab_result", switch_tab_target.objectName() if switch_tab_target else "<none>")
+    capture(host, "switch-after-tab.png")
+
+    # Qt 文档明确说明 macOS 等平台的 TabFocusBehavior 可只遍历文本/列表控件。
+    # 如果原生复选框能被 Tab 选中（尤其是 AllControls），Switch 必须真正沿 Tab 链进入。
+    # 若两者在平台限制下都被跳过，验证真实显式焦点路线，而不是把 Tab 失败记为通过。
+    assert switch_tab_entered == native_tab_entered
+    if behavior == C.Qt.TabFocusBehavior.TabFocusAllControls:
+        assert native_tab_entered and switch_tab_entered
+    if switch_tab_entered:
+        record_property("switch_focus_path", "actual Tab traversal")
+        assert (C.QEvent.Type.FocusIn, C.Qt.FocusReason.TabFocusReason) in probe.received
+    else:
+        assert behavior != C.Qt.TabFocusBehavior.TabFocusAllControls
+        assert native_tab_target in (peer, switch_peer), "原生对照必须实际落在允许的文本起点"
+        assert switch_tab_target in (peer, switch_peer), "不能把整个窗口失去焦点当作平台 Tab 限制"
+        record_property("switch_focus_path", "explicit Qt setFocus; native and Switch skipped by platform Tab policy")
+        switch.setFocus(C.Qt.FocusReason.OtherFocusReason)
+        assert (C.QEvent.Type.FocusIn, C.Qt.FocusReason.OtherFocusReason) in probe.received
+    # 不论 Tab 策略是否允许，都必须获得真实焦点、接受键盘 Space 并呈现可视焦点。
     assert switch.hasFocus() and app.focusWidget() is switch
-    assert C.QEvent.Type.FocusIn in probe.received
     toggled = T.QSignalSpy(switch.toggled)
     T.QTest.keyClick(switch, C.Qt.Key.Key_Space)
     assert switch.isChecked() and switch.hasFocus() and toggled.count() == 1
@@ -199,7 +251,7 @@ def test_switch_high_contrast_palette_qt_pixels_and_focus(controls, record_prope
                         (getattr(roles, "Accent", roles.Highlight), "cyan")):
         pal.setColor(role, G.QColor(color))
     switch.setPalette(pal)
-    focused = switch.grab().toImage()
+    focused = capture(switch, "switch-focused-high-contrast.png")
     mid_y = int(switch.height() * focused.devicePixelRatio() / 2)
 
     def sample(x):
@@ -211,8 +263,8 @@ def test_switch_high_contrast_palette_qt_pixels_and_focus(controls, record_prope
     # 焦点样式必须实际改变同一控件边界像素，不能仅有 native focusPolicy 声明。
     peer.setFocus(C.Qt.FocusReason.TabFocusReason)
     assert peer.hasFocus() and not switch.hasFocus() and switch.isChecked()
-    assert C.QEvent.Type.FocusOut in probe.received
-    blurred = switch.grab().toImage()
+    assert any(kind == C.QEvent.Type.FocusOut for kind, reason in probe.received)
+    blurred = capture(switch, "switch-unfocused-high-contrast.png")
     assert focused.size() == blurred.size()
     edge = max(2, round(4 * focused.devicePixelRatio()))
     edge_changes = sum(focused.pixelColor(x, y) != blurred.pixelColor(x, y)

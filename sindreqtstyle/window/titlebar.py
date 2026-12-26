@@ -207,12 +207,11 @@ class TitleBar(QWidget):
 
     def apply_window_effects(self, shadow: str, backdrop: str) -> dict:
         """主题热切换只复用本窗口仍有效的显式所有权，默认不修改未知边框。"""
-        from .platform.material import current_handle
         host = self.get_effect_host()
         if host is None:
             self.deactivate_window_effects()
             return self.get_window_effects()
-        if self.system_shadow_handle and self.system_shadow_handle != current_handle(host):
+        if self.system_shadow_handle and self.system_shadow_handle != self.window_effects.known_handle():
             self.reset_effect_authority()
         self.effect_active = True
         self.theme_shadow, self.theme_backdrop = shadow, backdrop

@@ -4,6 +4,7 @@ from __future__ import annotations
 from weakref import ref
 
 from PySide6.QtCore import QEvent, QMargins, QObject, Qt, QTimer
+from PySide6.QtGui import QWindow
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 from shiboken6 import isValid
 
@@ -28,6 +29,7 @@ class Decoration:
         self.bar.native_adapter = adapter
         self.effects = WindowEffects(window)
         self.bar.window_effects = self.effects
+        self.effects.ownership_lost.connect(self.bar.reset_effect_authority)
         self.destruction = None
         self.surface_watch = {}
         self.grips = [ResizeEdge(window, edge) for edge in (
@@ -62,7 +64,6 @@ class Decoration:
         """删除主题自有控件并归还边距，不碰业务布局、菜单或焦点顺序。"""
         if self.window.contentsMargins() == self.applied:
             self.window.setContentsMargins(self.base)
-        self.bar.deactivate_window_effects()
         self.bar.clear_menu_bar()
         for widget in [self.bar, *self.grips]:
             widget.hide()
@@ -143,6 +144,11 @@ class WindowManager(QObject):
             if not enabled:
                 if record is not None:
                     record.bar.deactivate_window_effects()
+                    if record.effects.frame_applied or record.effects.backdrop_applied is not None:
+                        # 未能核对/还原的 DWM 事务，不能通过重建窗口掩盖；等实际 expose 重试。
+                        if not self.active:
+                            window.installEventFilter(self)
+                        return
                     # 若在接管之后应用才创建 VTK/GL 表面，不能为了还原窗口旗标
                     # 销毁活跃上下文。保留可操作的标题栏直至该窗口安全关闭。
                     if has_native_surface(window) or (isinstance(window, QDialog) and window.isVisible()):
@@ -172,6 +178,7 @@ class WindowManager(QObject):
                 self.records[key] = record
                 # 以整数索引而非 QWidget 闭包做析构清理。
                 record.destruction = window.destroyed.connect(lambda _=None, k=key: self.on_window_destroyed(k))
+                record.effects.surface_ready.connect(lambda k=key: self.retry_after_surface_event(k))
                 # 仅当真实系统拒绝这次移动/缩放才回退；不在正在处理鼠标事件时重建窗口。
                 for control in (record.bar, *record.grips):
                     control.unsupported_interaction.connect(
@@ -233,6 +240,14 @@ class WindowManager(QObject):
             if not self.active or record.window.property(_OVERRIDE) is False:
                 self.apply_window(record.window)
 
+    def retry_after_surface_event(self, key: int):
+        record = self.records.get(key)
+        if record is not None:
+            if not self.active or record.window.property(_OVERRIDE) is False:
+                self.queue_restore(key)
+            elif self.backdrop != "none" or record.bar.system_shadow_handle:
+                self.queue_effects(key)
+
     def apply_effects(self, record: Decoration):
         """按需应用已明确请求的材质；本库没有 Win32 原 frame margin 的独占所有权。"""
         if self.active and record.window.property(_OVERRIDE) is not False:
@@ -264,6 +279,11 @@ class WindowManager(QObject):
 
     def eventFilter(self, obj, event):
         kind = event.type()
+        if kind == T.Expose and isinstance(obj, QWindow) and obj.isExposed():
+            for key, record in tuple(self.records.items()):
+                if (self.backdrop != "none" or record.bar.system_shadow_handle) and record.window.windowHandle() is obj:
+                    self.queue_effects(key)
+            return False
         if kind in (T.ParentChange, T.Destroy, T.WinIdChange):
             for key in tuple(self.surface_owners.get(id(obj), ())):
                 self.queue_restore(key)
@@ -289,6 +309,9 @@ class WindowManager(QObject):
         if record is None:
             if self.active and kind in (T.Polish, T.Show):
                 self.apply_window(obj)
+            return False
+        if kind == T.Show and (not self.active or obj.property(_OVERRIDE) is False):
+            QTimer.singleShot(0, self, lambda: self.retry_restore(key))
             return False
         if kind == T.Hide:
             if isinstance(obj, QDialog) and (not self.active or obj.property(_OVERRIDE) is False):

@@ -184,7 +184,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/qt-dwm-run" "$GITHUB_WORKSPACE/dwm-evidence"
           cd "$RUNNER_TEMP/qt-dwm-run"
           "$QA_PYTHON" -I -c 'import sys,os,platform,ctypes; k=ctypes.WinDLL("kernel32",use_last_error=True); s=ctypes.c_uint(); ok=k.ProcessIdToSessionId(os.getpid(),ctypes.byref(s)); print("NATIVE_DWM_RUNNER",platform.platform(),sys.getwindowsversion(), "SESSION",s.value if ok else "unavailable")' | tee "$GITHUB_WORKSPACE/dwm-evidence/session.txt"
-          "$QA_PYTHON" -I -m pytest -s -q -rs "$GITHUB_WORKSPACE/tests/integration/test_platform_material.py::test_real_hwnd_native_requests_and_restoration" --import-mode=importlib --junitxml="$GITHUB_WORKSPACE/dwm-evidence/result.xml" | tee "$GITHUB_WORKSPACE/dwm-evidence/native.txt"
+          "$QA_PYTHON" -I -m pytest -s -q -rs \
+            "$GITHUB_WORKSPACE/tests/integration/test_platform_material.py::test_real_hwnd_native_requests_and_restoration" \
+            "$GITHUB_WORKSPACE/tests/integration/test_window_specials.py::WindowSpecialTests::test_system_shadow_requires_explicit_exclusive_window" \
+            "$GITHUB_WORKSPACE/tests/integration/test_window_specials.py::WindowSpecialTests::test_real_exposed_qwindow_handle_and_hidden_restore" \
+            "$GITHUB_WORKSPACE/tests/integration/test_window_specials.py::WindowSpecialTests::test_exposed_future_window_system_request_and_surface_destruction" \
+            --import-mode=importlib --junitxml="$GITHUB_WORKSPACE/dwm-evidence/result.xml" | tee "$GITHUB_WORKSPACE/dwm-evidence/native.txt"
       - name: Store native DWM evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

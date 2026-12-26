@@ -1,0 +1,1273 @@
+{
+  "schema": "sindreqtstyle-desktop-preview-evidence/1",
+  "pr_head": "64ca59493650996a3deb3ba74090ada1b4a9418e",
+  "checkout_sha": "7e817f7e04052f70479fe656e218a048467267d0",
+  "workflow_url": "https://github.com/SindreLab/SindreQtStyle/actions/runs/51885983257",
+  "status": "historical_partial_ci_not_release_approval",
+  "formal_run": {
+    "success_count": 3,
+    "failure_count": 2,
+    "environment": "GitHub hosted, CPU/virtual displays; no physical target systems or human visual signoff"
+  },
+  "independent_linux_installed_wheel": {
+    "source_blob_matches": "68/68",
+    "wheel_runtime_members": "63/63",
+    "wheel_sha256": "cc3d5c438d8e9dc2a4e909b4e95c0b98e9b9caa6aeb43cbee295a5efeff2e99d",
+    "wheel_size_bytes": 87207,
+    "raw_report_sha256": "d3128973c1d0813310d2a8d2fbeb190ed6cb6ee8f24daa62448a3307b9584c06",
+    "report": {
+      "environment": {
+        "platform": "Linux",
+        "os_release": "6.18.64",
+        "machine": "x86_64",
+        "python": "3.12.16",
+        "pyside": "6.12.1",
+        "qt": "6.12.1",
+        "qpa": "offscreen",
+        "screen_dpr": 1.0,
+        "logical_screen": [
+          800,
+          800
+        ],
+        "commit": "64ca59493650996a3deb3ba74090ada1b4a9418e"
+      },
+      "scope": "real Qt client widgets, not native compositor UX certification",
+      "checks": {
+        "cold_theme_under_200ms": true,
+        "switch_p95_under_150ms": true,
+        "idle_cpu_delta_under_1pp": true,
+        "rss_delta_under_30MB": true,
+        "all_transients_destroyed": true,
+        "stability_1000_each": true
+      },
+      "import_ms": 10.395,
+      "cold_first_set_and_paint_ms": 86.354,
+      "warm_switch_raw_ms": [
+        29.746,
+        23.102,
+        22.612,
+        22.847,
+        22.295,
+        21.649,
+        21.695,
+        25.167,
+        21.746,
+        23.818,
+        22.928,
+        23.125,
+        21.51,
+        23.996,
+        21.762,
+        21.484,
+        25.949,
+        23.255,
+        22.962,
+        21.396,
+        23.178
+      ],
+      "warm_switch_p95_ms": 25.949,
+      "idle_seconds_per_sample": 5.0,
+      "idle_native_cpu_pct": [
+        0.2349,
+        0.2236,
+        0.2446
+      ],
+      "idle_theme_cpu_pct": [
+        0.2291,
+        0.0586,
+        0.1293
+      ],
+      "median_idle_cpu_delta_pp": -0.1056,
+      "rss_native_bytes": 66387968,
+      "rss_after_first_theme_bytes": 77676544,
+      "rss_delta_MB": 11.289,
+      "cycles_each": 1000,
+      "sampled_switch_rss_bytes": [
+        [
+          100,
+          78647296
+        ],
+        [
+          200,
+          79228928
+        ],
+        [
+          300,
+          79769600
+        ],
+        [
+          400,
+          80429056
+        ],
+        [
+          500,
+          80855040
+        ],
+        [
+          600,
+          81379328
+        ],
+        [
+          700,
+          81952768
+        ],
+        [
+          800,
+          82817024
+        ],
+        [
+          900,
+          83070976
+        ],
+        [
+          1000,
+          84152320
+        ]
+      ],
+      "sampled_dispose_rss_bytes": [
+        [
+          100,
+          84729856
+        ],
+        [
+          200,
+          84779008
+        ],
+        [
+          300,
+          84819968
+        ],
+        [
+          400,
+          84865024
+        ],
+        [
+          500,
+          84905984
+        ],
+        [
+          600,
+          84942848
+        ],
+        [
+          700,
+          84983808
+        ],
+        [
+          800,
+          85028864
+        ],
+        [
+          900,
+          85073920
+        ],
+        [
+          1000,
+          85110784
+        ]
+      ],
+      "undisposed_window_numbers": [],
+      "leak_claim": "review growth after warmup; no blanket pass",
+      "vtk": {
+        "status": "not_measured",
+        "reason": "dedicated real GPU run required"
+      }
+    }
+  },
+  "primary_png_count": 40,
+  "additional_control_pages_png_count": 9,
+  "readme_entry_png_count": 2,
+  "total_png_count": 51,
+  "artifacts": {
+    "qt-dwm-native-windows-2025": {
+      "id": 17886929818,
+      "sha256": "sha256:4aa4778f5796af76b8c2839207cc33f09d06ea2f404b2d3cccbb654d997b5d5b",
+      "size_bytes": 1231,
+      "url": "https://github.com/SindreLab/SindreQtStyle/actions/runs/51885983257/artifacts/17886929818",
+      "receipt": {
+        "build": 26100,
+        "platform": "windows",
+        "session_id": 2,
+        "visual_verified": false,
+        "composition": [
+          0,
+          true
+        ],
+        "baseline": [
+          0,
+          0
+        ],
+        "mica": {
+          "backend": "dwm",
+          "requested_shadow": "light",
+          "requested_backdrop": "mica",
+          "shadow": "frame-extended",
+          "backdrop": "applied",
+          "resolved_backdrop": "mica",
+          "native_results": {
+            "composition": 0,
+            "extend_frame": 0,
+            "nonclient_rendering": 0,
+            "get_backdrop": 0,
+            "set_backdrop": 0,
+            "verify_backdrop": 0
+          },
+          "reason": [
+            "仅已核对原生属性；不透明客户区与系统设置可能使效果不可见"
+          ],
+          "visual_verified": false,
+          "nonclient_rendering": false
+        },
+        "mica_restore": {
+          "backend": "dwm",
+          "requested_shadow": "none",
+          "requested_backdrop": "none",
+          "shadow": "none",
+          "backdrop": "none",
+          "resolved_backdrop": "none",
+          "native_results": {
+            "restore_frame": 0,
+            "restore_get": 0,
+            "restore_set": 0,
+            "restore_verify": 0
+          },
+          "reason": [],
+          "visual_verified": false
+        },
+        "acrylic": {
+          "backend": "dwm",
+          "requested_shadow": "light",
+          "requested_backdrop": "acrylic",
+          "shadow": "frame-extended",
+          "backdrop": "applied",
+          "resolved_backdrop": "acrylic",
+          "native_results": {
+            "composition": 0,
+            "extend_frame": 0,
+            "nonclient_rendering": 0,
+            "get_backdrop": 0,
+            "set_backdrop": 0,
+            "verify_backdrop": 0
+          },
+          "reason": [
+            "仅已核对原生属性；不透明客户区与系统设置可能使效果不可见"
+          ],
+          "visual_verified": false,
+          "nonclient_rendering": false
+        },
+        "acrylic_restore": {
+          "backend": "dwm",
+          "requested_shadow": "none",
+          "requested_backdrop": "none",
+          "shadow": "none",
+          "backdrop": "none",
+          "resolved_backdrop": "none",
+          "native_results": {
+            "restore_frame": 0,
+            "restore_get": 0,
+            "restore_set": 0,
+            "restore_verify": 0
+          },
+          "reason": [],
+          "visual_verified": false
+        }
+      },
+      "job_result": "success",
+      "native_api_verified": true
+    },
+    "qt-evidence-cocoa": {
+      "id": 17888095318,
+      "sha256": "sha256:66d2071decafc3de4d75d7031b255c587f1b1aada7abbd22216bc85978d05ca3",
+      "size_bytes": 1276511,
+      "url": "https://github.com/SindreLab/SindreQtStyle/actions/runs/51885983257/artifacts/17888095318",
+      "test_results": {
+        "count": 102,
+        "passed": 97,
+        "failure_names": [
+          "test_switch_high_contrast_palette_qt_pixels_and_focus"
+        ],
+        "skip_names": [
+          "test_real_hwnd_native_requests_and_restoration",
+          "test_late_vtk_widget_preserved_until_actual_destruction",
+          "test_real_vtk_window_identity",
+          "test_windows_shell_maximize_hit"
+        ]
+      },
+      "job_result": "failure",
+      "qt_scope_properties": {
+        "qt_combobox_popup_is_widget": "True",
+        "native_window_focus_received": "True",
+        "focus_verification_scope": "Qt QPA activation without fallback"
+      },
+      "images": {
+        "gallery": {
+          "manifest_sha256": "4e0ed684a28a156a51f7109a71122ee8f0dff2e048e678d892ff3a41df8e8d98",
+          "qt": "6.12.1",
+          "pyside": "6.12.1",
+          "qpa": "cocoa",
+          "platform": "macOS-15.8.3-arm64-arm-64bit",
+          "png_count": 10,
+          "images": [
+            {
+              "file": "native-system-1x.png",
+              "page_label": "inspection",
+              "theme": "native",
+              "mode": "system",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1024,
+                653
+              ],
+              "sha256": "8d8093ecb59ed2ebbe56efb8ebfb01a439bd605ebb957305a6c64c390777bb57"
+            },
+            {
+              "file": "modern-light-1x.png",
+              "page_label": "inspection",
+              "theme": "modern",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "1892ce110842873adbedd9777d34149b048fc7ae65319dedcd0e7a32140d80c9"
+            },
+            {
+              "file": "modern-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "modern",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "0b44e449e3783ddfbb22681f36453d31bbeb3d5638600b8aef8dfa1e2969e2b6"
+            },
+            {
+              "file": "premium-light-1x.png",
+              "page_label": "inspection",
+              "theme": "premium",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "77412ea371336309b5d7abbaaa5fe403ca9b9bc515f9bec532095525e17ba048"
+            },
+            {
+              "file": "premium-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "premium",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "837f5f28d4cc2e822085f775ac0ba4104eb6e279096c3f409fe2609053c1416a"
+            },
+            {
+              "file": "studio-light-1x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "318583bc38e7877295a47adedff23b888afb03be7f2bf7ec80b9041137341975"
+            },
+            {
+              "file": "studio-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "e2e4c10b6f9f9dffc1cb35cceeb702e45932eb4c1d3778b0c94aaa8d1c8c94e6"
+            },
+            {
+              "file": "studio-dark-1.25x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1.25",
+              "screen_dpr": 1.25,
+              "actual_png_pixels": [
+                1600,
+                1025
+              ],
+              "sha256": "f33dff591cec2e993b65e654ab5a05f0528f6095af47d1bcf87ce417dac21ac3"
+            },
+            {
+              "file": "studio-dark-1.5x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1.5",
+              "screen_dpr": 1.5,
+              "actual_png_pixels": [
+                1920,
+                1230
+              ],
+              "sha256": "df499bc28c989d769640d7aa435a3ca5af07042e718814c9540b225e3a3bdadb"
+            },
+            {
+              "file": "studio-dark-2x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "2",
+              "screen_dpr": 2.0,
+              "actual_png_pixels": [
+                2560,
+                1640
+              ],
+              "sha256": "048bf17965b295d0269b688239dd0b02ca408c3d974ef264cc54052d17d35373"
+            }
+          ],
+          "cjk_result": "six actual glyphs nonzero and rendered masks differ from missing character"
+        }
+      }
+    },
+    "qt-evidence-wayland": {
+      "id": 17886739280,
+      "sha256": "sha256:959627c1063bb8717fcbec5e8850cc2fb64f44d88520c728f17643c8a5640beb",
+      "size_bytes": 1628030,
+      "url": "https://github.com/SindreLab/SindreQtStyle/actions/runs/51885983257/artifacts/17886739280",
+      "test_results": {
+        "count": 102,
+        "passed": 98,
+        "failure_names": [],
+        "skip_names": [
+          "test_real_hwnd_native_requests_and_restoration",
+          "test_late_vtk_widget_preserved_until_actual_destruction",
+          "test_real_vtk_window_identity",
+          "test_windows_shell_maximize_hit"
+        ]
+      },
+      "job_result": "success",
+      "qt_scope_properties": {
+        "qt_combobox_popup_is_widget": "True",
+        "native_window_focus_received": "False",
+        "focus_verification_scope": "Qt Widgets activation fallback",
+        "focus_outline_changed_pixels": "304"
+      },
+      "images": {
+        "gallery": {
+          "manifest_sha256": "38f3967b5eb88a9bbc548d7bb647e430efb5e880008fb618e2a28ee01346f9f8",
+          "qt": "6.12.1",
+          "pyside": "6.12.1",
+          "qpa": "wayland",
+          "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+          "png_count": 10,
+          "images": [
+            {
+              "file": "native-system-1x.png",
+              "page_label": "inspection",
+              "theme": "native",
+              "mode": "system",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "635eeb4f9adbddc5ae0535326b2bd00f93455cbf9fd2c74d0332e718997d6690"
+            },
+            {
+              "file": "modern-light-1x.png",
+              "page_label": "inspection",
+              "theme": "modern",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "543d916bb5416f707db02821204d2f72bbdc535fa4dfadebae7f4c7e82009e63"
+            },
+            {
+              "file": "modern-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "modern",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "3fec353c8ceb242bf509d29e2bacc651a61677f880d3fd635c762349a6185883"
+            },
+            {
+              "file": "premium-light-1x.png",
+              "page_label": "inspection",
+              "theme": "premium",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "82725b8ba53779e24ad4a9fe150b60784968c9f3c70f8409c2c8e6dbe588f1e9"
+            },
+            {
+              "file": "premium-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "premium",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "4b1a47f30d08ce2cf89a9bc3632234b17cfdd572e200567aef0670984776273e"
+            },
+            {
+              "file": "studio-light-1x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "2bc9597664915be1cae2472ef4750c7a553a8b0915eaae4dd4dce9ee83f548f9"
+            },
+            {
+              "file": "studio-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "d374da9da9406106efb74c34440c28bba8ef67a142d9754f26c42e924144560d"
+            },
+            {
+              "file": "studio-dark-1.25x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1.25",
+              "screen_dpr": 1.25,
+              "actual_png_pixels": [
+                1600,
+                1025
+              ],
+              "sha256": "7c6e70c08e3acf070a0b09bc7ab1fb317c454ddb100886b4cc63cb8a58d30983"
+            },
+            {
+              "file": "studio-dark-1.5x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1.5",
+              "screen_dpr": 1.5,
+              "actual_png_pixels": [
+                1920,
+                1230
+              ],
+              "sha256": "a9c46dd67434a8e7ea33845d9af4db6c744c8ae20a0dac99645b46668ad3dbe8"
+            },
+            {
+              "file": "studio-dark-2x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "2",
+              "screen_dpr": 2.0,
+              "actual_png_pixels": [
+                2560,
+                1640
+              ],
+              "sha256": "2112fdb7b1687745aa073bba29192a9aaa19ab99c0d010bd1cdee4e264c34aa4"
+            }
+          ],
+          "cjk_result": "six actual glyphs nonzero and rendered masks differ from missing character"
+        }
+      }
+    },
+    "qt-evidence-windows": {
+      "id": 17887906490,
+      "sha256": "sha256:e7b3d679c0f1c7e12db5503b22ebaa757817da3e15ad09a720280ee06424ab2a",
+      "size_bytes": 596413,
+      "url": "https://github.com/SindreLab/SindreQtStyle/actions/runs/51885983257/artifacts/17887906490",
+      "test_results": {
+        "count": 102,
+        "passed": 99,
+        "failure_names": [
+          "test_system_shadow_requires_explicit_exclusive_window"
+        ],
+        "skip_names": [
+          "test_late_vtk_widget_preserved_until_actual_destruction",
+          "test_real_vtk_window_identity"
+        ]
+      },
+      "job_result": "failure",
+      "qt_scope_properties": {
+        "qt_combobox_popup_is_widget": "True",
+        "native_window_focus_received": "True",
+        "focus_verification_scope": "Qt QPA activation without fallback",
+        "focus_outline_changed_pixels": "304"
+      },
+      "images": {
+        "gallery": {
+          "manifest_sha256": "f547cfd821109eb53a6e5cdef30db4a4879e91b29e407871d3a94a307e24d9de",
+          "qt": "6.12.1",
+          "pyside": "6.12.1",
+          "qpa": "windows",
+          "platform": "Windows-2022Server-10.0.20348-SP0",
+          "png_count": 10,
+          "images": [
+            {
+              "file": "native-system-1x.png",
+              "page_label": "inspection",
+              "theme": "native",
+              "mode": "system",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1028,
+                749
+              ],
+              "sha256": "8d0720d54a780280732c588f1f390a2341d5917bec0ab632853fadfa715d895a"
+            },
+            {
+              "file": "modern-light-1x.png",
+              "page_label": "inspection",
+              "theme": "modern",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1028,
+                749
+              ],
+              "sha256": "0f040453b3cac9c7dc8ce532b047977051284894a8141077dc9520df9acfb36b"
+            },
+            {
+              "file": "modern-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "modern",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1028,
+                749
+              ],
+              "sha256": "a393f7346dd44cfc480b8a7f0e2c0bdbe6d0ae22bb3ae7b3fb72a71276552453"
+            },
+            {
+              "file": "premium-light-1x.png",
+              "page_label": "inspection",
+              "theme": "premium",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1028,
+                749
+              ],
+              "sha256": "d1ca004b681016284daa2987898123f99786e158634357dd0a5b132268dfadc2"
+            },
+            {
+              "file": "premium-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "premium",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1028,
+                749
+              ],
+              "sha256": "9269ae6362320ed57c80234352904510836d4098d479119255383da3f1582925"
+            },
+            {
+              "file": "studio-light-1x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1028,
+                749
+              ],
+              "sha256": "05ba7af4c27aeea893bc4d97984d816b05fb813d043268b193d56317cf6fda8d"
+            },
+            {
+              "file": "studio-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1028,
+                749
+              ],
+              "sha256": "1d483160c5cce31b9cb46ffe917241fb21a84036be325b3ceb22b3f5d75e37fe"
+            },
+            {
+              "file": "studio-dark-1.25x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1.25",
+              "screen_dpr": 1.25,
+              "actual_png_pixels": [
+                1028,
+                749
+              ],
+              "sha256": "c11bb8a312446464fc481d3ea21dce16a95c0e371152e6cdbc5919f10990ca8e"
+            },
+            {
+              "file": "studio-dark-1.5x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1.5",
+              "screen_dpr": 1.5,
+              "actual_png_pixels": [
+                1028,
+                749
+              ],
+              "sha256": "56e956014c5bfac50c5b4f8eda28a0b72465c5b8be304bd99df999216281f3cb"
+            },
+            {
+              "file": "studio-dark-2x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "2",
+              "screen_dpr": 2.0,
+              "actual_png_pixels": [
+                1028,
+                750
+              ],
+              "sha256": "54b42cc53e90714978c93ca8b16506c4cdc93177dc05c287eab33db7eefa8d75"
+            }
+          ],
+          "cjk_result": "six actual glyphs nonzero and rendered masks differ from missing character"
+        }
+      },
+      "native_dwm_2022_receipt": {
+        "build": 20348,
+        "platform": "windows",
+        "session_id": 2,
+        "visual_verified": false,
+        "composition": [
+          0,
+          true
+        ],
+        "baseline": [
+          null,
+          null
+        ],
+        "mica": {
+          "backend": "dwm",
+          "requested_shadow": "light",
+          "requested_backdrop": "mica",
+          "shadow": "frame-extended",
+          "backdrop": "unsupported",
+          "resolved_backdrop": "none",
+          "native_results": {
+            "composition": 0,
+            "extend_frame": 0,
+            "nonclient_rendering": 0
+          },
+          "reason": [
+            "系统材质要求 Windows 11 22621 及以上，仍需 DWM API 支持"
+          ],
+          "visual_verified": false,
+          "nonclient_rendering": false
+        },
+        "mica_restore": {
+          "backend": "dwm",
+          "requested_shadow": "none",
+          "requested_backdrop": "none",
+          "shadow": "none",
+          "backdrop": "none",
+          "resolved_backdrop": "none",
+          "native_results": {
+            "restore_frame": 0
+          },
+          "reason": [],
+          "visual_verified": false
+        },
+        "acrylic": {
+          "backend": "dwm",
+          "requested_shadow": "light",
+          "requested_backdrop": "acrylic",
+          "shadow": "frame-extended",
+          "backdrop": "unsupported",
+          "resolved_backdrop": "none",
+          "native_results": {
+            "composition": 0,
+            "extend_frame": 0,
+            "nonclient_rendering": 0
+          },
+          "reason": [
+            "系统材质要求 Windows 11 22621 及以上，仍需 DWM API 支持"
+          ],
+          "visual_verified": false,
+          "nonclient_rendering": false
+        },
+        "acrylic_restore": {
+          "backend": "dwm",
+          "requested_shadow": "none",
+          "requested_backdrop": "none",
+          "shadow": "none",
+          "backdrop": "none",
+          "resolved_backdrop": "none",
+          "native_results": {
+            "restore_frame": 0
+          },
+          "reason": [],
+          "visual_verified": false
+        }
+      },
+      "native_dwm_2022_receipt_job": "https://github.com/SindreLab/SindreQtStyle/actions/runs/51885983257/job/160416152013"
+    },
+    "qt-evidence-xcb": {
+      "id": 17887118474,
+      "sha256": "sha256:c1ed9f910a4168661db544bea485595334248aaf6a711393624e473bb0720480",
+      "size_bytes": 2429429,
+      "url": "https://github.com/SindreLab/SindreQtStyle/actions/runs/51885983257/artifacts/17887118474",
+      "test_results": {
+        "count": 102,
+        "passed": 98,
+        "failure_names": [],
+        "skip_names": [
+          "test_real_hwnd_native_requests_and_restoration",
+          "test_late_vtk_widget_preserved_until_actual_destruction",
+          "test_real_vtk_window_identity",
+          "test_windows_shell_maximize_hit"
+        ]
+      },
+      "job_result": "success",
+      "qt_scope_properties": {
+        "qt_combobox_popup_is_widget": "True",
+        "native_window_focus_received": "True",
+        "focus_verification_scope": "Qt QPA activation without fallback",
+        "focus_outline_changed_pixels": "304"
+      },
+      "images": {
+        "gallery": {
+          "manifest_sha256": "07caecc4d5e9f541f82c60bfb0795664c77eb12e2fb09501effb612418f50590",
+          "qt": "6.12.1",
+          "pyside": "6.12.1",
+          "qpa": "xcb",
+          "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+          "png_count": 10,
+          "images": [
+            {
+              "file": "native-system-1x.png",
+              "page_label": "inspection",
+              "theme": "native",
+              "mode": "system",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "3429dfbcc5336ea5b2ec718874bbadca295aca14be169126f3fbc5c9bdcae7d1"
+            },
+            {
+              "file": "modern-light-1x.png",
+              "page_label": "inspection",
+              "theme": "modern",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "c4c5a33e33f93fb319039f1563f3dfef8f77c8bcafbf36d6bd1fd0d38e1f34d2"
+            },
+            {
+              "file": "modern-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "modern",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "81159b992b4a1fa0daff3bd0d0366b49536903fdf416d2ad7b66abe0acb493b8"
+            },
+            {
+              "file": "premium-light-1x.png",
+              "page_label": "inspection",
+              "theme": "premium",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "97f87406d36b31ef276365e0dc832891503a721c11d677089b3f6e7b3569c57a"
+            },
+            {
+              "file": "premium-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "premium",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "0f01a77c01316ed11de4bb79c4fb9c643184d5c72aa21799ef973a1a05c71119"
+            },
+            {
+              "file": "studio-light-1x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "73a8c0daad7f983579c0825a100ad017e72ea8957933448cb6bd807439dd3682"
+            },
+            {
+              "file": "studio-dark-1x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1280,
+                820
+              ],
+              "sha256": "b2df99ee85d634d2ac69e9d88895ad2e9f3c39b1cdb48b45141bca81e2400955"
+            },
+            {
+              "file": "studio-dark-1.25x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1.25",
+              "screen_dpr": 1.25,
+              "actual_png_pixels": [
+                1600,
+                1025
+              ],
+              "sha256": "d879624799e3fd760d85c9d7190ee4d428cc04f398a9e2ffe26c2da6f271603b"
+            },
+            {
+              "file": "studio-dark-1.5x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1.5",
+              "screen_dpr": 1.5,
+              "actual_png_pixels": [
+                1920,
+                1230
+              ],
+              "sha256": "9a6a3804901e2c22fbbf45d63880196cd0a53f80009880220dfd257160c8c72a"
+            },
+            {
+              "file": "studio-dark-2x.png",
+              "page_label": "inspection",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "2",
+              "screen_dpr": 2.0,
+              "actual_png_pixels": [
+                2560,
+                1640
+              ],
+              "sha256": "649d4f79253b0e77578e83d869ab0d34867c3941172ad84dff81087e168dd1a1"
+            }
+          ],
+          "cjk_result": "six actual glyphs nonzero and rendered masks differ from missing character"
+        },
+        "gallery-pages": {
+          "manifest_sha256": "618f8ee43ef8894e79f9f3d7a66b58927f2cfa582b1d72d0654e73bb287b7a58",
+          "qt": "6.12.1",
+          "pyside": "6.12.1",
+          "qpa": "xcb",
+          "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+          "png_count": 9,
+          "images": [
+            {
+              "file": "input-fields-modern-light-1x.png",
+              "page_label": "input-fields",
+              "theme": "modern",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1920,
+                1080
+              ],
+              "sha256": "0f01ce40ffb2cfb619d34b8d5d4931bc480630f73271dc40206f8cbf6f263141"
+            },
+            {
+              "file": "input-states-premium-dark-1x.png",
+              "page_label": "input-states",
+              "theme": "premium",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1920,
+                1080
+              ],
+              "sha256": "7ee750a93ba50215c69e7778f1582ee0dc99a09b232bbacc27d7c10d422c5b07"
+            },
+            {
+              "file": "calendar-modern-light-1x.png",
+              "page_label": "calendar",
+              "theme": "modern",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1920,
+                1080
+              ],
+              "sha256": "3279a10bd7568cdc1ea21dad71da1da4e5c2ac718dffee53cbf5feb8156ebf63"
+            },
+            {
+              "file": "data-table-studio-dark-1x.png",
+              "page_label": "data-table",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1920,
+                1080
+              ],
+              "sha256": "7f4e1f3e3f84978252d721aad7e95dc4a1b672774602bb2634c4c6a85d95bc69"
+            },
+            {
+              "file": "data-tree-studio-light-1x.png",
+              "page_label": "data-tree",
+              "theme": "studio",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1920,
+                1080
+              ],
+              "sha256": "3d606b850a15ccf7499e0a8922ea421d8acdc0a81b7578d4fa38c6c79ea03c54"
+            },
+            {
+              "file": "window-mdiarea-studio-dark-1x.png",
+              "page_label": "window-mdiarea",
+              "theme": "studio",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1920,
+                1080
+              ],
+              "sha256": "8c65c73440612d5948252b3fd9590fea9e88ab69ee39c1aac4d2dad087481ee5"
+            },
+            {
+              "file": "components-premium-light-1x.png",
+              "page_label": "components",
+              "theme": "premium",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1920,
+                1080
+              ],
+              "sha256": "81998ce57457435e0dc7f0a9432e97333f2bd88de4f7133c520ec15ef91e81a0"
+            },
+            {
+              "file": "advanced-components-modern-dark-1x.png",
+              "page_label": "advanced-components",
+              "theme": "modern",
+              "mode": "dark",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1920,
+                1080
+              ],
+              "sha256": "59b010aa1b539c99d552420cc5074b72687112e9b0e7b7e2b52e6bd4d5710eed"
+            },
+            {
+              "file": "theme-editor-modern-light-1x.png",
+              "page_label": "theme-editor",
+              "theme": "modern",
+              "mode": "light",
+              "qt_scale_factor": "1",
+              "screen_dpr": 1.0,
+              "actual_png_pixels": [
+                1920,
+                1080
+              ],
+              "sha256": "f5490579f226c83dafb542b75bca09f8da80cbca97d83e96387fbf1b5cd232de"
+            }
+          ],
+          "cjk_result": "six actual glyphs nonzero and rendered masks differ from missing character"
+        },
+        "readme-gallery": {
+          "manifest_sha256": "49e3a625c8f0b05f29995bf30c3d17d3997e4a20863e95783b99222e05dba75e",
+          "entry": {
+            "entry": "sindreqtstyle.show_gallery",
+            "startup": "standalone public entry",
+            "install": "uv sync --locked --python 3.12",
+            "python": "3.12.16",
+            "pyside": "6.12.1",
+            "qt": "6.12.1",
+            "qpa": "xcb",
+            "pr_head": "64ca59493650996a3deb3ba74090ada1b4a9418e",
+            "checkout_sha": "7e817f7e04052f70479fe656e218a048467267d0",
+            "theme": "modern",
+            "pixels": [
+              1280,
+              820
+            ],
+            "sha256": "dacc7d3f98ad83988dd5cd1079b197a1e29669cbd938565e4efd8d82fc5e47cc"
+          }
+        },
+        "readme-gallery-embedded": {
+          "manifest_sha256": "cc0da3ef1861cec2a2361f376dfbdae97999e96a95de50ad43036a6b6f62518c",
+          "entry": {
+            "entry": "sindreqtstyle.show_gallery",
+            "startup": "embedded",
+            "install": "uv sync --locked --python 3.12",
+            "python": "3.12.16",
+            "pyside": "6.12.1",
+            "qt": "6.12.1",
+            "qpa": "xcb",
+            "pr_head": "64ca59493650996a3deb3ba74090ada1b4a9418e",
+            "checkout_sha": "7e817f7e04052f70479fe656e218a048467267d0",
+            "theme": "modern",
+            "pixels": [
+              1280,
+              820
+            ],
+            "sha256": "dacc7d3f98ad83988dd5cd1079b197a1e29669cbd938565e4efd8d82fc5e47cc"
+          }
+        }
+      },
+      "software_vtk_report": {
+        "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+        "python": "3.12.16",
+        "qt": "6.12.1",
+        "vtk": "9.3.1",
+        "qpa_requested": "xcb",
+        "head_sha": "64ca59493650996a3deb3ba74090ada1b4a9418e",
+        "checkout_sha": "7e817f7e04052f70479fe656e218a048467267d0",
+        "software_requested": true,
+        "scope": "synthetic 256x256 sphere, six paired batches, shared CPU software desktop, no GPU or 3% release qualification",
+        "qpa": "xcb",
+        "status": "measured",
+        "device_class": "software",
+        "driver": [
+          "OpenGL vendor string:  Mesa",
+          "OpenGL renderer string:  llvmpipe (LLVM 20.1.2, 256 bits)",
+          "OpenGL version string:  4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5"
+        ],
+        "viewport_pixels": [
+          960,
+          640
+        ],
+        "vtk_backend": "vtkXOpenGLRenderWindow",
+        "samples": [
+          {
+            "theme": "native",
+            "frames": 30,
+            "seconds": 1.5430138930000226,
+            "fps": 19.442469141785985
+          },
+          {
+            "theme": "studio",
+            "frames": 30,
+            "seconds": 1.5931420760000208,
+            "fps": 18.830712245904934
+          },
+          {
+            "theme": "studio",
+            "frames": 30,
+            "seconds": 1.5337472200000093,
+            "fps": 19.559937653872208
+          },
+          {
+            "theme": "native",
+            "frames": 30,
+            "seconds": 1.5358715440000026,
+            "fps": 19.532883539119695
+          },
+          {
+            "theme": "studio",
+            "frames": 30,
+            "seconds": 1.5422785460000057,
+            "fps": 19.45173916722556
+          },
+          {
+            "theme": "native",
+            "frames": 30,
+            "seconds": 1.5331288630000017,
+            "fps": 19.567826765257347
+          }
+        ],
+        "native_median_fps": 19.532883539119695,
+        "studio_median_fps": 19.45173916722556,
+        "loss_pct": 0.4154,
+        "note": "synchronized throughput of this scene only, not an interactive CAD certification",
+        "scene_numeric_target_met": true,
+        "driver_reported_target_model": null,
+        "reported_model_numeric_target_met": false,
+        "physical_gpu_verified": false,
+        "release_target_matrix_complete": false
+      }
+    }
+  },
+  "not_verified": [
+    "Windows 10/11 physical desktop appearance, Snap or actual system shadow",
+    "physical multiple displays, mixed real DPI and physical 4K",
+    "physical RTX 3060 and RTX 4090 VTK CAD frame rate separately",
+    "actual desktop material visibility",
+    "human visual score >=90",
+    "SindrePy or other business host migration",
+    "release"
+  ]
+}

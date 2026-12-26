@@ -4,9 +4,12 @@ from __future__ import annotations
 import ctypes
 from ctypes import wintypes
 from copy import deepcopy
+import os
 import sys
+from functools import lru_cache
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtGui import QPlatformSurfaceEvent
 from PySide6.QtWidgets import QApplication, QWidget
 from shiboken6 import isValid
 
@@ -78,12 +81,55 @@ class DwmApi:
         return self.dll.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(margin))
 
 
+@lru_cache(maxsize=1)
+def window_identity_api():
+    """仅在 Windows 请求时绑定当前进程 HWND 身份检查。"""
+    try:
+        user = ctypes.WinDLL("user32", use_last_error=True)
+        user.IsWindow.argtypes = [wintypes.HWND]
+        user.IsWindow.restype = wintypes.BOOL
+        user.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        user.GetWindowThreadProcessId.restype = wintypes.DWORD
+        user.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+        user.GetAncestor.restype = wintypes.HWND
+        return user
+    except (AttributeError, OSError):
+        return None
+
+
+def is_own_top_level(hwnd):
+    """可靠确认 HWND 仍存在、由当前进程拥有且不属于子窗口。"""
+    if not hwnd:
+        return False
+    user = window_identity_api()
+    if user is None or not user.IsWindow(hwnd):
+        return False
+    pid = wintypes.DWORD()
+    thread = user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    # GA_ROOT 沿真实父级寻找顶层，不沿 owner，保留独立的模态窗口。
+    return bool(thread and pid.value == os.getpid() and int(user.GetAncestor(hwnd, 2) or 0) == hwnd)
+
+
 def current_handle(window):
-    """只读取已经存在的本窗口 HWND；绝不为了检测支持而调用 winId()。"""
+    """只读取已创建的 Qt HWND，不因检测而把 QWidget 变成原生控件。
+
+    QWidget.internalWinId() 在 Qt 已展示的受管宿主上可能仍为零。此时只能在
+    QWindow 已存在、顶层且 Qt 合成器已实际 expose 的条件下读其平台 id。
+    QWindow.winId() 只在平台窗口未创建时才会创建它；expose 是已创建的证据。
+    未显示或不再 expose 时不走此路径，也不用可能返回父 HWND 的 effectiveWinId。
+    """
     if (sys.platform != "win32" or QApplication.platformName() != "windows"
             or not isinstance(window, QWidget) or not isValid(window) or not window.isWindow()):
         return 0
-    return int(window.internalWinId() or 0)
+    widget_id = int(window.internalWinId() or 0)
+    if widget_id and is_own_top_level(widget_id):
+        return widget_id
+    surface = window.windowHandle()
+    if (not window.isVisible() or surface is None or not isValid(surface)
+            or not surface.isTopLevel() or not surface.isVisible() or not surface.isExposed()):
+        return 0
+    hwnd = int(surface.winId() or 0)
+    return hwnd if is_own_top_level(hwnd) else 0
 
 
 def eligible_window(window):
@@ -98,14 +144,20 @@ def eligible_window(window):
     )
 
 
-class WindowEffects:
+class WindowEffects(QObject):
     """随一个 Decoration 生存；不持有/修改其他窗口，不为状态查询创建 HWND。
 
     默认只保留宿主系统阴影。frame_owned=True 是调用方的所有权承诺：
     当前 HWND 的扩展 frame margins 为零且在本库使用期间没有其他写入者。
     无法证明时必须为 False；Win32 不提供原扩展 margin 的读取接口。
     """
+    ownership_lost = Signal()
+    surface_ready = Signal()
+
     def __init__(self, window, *, api=None):
+        super().__init__()
+        self.bound_surface = None
+        self.bound_destroyed = None
         self.window = window
         self.api = api  # 单元测试可注入；真实运行按需加载 dwmapi
         self.hwnd = 0
@@ -126,8 +178,68 @@ class WindowEffects:
         """返回诊断副本。applied 仅证明调用成功并读回，不证明人眼可见。"""
         return deepcopy(self.status)
 
+    def bind_surface(self):
+        """记录已验证 HWND 对应的确切 QWindow，并观察其真实平台表面生命周期。"""
+        surface = self.window.windowHandle()
+        if surface is None or not isValid(surface) or not surface.isTopLevel():
+            return
+        if self.bound_surface is surface:
+            return
+        self.unbind_surface()
+        self.bound_surface = surface
+        surface.installEventFilter(self)
+        self.bound_destroyed = surface.destroyed.connect(self.surface_object_destroyed)
+
+    def unbind_surface(self):
+        surface, self.bound_surface = self.bound_surface, None
+        if surface is not None and isValid(surface):
+            if self.bound_destroyed:
+                QObject.disconnect(self.bound_destroyed)
+            surface.removeEventFilter(self)
+        self.bound_destroyed = None
+
+    def surface_object_destroyed(self):
+        self.bound_surface = None
+        self.bound_destroyed = None
+        outstanding = self.frame_applied or self.backdrop_applied is not None
+        self.forget()
+        if outstanding:
+            self.status = self.initial_status("none", "none")
+            self.status["reason"].append("QWindow 已销毁；未向失去身份的 HWND 写入，不声称已恢复旧属性")
+        self.ownership_lost.emit()
+        self.surface_ready.emit()
+
+    def eventFilter(self, watched, event):
+        if watched is self.bound_surface and event.type() == QEvent.Type.Expose and watched.isExposed():
+            self.surface_ready.emit()
+        if (watched is self.bound_surface and event.type() == QEvent.Type.PlatformSurface
+                and event.surfaceEventType() == QPlatformSurfaceEvent.SurfaceEventType.SurfaceAboutToBeDestroyed):
+            # 在原平台表面真正销毁之前还原。其后即使 HWND 数值被系统复用也不再写旧记录。
+            self.restore()
+            self.forget()
+            self.ownership_lost.emit()
+            self.surface_ready.emit()
+        return False
+
+    def known_handle(self):
+        """恢复时允许使用同一仍有效 QWindow 生命周期内已证实的 HWND。
+
+        这不是仅凭缓存数字猜句柄：平台销毁事件和 QObject 销毁都会同步清除绑定；
+        必须仍是本宿主的同一真实 QWindow，并经 Win32 重新验证窗口身份。
+        """
+        live = current_handle(self.window)
+        if live:
+            return live
+        surface = self.bound_surface
+        if (self.hwnd and surface is not None and isValid(surface)
+                and isValid(self.window) and self.window.windowHandle() is surface
+                and is_own_top_level(self.hwnd)):
+            return self.hwnd
+        return 0
+
     def forget(self):
         """句柄已销毁或变化，绝不能向可能被系统重用的旧句柄写入。"""
+        self.unbind_surface()
         self.hwnd = 0
         self.frame_applied = False
         self.backdrop_original = None
@@ -142,12 +254,25 @@ class WindowEffects:
                 return False
         return True
 
-    def restore(self):
-        """归还自己实际设过的属性。其他 HWND 或宿主后来写入的值不触碰。"""
-        hwnd = current_handle(self.window)
+    def restore(self, *, keep_surface=False):
+        """归还自己实际设过的属性。无法核对的旧 HWND 不动，状态明确报告。"""
+        hwnd = self.known_handle()
         if not hwnd or hwnd != self.hwnd:
-            self.forget()
-            self.status = self.initial_status("none", "none")
+            out = self.initial_status("none", "none")
+            outstanding = self.frame_applied or self.backdrop_applied is not None
+            surface = self.bound_surface
+            ambiguous = (not hwnd and surface is not None and isValid(surface)
+                         and isValid(self.window) and self.window.windowHandle() is surface)
+            if outstanding:
+                out["shadow"] = "failed" if self.frame_applied else out["shadow"]
+                out["backdrop"] = "failed" if self.backdrop_applied is not None else out["backdrop"]
+                out["reason"].append("旧平台表面已变化或不能证明仍属本窗口；未向未知 HWND 写入恢复")
+            if ambiguous and outstanding:
+                # 未验证绝不盲写，保留原事务供恢复事件后再次核验。
+                self.request = None
+            else:
+                self.forget()
+            self.status = out
             return self.get_status()
         out = self.initial_status("none", "none")
         if self.api is not None:
@@ -185,7 +310,7 @@ class WindowEffects:
                     else:
                         out["backdrop"] = "failed"
                         out["reason"].append("系统未接受材质恢复请求")
-        if not self.frame_applied and self.backdrop_applied is None:
+        if not self.frame_applied and self.backdrop_applied is None and not keep_surface:
             self.forget()
         self.request = None
         self.status = out
@@ -213,21 +338,26 @@ class WindowEffects:
         if signature == self.request:
             return self.get_status()
 
+        restored_results = {}
         # 先完成此前的可逆事务，再请求新配置。即使发现晚到的原生渲染表面也可还原，
         # 但不会在它存在时继续设置新材质/边框。
         if self.frame_applied or self.backdrop_applied is not None:
-            settled = self.restore()
+            keep = bool(frame_owned and self.hwnd and self.known_handle() == self.hwnd)
+            settled = self.restore(keep_surface=keep)
+            restored_results = settled["native_results"]
             if self.frame_applied or self.backdrop_applied is not None:
                 settled["requested_shadow"], settled["requested_backdrop"] = shadow, backdrop
                 settled["reason"].append("原有效果尚未还原，未继续修改")
                 self.status = settled
                 return self.get_status()
-        elif self.hwnd != hwnd:
+        elif self.hwnd != hwnd and not (frame_owned and not hwnd and self.hwnd
+                                      and self.known_handle() == self.hwnd):
             self.forget()
 
         self.status = self.initial_status(shadow, backdrop)
         self.request = signature
         out = self.status
+        out["native_results"].update(restored_results)
         if not safe:
             if backdrop != "none":
                 out["backdrop"] = "unsupported"
@@ -248,6 +378,8 @@ class WindowEffects:
                 out["shadow"] = "unsupported"
             out["reason"].append("DWM API 不可用")
             return self.get_status()
+        # 只在确有原生效果请求时绑定，不在默认主题启动全局跟踪或扫描。
+        self.bind_surface()
         out["backend"] = "dwm"
         hr, enabled = self.api.composition()
         out["native_results"]["composition"] = hr
