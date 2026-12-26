@@ -80,8 +80,14 @@ QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QAbstractSpinBox {
 QLineEdit, QComboBox, QAbstractSpinBox {
     min-height: ${field_height}px; padding: 0px ${spacing}px;
 }
-/* Fusion 在 spin 系列外另预留行框；与本档输入框对齐，但大字可自然撑开。 */
-QAbstractSpinBox { min-height: ${spin_height}px; }
+/* 数值及日期控件的尺寸由 QSS 盒模型统一决定。Qt 的基础样式曾对 SpinBox
+   再添加不同的额外尺寸（Fusion 与 Windows/macOS 不同），不能预扣固定像素。
+   不让基础样式重复处理 QSS 背景和尺寸；保持 min-height 而非固定 height，
+   允许大字体自然撑开。 */
+QAbstractSpinBox {
+    -qt-style-features: none;
+    min-height: ${field_height}px;
+}
 QTextEdit, QPlainTextEdit { padding: 3px; }
 QLineEdit:hover:enabled, QTextEdit:hover:enabled, QPlainTextEdit:hover:enabled,
 QComboBox:hover:enabled, QAbstractSpinBox:hover:enabled { border-color: ${muted}; }

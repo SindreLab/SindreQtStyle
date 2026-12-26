@@ -77,6 +77,8 @@ class ThemeManager(QObject):
         cfg, tokens = resolve(theme, system_mode=self.system_mode(), system_font=baseline[1].family(),
                               **options)
         if self.saved is not None and cfg == self.config and self.tokens == tokens:
+            # 当前显示相同不等于下次切换意图相同，例如从显式密度恢复预设默认。
+            self.request = {"theme": theme, **options}
             return
         stylesheet = style_sheet(tokens)
         # 旧业务样式放在末尾，避免全局主题夺走应用的特定规则。

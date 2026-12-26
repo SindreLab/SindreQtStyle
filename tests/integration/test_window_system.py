@@ -1,6 +1,7 @@
 """使用真实 QApplication/QWidget 验证窗口接管，不把无窗口后端当作桌面验收。"""
 import importlib.util
 import sys
+from time import monotonic
 import unittest
 
 from PySide6.QtCore import QCoreApplication, QEvent, QMargins, Qt
@@ -21,6 +22,15 @@ class WindowTests(unittest.TestCase):
     def setUp(self):
         self.manager = WindowManager(self.app)
         self.windows = []
+
+    def wait_state(self, window, predicate, description, timeout=3000):
+        """等待真实窗口系统回执；超时仍然判失败，不用手动伪造状态。"""
+        deadline = monotonic() + timeout / 1000
+        while not predicate() and monotonic() < deadline:
+            QTest.qWait(20)
+        self.assertTrue(predicate(), f"{self.app.platformName()}: {description}; "
+                        f"actual={window.windowState()!s}, visible={window.isVisible()}, "
+                        f"geometry={window.geometry()!r}")
 
     def host(self, klass=QMainWindow, flags=None):
         w = klass()
@@ -90,20 +100,26 @@ class WindowTests(unittest.TestCase):
         bar = self.manager.get_window(win)
         self.assertEqual(bar.title_label.text(), "Hello")
         self.assertFalse(bar.icon_label.pixmap().isNull())
-        QTest.mouseClick(bar.controls["maximize"], Qt.MouseButton.LeftButton)
-        self.app.processEvents()
-        self.assertTrue(win.isMaximized())
-        bar.toggle_maximized()
-        self.assertFalse(win.isMaximized())
+        # Wayland xdg-shell 的 configure/ack 是异步进行的。先等待真实 surface
+        # expose，再分别等待公开 Qt 状态与本库标题栏同步，而非固定 sleep。
+        self.wait_state(win, lambda: win.windowHandle() is not None
+                        and win.windowHandle().isExposed(), "window not exposed")
+        maximize = bar.controls["maximize"]
+        self.assertTrue(maximize.isVisible() and maximize.isEnabled())
+        QTest.mouseClick(maximize, Qt.MouseButton.LeftButton)
+        self.wait_state(win, lambda: win.isMaximized() and win.windowHandle().isExposed(),
+                        "maximize request not acknowledged")
+        QTest.mouseClick(maximize, Qt.MouseButton.LeftButton)
+        self.wait_state(win, lambda: not win.isMaximized() and win.windowHandle().isExposed(),
+                        "restore request not acknowledged")
         win.showFullScreen()
-        self.app.processEvents()
-        self.assertTrue(bar.isHidden())
-        self.assertEqual(win.contentsMargins().top(), 0)
+        self.wait_state(win, lambda: win.isFullScreen() and bar.isHidden()
+                        and win.contentsMargins().top() == 0, "fullscreen presentation not synchronized")
         win.showNormal()
-        self.app.processEvents()
-        self.assertFalse(bar.isHidden())
+        self.wait_state(win, lambda: not win.isFullScreen() and not bar.isHidden()
+                        and win.contentsMargins().top() == 38, "normal presentation not synchronized")
         QTest.mouseClick(bar.controls["close"], Qt.MouseButton.LeftButton)
-        self.assertFalse(win.isVisible())
+        self.wait_state(win, lambda: not win.isVisible(), "close request not acknowledged")
 
     def test_exclusions_and_manual_override(self):
         menu = self.host(QMenu)

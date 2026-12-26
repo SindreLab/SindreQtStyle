@@ -95,3 +95,18 @@ def test_brand_button_feedback_remains_legible_for_six_palettes():
             for state in ("accent", "accent_hover", "accent_pressed"):
                 bg = tokens.luminance(t[state])
                 assert (max(ink, bg) + .05) / (min(ink, bg) + .05) >= 4.5, (name, mode, state)
+
+
+def test_resetting_an_override_survives_a_preset_update(app):
+    cfg = deepcopy(tokens.presets()["modern"])
+    cfg["name"] = "reusable-theme"
+    try:
+        s.add_theme("reusable-theme", cfg)
+        s.set_theme("reusable-theme", density="normal")
+        s.set_theme("reusable-theme")  # 显示不变，但调用者已清除密度覆盖。
+        cfg["defaults"]["density"] = "compact"
+        s.add_theme("reusable-theme", cfg, replace=True)
+        s.set_animation("none")
+        assert s.get_theme()["density"] == "compact"
+    finally:
+        tokens.CUSTOM.pop("reusable-theme", None)

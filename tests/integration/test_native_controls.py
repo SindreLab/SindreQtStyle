@@ -175,6 +175,46 @@ def test_density_hidpi_and_reserved_area(app, density):
         set_theme("native")
 
 
+@pytest.mark.parametrize("density,target", [("compact", 26), ("normal", 32), ("comfortable", 40)])
+def test_spin_family_control_height_and_hit_rects(app, density, target):
+    """数值和日期输入的本体/可点击区域由统一盒模型决定，不依赖平台额外行框。"""
+    set_theme("modern", mode="light", density=density, titlebar=False, animation="none")
+    try:
+        for widget_type in (QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox, QtWidgets.QDateTimeEdit):
+            for large_font in (False, True):
+                widget = widget_type()
+                if large_font:
+                    font = widget.font()
+                    font.setPointSize(22)
+                    widget.setFont(font)
+                widget.resize(max(200, widget.sizeHint().width()), widget.sizeHint().height())
+                widget.show()
+                app.processEvents()
+                context = (widget_type.__name__, density, large_font)
+                assert widget.sizeHint().height() >= target, context
+                assert widget.minimumHeight() >= target, context
+                assert widget.lineEdit().height() >= widget.lineEdit().fontMetrics().height(), context
+                option = QtWidgets.QStyleOptionSpinBox()
+                widget.initStyleOption(option)
+                up, down = (
+                    widget.style().subControlRect(QtWidgets.QStyle.CC_SpinBox, option, button, widget)
+                    for button in (QtWidgets.QStyle.SC_SpinBoxUp, QtWidgets.QStyle.SC_SpinBoxDown)
+                )
+                assert min(up.height(), down.height()) >= 11, context
+                assert widget.rect().contains(up.center()) and widget.rect().contains(down.center()), context
+                assert not up.intersects(down), context
+                if widget_type is not QtWidgets.QDateTimeEdit:
+                    widget.setRange(-10, 10)
+                    widget.setValue(0)
+                    QtTest.QTest.mouseClick(widget, QtCore.Qt.LeftButton, pos=up.center())
+                    assert widget.value() == pytest.approx(widget.singleStep()), context
+                    QtTest.QTest.mouseClick(widget, QtCore.Qt.LeftButton, pos=down.center())
+                    assert widget.value() == pytest.approx(0), context
+                widget.close()
+    finally:
+        set_theme("native")
+
+
 def test_viewport_policy_preserves_business_intent(themed):
     """全局样式不得安装渲染特效，也不能顶替业务窗口自己的 QSS 或 model 数据。"""
     page = QtWidgets.QMainWindow()

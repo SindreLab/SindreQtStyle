@@ -64,6 +64,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" -I -m pytest "$GITHUB_WORKSPACE/tests" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/results.xml"
+      - name: Minimum PySide6 6.8.0 compatibility / one isolated Linux smoke
+        if: matrix.qpa == 'xcb'
+        shell: bash
+        run: |
+          uv venv "$RUNNER_TEMP/qt-minimum" --python 3.12
+          py="$RUNNER_TEMP/qt-minimum/bin/python"
+          uv pip install --python "$py" "PySide6==6.8.0" dist/*.whl "pytest>=8.3,<10"
+          uv pip check --python "$py"
+          cd "$RUNNER_TEMP/qt-run"
+          "$py" -I -c 'import PySide6; assert PySide6.__version__ == "6.8.0"; print("Minimum Qt", PySide6.__version__)'
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$py" -I -m pytest "$GITHUB_WORKSPACE/tests/integration/test_public_contract.py" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/minimum-6.8.0.xml"
       - name: Capture actual Qt Gallery client areas from the wheel
         if: github.event_name == 'workflow_dispatch'
         shell: bash

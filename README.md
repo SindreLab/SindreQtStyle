@@ -15,9 +15,9 @@
 ## 从源码运行
 
 ```sh
-git clone https://github.com/SindreLab/SindreQtStyle.git
+git clone --branch feat/v1-native-theme-engine https://github.com/SindreLab/SindreQtStyle.git
 cd SindreQtStyle
-uv sync --python 3.12
+uv sync --locked --python 3.12
 uv run python -c "from sindreqtstyle import show_gallery; show_gallery()"
 ```
 
@@ -53,7 +53,7 @@ set_theme("native")                                    # 恢复接管前的全�
 - [API 与自定义主题](docs/api.md)
 - [V1 设计与 18 项需求基线](docs/design/v1-plan.md)
 - [示例及运行方法](examples/README.md)
-- [验收方法与平台限制](docs/acceptance/)
+- [验收方法与平台限制](docs/acceptance/) · [Linux 真实 wheel 性能记录](docs/acceptance/linux-qt6.12-offscreen.md)
 - [视觉参考](docs/references/)
 
 公开展示源码与验证进度；正式版需要独立视觉、原生窗口及性能验收。
