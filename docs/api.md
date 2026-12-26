@@ -11,10 +11,15 @@
 | `get_color("accent")` | 读取当前主题 #RRGGBB 语义色；不认识的名称或原生模式抛出 KeyError。 |
 | `get_icon("search", color=None, size=None)` | 返回 QIcon；未指定色时跟随应用 palette；保留原生图标机制。 |
 | `set_animation("none")` | 单独调整动作档位，不改其它选项。 |
+| `set_titlebar(window, enabled=True)` | 只切换这个窗口的标题栏，不影响其他窗口；危险渲染表面仍优先保护。 |
 | `get_titlebar(window)` | 返回实际已安装的 QWidget；未安装、被排除或平台降级返回 None。 |
 | `show_gallery()` / `show_theme_editor()` | 有 QApplication 时显示并返回窗口；独立运行时创建应用并进入事件循环。 |
 
 **独立覆盖**：`mode=system|dark|light`、`density=compact|normal|comfortable`、`radius=sharp|rounded|soft`、`material=flat|solid|elevated|glass`、`animation=none|subtle|mechanical|spring`、`accent="#RRGGBB"`、`font="字体家族名"`、`shadow=none|light|enhanced`、`titlebar=True|False`。系统背景材质另用 `backdrop=none|mica|acrylic` 显式请求，默认 none。返回的 `backdrop` 是用户请求，并不承诺合成器实际呈现；不支持时保留 Qt 样式。`material="glass"` 只修改本地控件材质，不会自动启用系统效果。光照、对比和边缘来自主题参数；不为材质或阴影向每个窗口加满屏模糊效果。系统跟随使用 Qt 的 colorSchemeChanged 通知；后端未声明色彩模式时采用首次启动时的窗口亮度。
+
+## 单窗口的 Windows 系统效果（可选）
+
+`get_titlebar(window)` 为 `None` 时使用系统窗口；其他业务控件仍可正常换肤。若有自定义标题栏，其 `get_window_effects()` 返回实际系统回读或明确降级原因。只有你自己新建并独占的当前 HWND，且能确保该 HWND 原 DWM 边框扩展为零、期间没有别的库写入，才适合调用 `bar.set_system_shadow(True, owns_frame=True)`；不用时调用 `bar.set_system_shadow(False)`。不要给普通宿主或第三方创建的窗口传这个所有权承诺。此处返回“帧扩展成功”也不是系统阴影肉眼可见的证明，参见[平台限制和真实验收](design/windows-materials.md)。
 
 ## 自定义一套品牌方案
 

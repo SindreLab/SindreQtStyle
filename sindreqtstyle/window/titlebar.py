@@ -1,9 +1,10 @@
 """Qt 原生窗口装饰：控件负责反馈，移动和缩放由窗口管理器执行。"""
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QEasingCurve, QPointF, QRectF, QSize, Qt, Signal, QVariantAnimation
+from PySide6.QtCore import QEvent, QEasingCurve, QObject, QPointF, QRectF, QSize, Qt, Signal, QVariantAnimation
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
-from PySide6.QtWidgets import QApplication, QAbstractButton, QHBoxLayout, QLabel, QMenu, QSizePolicy, QWidget
+from shiboken6 import isValid
+from PySide6.QtWidgets import QApplication, QAbstractButton, QHBoxLayout, QLabel, QMenu, QMenuBar, QMessageBox, QSizePolicy, QWidget
 
 W = Qt.WindowType
 
@@ -85,6 +86,16 @@ class TitleBar(QWidget):
         super().__init__(window)
         self.setObjectName("sindreWindowTitleBar")
         self.native_adapter = None
+        self.window_effects = None
+        self.effect_active = False
+        self.theme_shadow = "light"
+        self.theme_backdrop = "none"
+        self.system_shadow_handle = 0
+        self.system_shadow_requested = False
+        self.source_menu = None
+        self.menu_mirror = None
+        self.source_was_hidden = False
+        self.source_destruction = None
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setAutoFillBackground(True)
         self.row = QHBoxLayout(self)
@@ -105,6 +116,9 @@ class TitleBar(QWidget):
             ("close", self.tr("Close"), window.close),
         ):
             button = CaptionButton(kind, self)
+            if isinstance(window, QMessageBox):
+                # 不将窗框操作加入确认/取消按钮的业务 Tab 焦点顺序。
+                button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.setAccessibleName(title)
             button.setToolTip(title)
             button.clicked.connect(action)
@@ -143,7 +157,138 @@ class TitleBar(QWidget):
         caption = self.tr("Restore") if window.isMaximized() else self.tr("Maximize")
         button.setAccessibleName(caption)
         button.setToolTip(caption)
+        if isinstance(window, QMessageBox):
+            self.controls["maximize"].hide()
+            self.controls["minimize"].hide()
         button.update()
+
+    def get_window_effects(self) -> dict:
+        """读取平台实际返回的材质/阴影状态及原因，不触发新系统调用。"""
+        status = self.window_effects.get_status() if self.window_effects is not None else {}
+        status["explicit_system_shadow"] = self.system_shadow_requested
+        status["owns_frame"] = bool(self.system_shadow_handle)
+        if self.system_shadow_requested and not self.system_shadow_handle:
+            status.setdefault("reason", []).append("没有当前已显示且明确独占的 Windows HWND；不修改系统边框")
+        return status
+
+    def set_system_shadow(self, enabled: bool, *, owns_frame: bool = False) -> dict:
+        """可选的系统阴影请求，只适用于调用者明确独占的当前 Windows HWND。
+
+        Args:
+            enabled: True 请求 DWM 系统边框扩展；False 撤销本库设置的扩展。
+            owns_frame: True 表示调用者能保证当前 HWND 初始 DWM 扩展边距为零，
+                且期间没有其他写入者。不能确认时不得启用；系统无读取旧边距的 API。
+
+        Returns:
+            实际平台结果及降级原因，非阴影视觉保证。窗口句柄改变时自动撤销授权。
+        """
+        if type(enabled) is not bool or type(owns_frame) is not bool:
+            raise TypeError("enabled and owns_frame must be bool")
+        if enabled and not owns_frame:
+            raise ValueError("set_system_shadow(True) requires owns_frame=True for the current exclusive HWND")
+        if not self.effect_active or self.window_effects is None:
+            if enabled:
+                raise RuntimeError("title bar is no longer active")
+            return self.get_window_effects()
+        from .platform.material import current_handle
+        self.system_shadow_requested = enabled
+        self.system_shadow_handle = current_handle(self.window()) if enabled and self.window().isVisible() else 0
+        return self.apply_window_effects(self.theme_shadow, self.theme_backdrop)
+
+    def apply_window_effects(self, shadow: str, backdrop: str) -> dict:
+        """主题热切换只复用本窗口仍有效的显式所有权，默认不修改未知边框。"""
+        from .platform.material import current_handle
+        if self.system_shadow_handle and self.system_shadow_handle != current_handle(self.window()):
+            self.reset_effect_authority()
+        self.effect_active = True
+        self.theme_shadow, self.theme_backdrop = shadow, backdrop
+        self.window_effects.apply(shadow="light" if self.system_shadow_requested else shadow,
+                                  backdrop=backdrop, frame_owned=bool(self.system_shadow_handle))
+        return self.get_window_effects()
+
+    def reset_effect_authority(self):
+        """新原生句柄不继承旧 HWND 的独占边距承诺。"""
+        self.system_shadow_requested = False
+        self.system_shadow_handle = 0
+
+    def deactivate_window_effects(self):
+        """主题或单窗禁用时先归还自己拥有的系统属性，再调整窗口框架。"""
+        self.reset_effect_authority()
+        self.effect_active = False
+        if self.window_effects is not None:
+            self.window_effects.restore()
+
+    def add_menu_bar(self, menu: QMenuBar) -> QMenuBar:
+        """把当前窗口的非系统菜单融合进标题栏，复用 QAction，原所有权不变。
+
+        Args:
+            menu: 宿主已经创建的 Qt 客户区菜单栏；macOS 系统菜单保留原样。
+
+        Returns:
+            标题栏内部新建的菜单栏。恢复原生标题栏时自动还原原菜单的显隐性。
+        """
+        if not isinstance(menu, QMenuBar) or menu.window() is not self.window():
+            raise ValueError("expected a menu bar belonging to this window")
+        if menu.isNativeMenuBar() or menu.cornerWidget(Qt.Corner.TopLeftCorner) is not None or menu.cornerWidget(Qt.Corner.TopRightCorner) is not None:
+            raise ValueError("native menu or menu with independent corner controls cannot be merged")
+        if menu is self.menu_mirror:
+            raise ValueError("cannot merge the title-bar menu into itself")
+        if menu is self.source_menu and self.menu_mirror is not None:
+            return self.menu_mirror
+        self.clear_menu_bar()
+        self.source_menu = menu
+        self.source_was_hidden = menu.isHidden()
+        mirror = QMenuBar(self)
+        mirror.setNativeMenuBar(False)
+        mirror.setObjectName("sindreMergedMenuBar")
+        mirror.setAccessibleName(menu.accessibleName() or self.tr("Application menu"))
+        mirror.setDefaultUp(menu.isDefaultUp())
+        self.row.insertWidget(self.row.indexOf(self.title_label), mirror)
+        self.menu_mirror = mirror
+        self.sync_menu_actions()
+        menu.installEventFilter(self)
+        self.source_destruction = menu.destroyed.connect(self.on_menu_destroyed)
+        menu.hide()
+        return mirror
+
+    def sync_menu_actions(self):
+        """只转接既有动作对象；不会克隆菜单、快捷键或业务回调。"""
+        if self.source_menu is None or self.menu_mirror is None:
+            return
+        actions = self.source_menu.actions()
+        if actions == self.menu_mirror.actions():
+            return
+        for action in self.menu_mirror.actions():
+            self.menu_mirror.removeAction(action)
+        for action in actions:
+            self.menu_mirror.addAction(action)
+
+    def eventFilter(self, obj, event):
+        if obj is self.source_menu and event.type() in (QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved):
+            self.sync_menu_actions()
+        return False
+
+    def on_menu_destroyed(self):
+        self.source_menu = None
+        self.source_destruction = None
+        self.clear_menu_bar()
+
+    def clear_menu_bar(self):
+        """归还菜单显隐，删除仅由标题栏创建的镜像 Widget。"""
+        if self.source_menu is not None and isValid(self.source_menu):
+            self.source_menu.removeEventFilter(self)
+            if self.source_destruction:
+                QObject.disconnect(self.source_destruction)
+            self.source_menu.setHidden(self.source_was_hidden)
+        self.source_menu = None
+        self.source_destruction = None
+        mirror, self.menu_mirror = self.menu_mirror, None
+        if mirror is not None and isValid(mirror):
+            self.row.removeWidget(mirror)
+            for action in mirror.actions():
+                mirror.removeAction(action)
+            mirror.hide()
+            mirror.deleteLater()
 
     def add_widget(self, widget: QWidget):
         """在标题与窗口按钮之间插入可选操作，例如应用自建的菜单栏。"""
