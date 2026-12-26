@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77", "wheel>=0.45"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sindreqtstyle"
+version = "0.1.0.dev0"
+description = "Reversible, application-wide themes for native PySide6 widgets."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["PySide6>=6.8,<7"]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<10", "psutil>=6,<8"]
+
+[tool.setuptools.packages.find]
+include = ["sindreqtstyle", "sindreqtstyle.*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.json", "*.qss", "*.svg", "*.png"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --import-mode=importlib -ra"

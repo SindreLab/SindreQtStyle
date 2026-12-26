@@ -1,0 +1,162 @@
+"""主题描述验证和设计参数解析。所有尺寸单位都是 Qt 逻辑像素。"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Mapping
+from copy import deepcopy
+from functools import lru_cache
+from pathlib import Path
+
+from PySide6.QtGui import QColor
+
+ROOT = Path(__file__).resolve().parents[1]
+OPTIONS = {
+    "mode": ("system", "light", "dark"),
+    "density": ("compact", "normal", "comfortable"),
+    "radius": ("sharp", "rounded", "soft"),
+    "material": ("flat", "solid", "elevated", "glass"),
+    "animation": ("none", "subtle", "spring", "mechanical"),
+    "shadow": ("none", "light", "enhanced"),
+}
+DEFAULTS = dict(density="normal", radius="rounded", material="flat", animation="subtle", shadow="light")
+ROLES = frozenset("window surface surface_alt text muted border accent accent_text hover pressed selected selected_text disabled disabled_text focus".split())
+OPTIONAL_ROLES = {"field", "button"}
+DIMENSIONS = dict(
+    compact=dict(height=26, titlebar_height=32, icon_size=16, spacing=4, duration_ms=100),
+    normal=dict(height=32, titlebar_height=38, icon_size=18, spacing=8, duration_ms=150),
+    comfortable=dict(height=40, titlebar_height=44, icon_size=20, spacing=12, duration_ms=200),
+)
+CUSTOM = {}
+
+
+def choice(key, value):
+    """校验配置项；未知枚举不应被悄悄忽略。"""
+    if not isinstance(value, str) or value not in OPTIONS[key]:
+        raise ValueError(f"{key} must be one of {', '.join(OPTIONS[key])}; got {value!r}")
+    return value
+
+
+def color(value):
+    """只接受不透明 CSS 十六进制颜色，禁止将任意字符串插入 QSS。"""
+    if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        raise ValueError(f"expected #RRGGBB, got {value!r}")
+    return value.upper()
+
+
+def validate(name, config):
+    """校验并复制自定义主题。调用方后续修改原字典不影响注册结果。"""
+    if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", name) or name == "native":
+        raise ValueError("invalid or reserved theme name")
+    if not isinstance(config, Mapping):
+        raise TypeError("theme configuration must be a mapping")
+    cfg = deepcopy(dict(config))
+    if set(cfg) - {"name", "defaults", "light", "dark", "metrics"}:
+        raise ValueError("unknown preset fields")
+    if cfg.get("name", name) != name:
+        raise ValueError("preset name does not match registration name")
+    defaults = cfg.get("defaults", {})
+    if not isinstance(defaults, Mapping) or set(defaults) - DEFAULTS.keys():
+        raise ValueError("invalid preset defaults")
+    for k, v in defaults.items():
+        choice(k, v)
+    for mode in ("light", "dark"):
+        roles = cfg.get(mode)
+        if not isinstance(roles, Mapping) or not ROLES <= roles.keys() or set(roles) - (ROLES | OPTIONAL_ROLES):
+            raise ValueError(f"{mode} must contain the design color roles; see the built-in presets")
+        cfg[mode] = {k: color(v) for k, v in roles.items()}
+    metrics = cfg.get("metrics", {})
+    if not isinstance(metrics, Mapping) or set(metrics) - DIMENSIONS.keys():
+        raise ValueError("unknown preset density")
+    for density, spec in metrics.items():
+        if not isinstance(spec, Mapping) or set(spec) - DIMENSIONS[density].keys():
+            raise ValueError(f"invalid metrics for {density}")
+        if any(type(v) is not int or not 0 <= v <= 500 for v in spec.values()):
+            raise ValueError("metrics must be integers in [0, 500]")
+    return cfg
+
+
+@lru_cache(maxsize=1)
+def builtins():
+    """读取 wheel 内随包发布的三个独立视觉预设。"""
+    return {p.stem: validate(p.stem, json.loads(p.read_text("utf-8")))
+            for p in sorted((ROOT / "theme" / "presets").glob("*.json"))}
+
+
+def presets():
+    """获取预设注册表，不暴露底层字典。"""
+    return {**builtins(), **CUSTOM}
+
+
+def blend(first, second, share):
+    a, b = QColor(first), QColor(second)
+    rgb = [round(x * (1 - share) + y * share) for x, y in zip(a.getRgb()[:3], b.getRgb()[:3])]
+    return QColor(*rgb).name().upper()
+
+
+def luminance(value):
+    rgb = QColor(value).getRgbF()[:3]
+    linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in rgb]
+    return sum(v * w for v, w in zip(linear, (.2126, .7152, .0722)))
+
+
+def ink_dir(ink):
+    shade = "light-ink" if luminance(ink) > .4 else "dark-ink"
+    return (ROOT / "icons" / shade).as_posix()
+
+
+def gradient(a, b):
+    return f"qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {a},stop:1 {b})"
+
+
+def resolve(name, *, system_mode, system_font, **options):
+    """生成一份便于用户阅读的配置和一份仅供引擎使用的平坦参数字典。"""
+    try:
+        preset = presets()[name]
+    except (KeyError, TypeError):
+        raise ValueError(f"unknown theme {name!r}; available: {', '.join(presets())}") from None
+    cfg = {"theme": name, **DEFAULTS, **preset.get("defaults", {}), "mode": "system",
+           "accent": None, "font": None, "titlebar": True}
+    unknown = set(options) - (set(cfg) - {"theme"})
+    if unknown:
+        raise TypeError(f"unknown options: {sorted(unknown)}")
+    cfg.update({k: v for k, v in options.items() if v is not None})
+    for k in OPTIONS:
+        choice(k, cfg[k])
+    if type(cfg["titlebar"]) is not bool:
+        raise TypeError("titlebar must be True or False")
+    font = system_font if cfg["font"] is None else cfg["font"]
+    if not isinstance(font, str) or not font.strip() or any(ord(x) < 32 or x in "'\";{}\\$" for x in font):
+        raise ValueError("font must be a plain font-family name")
+    mode = system_mode if cfg["mode"] == "system" else cfg["mode"]
+    colors = dict(preset[mode])
+    if cfg["accent"] is not None:
+        accent = color(cfg["accent"])
+        colors.update(accent=accent, focus=accent, selected=blend(colors["surface"], accent, .25),
+                      selected_text=colors["text"],
+                      accent_text="#000000" if luminance(accent) > .179 else "#FFFFFF")
+    cfg.update(accent=colors["accent"], font=font, resolved_mode=mode)
+    t = {**cfg, **colors}
+    t.setdefault("field", t["surface"])
+    t.setdefault("button", t["surface_alt"])
+    density = cfg["density"]
+    t.update(DIMENSIONS[density], **preset.get("metrics", {}).get(density, {}))
+    radius = {"compact": 4, "normal": 6, "comfortable": 8}[density]
+    t["radius"] = {"sharp": 2, "rounded": radius, "soft": radius + 3}[cfg["radius"]]
+    t.update(font_family=font, icon_dir=ink_dir(t["text"]), on_accent_icon_dir=ink_dir(t["accent_text"]),
+             field_height=max(t["height"] - 2, 18), button_height=max(t["height"] - 4, 16),
+             spin_height=max(t["height"] - 5, 15), button_top=1, button_bottom=1)
+    t["duration_ms"] = 0 if t["animation"] == "none" else t["duration_ms"]
+    lift = {"none": .025, "light": .075, "enhanced": .14}[cfg["shadow"]]
+    for role, key in (("button", "button_fill"), ("hover", "button_hover"), ("pressed", "button_pressed")):
+        base = t[role]
+        if cfg["material"] in ("elevated", "glass"):
+            depth = lift * (1.35 if cfg["material"] == "glass" else 1)
+            top, bottom = blend(base, "#FFFFFF", depth), blend(base, "#000000", depth * .65)
+            t[key] = gradient(bottom, top) if role == "pressed" else gradient(top, bottom)
+        else:
+            t[key] = blend(base, t["window"], .22) if cfg["material"] == "solid" else base
+    for key, share in (("accent_hover", .06), ("accent_pressed", .11)):
+        t[key] = blend(t["accent"], t["accent_text"], share)
+    return cfg, t

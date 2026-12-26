@@ -1,0 +1,6 @@
+include README.md pyproject.toml AGENTS.md
+recursive-include sindreqtstyle *.json *.qss *.svg *.png
+recursive-include examples *.py
+recursive-include tests *.py
+recursive-include docs *.md
+global-exclude *.py[cod]
