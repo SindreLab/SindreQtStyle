@@ -99,6 +99,33 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/qt-run"
           bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" "$GITHUB_WORKSPACE/tests/visual/capture_matrix.py" --output "$GITHUB_WORKSPACE/reports/gallery-pages" --size 1920x1080 --feature-pages
+      - name: Optional VTK shared CPU software rendering evidence / one X11 backend
+        if: matrix.qpa == 'xcb'
+        timeout-minutes: 8
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          # vtk 只装在独立验收 venv，产品及 lock file 的运行依赖保持不变。
+          uv venv "$RUNNER_TEMP/qt-vtk-cpu" --python 3.12
+          py="$RUNNER_TEMP/qt-vtk-cpu/bin/python"
+          uv pip install --python "$py" dist/*.whl "vtk==9.3.1"
+          uv pip check --python "$py"
+          cd "$RUNNER_TEMP/qt-run"
+          dest="$GITHUB_WORKSPACE/reports/vtk-cpu"
+          mkdir -p "$dest"
+          # 原生 OpenGL 初始化失败可能导致进程信号退出。保留此结果但不把它写作测量成功。
+          set +e
+          timeout 180s bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$py" "$GITHUB_WORKSPACE/tests/performance/probe_vtk_cpu.py" --output "$dest/result.json" > "$dest/native.log" 2>&1
+          status=$?
+          set -e
+          cat "$dest/native.log"
+          if [ "$status" -ne 0 ] || [ ! -s "$dest/result.json" ]; then
+            "$py" -I -c 'import json,os,platform,sys; from pathlib import Path; Path(sys.argv[1]).write_text(json.dumps(dict(status="not_measured",reason="native VTK subprocess did not complete",exit_code=int(sys.argv[2]),platform=platform.platform(),qpa_requested=os.environ.get("QT_QPA_PLATFORM"))))' "$dest/result.json" "$status"
+            echo "::warning::Native CPU VTK probe did not complete. No FPS or GPU qualification."
+          fi
+          cat "$dest/result.json"
       - name: Benchmark on request; record failures without claiming release qualification
         if: github.event_name == 'workflow_dispatch'
         shell: bash

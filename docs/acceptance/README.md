@@ -28,6 +28,17 @@
 | 1080p、2K、4K；CPU、RTX 3060 / 4090 | 软件离屏截图不得冒充桌面截图；缩放变量模拟不得冒充真实跨屏 | 同份 Gallery、QPA、物理像素和 Qt 逻辑像素、DPR、设备与 OS |
 | VTK / OpenGL | 可选依赖；不能用计时器模拟 FPS | 同份真实场景、分辨率、窗口、交替比较 Native/主题；GPU、驱动、采样分布、无上下文重建 |
 
+## 在目标桌面复现 VTK 对照
+
+在 RTX 3060 或 RTX 4090 的**本机可见图形会话**中，从源码根目录运行下面命令；不要设置 `QT_QPA_PLATFORM=offscreen`。VTK 只安装到该次验收环境，不是本库运行依赖：
+
+```bash
+uv sync --locked --python 3.12
+uv run --with vtk==9.3.1 python tests/performance/bench.py --vtk --cycles 1000 --samples 21 --output qt-vtk-report.json
+```
+
+分别保存两张卡各自的报告；先核对 Qt 平台、OpenGL renderer 和相同的视口像素，再比较 Native 与 Studio 的每组秒数/FPS。托管 X11 的 Mesa/llvmpipe 单项是软件 CPU 基线，不能填成任何一张实体 GPU 的结果。这个合成场景也不能替代实际 CAD 操作手感、Windows 贴靠或双屏拖动的确认。若 Qt、VTK 或平台不能创建安全上下文，标“未测”，不要换成离屏成绩。
+
 ## 路径与定量门槛
 
 - 原生控件不替换；普通 QWidget/QMainWindow 与对话框、Dock、已显示窗口、已有无边框窗口、Popup/QMenu/Tooltip、系统文件对话框逐类测接管与回退。保留中央控件、菜单、已有 signal、焦点、几何尺寸、全屏/最大化和模态语义。捕获 Qt 样式解析错误。
