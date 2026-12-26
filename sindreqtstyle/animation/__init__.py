@@ -5,10 +5,10 @@ from __future__ import annotations
 import weakref
 
 from PySide6.QtCore import (QEvent, QEasingCurve, QObject, QPoint, Property, QPropertyAnimation, QRect,
-                            QRectF, Qt, Slot)
+                            QRectF, Qt, Signal, Slot)
 from PySide6.QtGui import QColor, QCursor, QPainter, QPen
 from PySide6.QtWidgets import (
-    QAbstractButton, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QDialog,
+    QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QDialog,
     QFileDialog, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QSlider, QStyle,
     QStyleOptionButton, QStyleOptionProgressBar, QStyleOptionSlider, QTabBar, QTextEdit,
     QToolButton, QWidget,
@@ -17,13 +17,40 @@ from shiboken6 import getCppPointer, isValid
 
 
 def motion_sensitive(container: QWidget) -> bool:
-    """仅在启闭对话框时检查原生子窗口；不遍历每一帧。"""
-    return any(
-        w.inherits("QOpenGLWidget") or w.inherits("QQuickWidget")
-        or "vtk" in w.metaObject().className().lower()
-        or w.testAttribute(Qt.WidgetAttribute.WA_NativeWindow)
+    """弹窗启闭时排除真实渲染视口和原生子窗，不扫描每一帧。"""
+    def renderer(w):
+        return w.inherits("QOpenGLWidget") or w.inherits("QQuickWidget") or "vtk" in w.metaObject().className().lower()
+    # 普通顶层对话框自身拥有窗口句柄属正常情况，并非特殊原生子视口。
+    return renderer(container) or any(
+        renderer(w) or w.testAttribute(Qt.WidgetAttribute.WA_NativeWindow)
         for w in container.findChildren(QWidget)
     )
+
+
+def motion_curve(mode, duration_ms):
+    """原生反馈与可选组件共用的四档曲线；每次返回独立 Qt 曲线。"""
+    if mode == "none":
+        return 0, QEasingCurve(QEasingCurve.Type.Linear)
+    if mode == "mechanical":
+        length, easing = .70, QEasingCurve.Type.OutQuad
+    elif mode == "spring":
+        length, easing = 1.20, QEasingCurve.Type.OutBack
+    else:
+        length, easing = 1., QEasingCurve.Type.OutCubic
+    curve = QEasingCurve(easing)
+    if mode == "spring":
+        curve.setOvershoot(.48)
+    return max(55, min(280, round(duration_ms * length))), curve
+
+
+def combo_owner(view: QAbstractItemView):
+    """仅寻找窗口层级中确属某个下拉列表的 view，不主动创建弹出窗口。"""
+    parent = view.parentWidget()
+    while parent is not None:
+        if isinstance(parent, QComboBox):
+            return parent if parent.view() is view else None
+        parent = parent.parentWidget()
+    return None
 
 
 def tab_edge(tab: QTabBar, index: int) -> QRectF:
@@ -80,18 +107,9 @@ class Feedback(QWidget):
             self.deleteLater()
 
     def play(self):
-        style = self.tokens.get("animation", "subtle")
-        duration = self.tokens.get("duration_ms", 150)
-        if style == "mechanical":
-            length, easing = .70, QEasingCurve.Type.OutQuad
-        elif style == "spring":
-            length, easing = 1.20, QEasingCurve.Type.OutBack
-        else:
-            length, easing = 1., QEasingCurve.Type.OutCubic
-        curve = QEasingCurve(easing)
-        if style == "spring":
-            curve.setOvershoot(.48)
-        self.animation.setDuration(max(55, min(280, round(duration * length))))
+        duration, curve = motion_curve(self.tokens.get("animation", "subtle"),
+                                       self.tokens.get("duration_ms", 150))
+        self.animation.setDuration(duration)
         self.animation.setEasingCurve(curve)
         self.animation.setStartValue(0.)
         self.animation.setEndValue(1.)
@@ -104,7 +122,7 @@ class Feedback(QWidget):
 
     def paintEvent(self, event):
         w = self.parentWidget()
-        if self.done or w is None:
+        if self.done or w is None or not w.isEnabled():
             return
         ink = self.tokens["accent"]
         focus = self.tokens.get("focus", ink)
@@ -122,7 +140,7 @@ class Feedback(QWidget):
                 p.setBrush(pulse_color(ink, .95 * (1 - t * .55)))
                 p.drawRoundedRect(box, 1., 1.)
             elif self.kind == "progress":
-                self.paint_progress(p, w, ink)
+                self.paint_progress(p, w)
             elif self.kind == "mark":
                 opt = QStyleOptionButton()
                 w.initStyleOption(opt)
@@ -166,36 +184,22 @@ class Feedback(QWidget):
         finally:
             p.end()
 
-    def paint_progress(self, painter, bar, ink):
-        # 不改写 value，不通过信号回调重复设置业务数据。只补绘两个进度间的窄带。
+    def paint_progress(self, painter, bar):
+        # 仅插值临时显示值。原控件真实 value、text、信号与辅助功能始终保持当前值，
+        # 由原生 QStyle 重画完整进度条（含圆角、文字、RTL、方向及业务局部 QSS）。
         if bar.maximum() <= bar.minimum():
             return
         opt = QStyleOptionProgressBar()
         bar.initStyleOption(opt)
-        box = QRectF(bar.style().subElementRect(QStyle.SubElement.SE_ProgressBarContents, opt, bar)).adjusted(1, 1, -1, -1)
-        a, b = self.fraction(), self.end
-        if abs(a - b) < 0.0001:
-            return
-        horizontal = bar.orientation() == Qt.Orientation.Horizontal
-        if horizontal:
-            flip = bar.invertedAppearance() != (bar.layoutDirection() == Qt.LayoutDirection.RightToLeft)
-        else:
-            flip = not bar.invertedAppearance()
-        x, y = (1 - a, 1 - b) if flip else (a, b)
-        lo, hi = sorted((x,y))
-        span = (QRectF(box.x() + box.width()*lo, box.y(), box.width()*(hi-lo), box.height()) if horizontal
-                else QRectF(box.x(), box.y() + box.height()*lo, box.width(), box.height()*(hi-lo)))
-        # 文本交给原生控件独立绘制；不在文字区加一层色块。
-        if bar.isTextVisible() and bar.text():
-            fm = bar.fontMetrics()
-            text = fm.boundingRect(bar.rect(), int(bar.alignment()), bar.text()).adjusted(-2,-1,2,1)
-            from PySide6.QtGui import QRegion
-            painter.setClipRegion(QRegion(bar.rect()).subtracted(QRegion(text)))
-        painter.fillRect(span, QColor(self.tokens.get("surface_alt") if b > a else ink))
+        opt.minimum, opt.maximum = 0, 1_000_000
+        opt.progress = round(self.fraction() * opt.maximum)
+        bar.style().drawControl(QStyle.ControlElement.CE_ProgressBar, opt, painter, bar)
 
 
 class MotionManager(QObject):
     """每个 QApplication 一个协调器。空闲时只有事件过滤，没有运行中的动画或定时器。"""
+
+    policyChanged = Signal()
 
     INPUTS = (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit, QComboBox)
     WATCH = frozenset((QEvent.Type.Show, QEvent.Type.Hide, QEvent.Type.Resize, QEvent.Type.Enter, QEvent.Type.Leave,
@@ -217,6 +221,7 @@ class MotionManager(QObject):
         # 同一真实悬停只绘制一次。部分窗口插件在子绘制层显示/隐藏时可能
         # 再发 Enter/Leave；不能让 Feedback 的清理重新启动 Feedback。
         self.hovered = None
+        self.policy_state = self.policy_signature()
         changed = getattr(self.accessibility, "motionPreferenceChanged", None)
         if changed is not None:
             changed.connect(self.preference_changed)
@@ -235,11 +240,13 @@ class MotionManager(QObject):
         if self.listening:
             # 非 none 的主题切换沿用每个 Qt 控件的唯一连接；只终止旧视觉反馈。
             self.stop_feedback()
+            self.notify_policy()
             return
         self.app.installEventFilter(self)
         self.listening = True
         for widget in self.app.allWidgets():
             self.watch_value(widget)
+        self.notify_policy()
 
     def restore(self):
         """取消所有临时层，断开信号，不改变任何宿主控件的值与可见性。"""
@@ -252,6 +259,28 @@ class MotionManager(QObject):
         self.connected.clear()
         self.hovered = None
         self.stop_feedback()
+        self.notify_policy()
+
+    def get_policy(self):
+        """返回独立快照。系统减少动效优先于主题设置，native/none 时立即反馈。"""
+        mode = self.tokens.get("animation", "subtle") if self.listening else "none"
+        reduced = self.reduced_motion()
+        duration, curve = motion_curve("none" if reduced else mode, self.tokens.get("duration_ms", 150))
+        return {"mode": mode, "enabled": duration > 0, "reduced_motion": reduced,
+                "duration_ms": duration, "easing": curve}
+
+    def policy_signature(self):
+        """仅比较实际动效设置，禁止因主题色变化重复通知所有组件。"""
+        policy = self.get_policy()
+        return policy["mode"], policy["reduced_motion"], policy["duration_ms"]
+
+    def notify_policy(self):
+        if QApplication.closingDown():
+            return
+        state = self.policy_signature()
+        if state != self.policy_state:
+            self.policy_state = state
+            self.policyChanged.emit()
 
     def stop_feedback(self):
         """仅结束临时的绘制层，不重新连接所有宿主控件。"""
@@ -265,6 +294,7 @@ class MotionManager(QObject):
         """系统切到减少动效时立即停止当前反馈，不等待用户下一次操作。"""
         if self.listening and self.reduced_motion():
             self.stop_feedback()
+        self.notify_policy()
 
     def reduced_motion(self):
         # Qt 6.12 起可读取操作系统动效偏好；老版本可由调用方指定 animation="none"。
@@ -345,6 +375,10 @@ class MotionManager(QObject):
         et = event.type()
         if et not in self.WATCH or not isinstance(widget, QWidget) or isinstance(widget, Feedback):
             return False
+        if et in (QEvent.Type.Show, QEvent.Type.Hide) and isinstance(widget, QAbstractItemView):
+            combo = combo_owner(widget)
+            if combo is not None:
+                self.start(combo, "open" if et == QEvent.Type.Show else "close")
         if et == QEvent.Type.Show:
             self.watch_value(widget)
             if isinstance(widget, QDialog) and not isinstance(widget, QFileDialog) and not motion_sensitive(widget):
@@ -372,7 +406,9 @@ class MotionManager(QObject):
                 previous.setGeometry(widget.rect())
             return False
         if et == QEvent.Type.FocusIn and isinstance(widget, self.INPUTS):
-            if not (isinstance(widget, QLineEdit) and isinstance(widget.parentWidget(), (QComboBox, QAbstractSpinBox))):
+            current = self.existing(widget)
+            if (current is None or current.kind not in ("open", "close")) and not (
+                    isinstance(widget, QLineEdit) and isinstance(widget.parentWidget(), (QComboBox, QAbstractSpinBox))):
                 self.start(widget, "focus")
         elif et == QEvent.Type.Enter and isinstance(widget, (QToolButton, QPushButton)):
             key = getCppPointer(widget)[0]
@@ -387,7 +423,7 @@ class MotionManager(QObject):
                 # 真正移出控件后才允许再次入场；遮挡仍交给原生 QSS 的 :hover。
                 if not widget.rect().contains(widget.mapFromGlobal(QCursor.pos())):
                     self.hovered = None
-        elif isinstance(widget, (QAbstractButton, QSlider, QComboBox)):
+        elif isinstance(widget, (QAbstractButton, QSlider)):
             if et in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
                 if event.button() != Qt.MouseButton.LeftButton:
                     return False
@@ -402,11 +438,15 @@ class MotionManager(QObject):
                 self.start(widget, "mark")
             elif isinstance(widget, QSlider):
                 self.start(widget, "handle")
-            elif isinstance(widget, QComboBox):
-                self.start(widget, "open")
             else:
                 self.start(widget, "press" if pressed else "release")
         return False
+
+
+def get_motion_policy():
+    """供增强组件共享主题协调器；未选择主题时也不安装全局事件过滤器。"""
+    from ..theme.manager import manager
+    return manager().motion_manager()
 
 
 __all__ = ["MotionManager"]
