@@ -147,14 +147,22 @@ def control_contrasts(t):
         return toward_readable(ink, against(background), [background], 4.65)
 
     fill = toward_readable(t["accent"], against(track), [track], 3.18)
+    fill_ink = readable(t["accent_text"], fill)
+    # Wayland 等后端的竖排文字栅格化使实际字芯对比低于纯色值。已有余量时
+    # 保留原填充；不足时仅沿远离轨道的方向调节进度填充，使两种对比同时成立。
+    # 这不修改业务读取的品牌色、按钮和选中态。
+    if contrast(fill_ink, fill) < 5.25:
+        fill_end, fill_ink_end = extremes if luminance(fill) < luminance(track) else extremes[::-1]
+        fill = toward_readable(fill, fill_end, [fill_ink_end], 5.75)
+        fill_ink = toward_readable(t["accent_text"], fill_ink_end, [fill], 5.75)
     inactive = toward_readable(t["disabled_text"], against(track), [track], 3.18)
-    # 禁用文字在 Wayland 的旋转字体栅格化后会低于色值对比。只沿远离轨道的
-    # 方向微调灰填充，并给字芯保留 5.75:1 的色值余量；正常品牌填充不受影响。
+    # 禁用文字在 Wayland 的旋转字体栅格化后也会低于色值对比。只沿远离轨道的
+    # 方向微调灰填充，并给字芯保留 5.75:1 的色值余量。
     inactive_end, ink_end = extremes if luminance(inactive) < luminance(track) else extremes[::-1]
     inactive = toward_readable(inactive, inactive_end, [ink_end], 5.75)
     inactive_ink = toward_readable(t["text"], ink_end, [inactive], 5.75)
     t.update(progress_track=track, progress_ink=readable(t["text"], track), progress_fill=fill,
-             progress_fill_ink=readable(t["accent_text"], fill), progress_disabled_fill=inactive,
+             progress_fill_ink=fill_ink, progress_disabled_fill=inactive,
              progress_disabled_ink=inactive_ink)
 
 

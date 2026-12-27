@@ -189,3 +189,15 @@ def test_premium_light_slider_outline_on_real_control_surfaces():
     _, t = tokens.resolve("premium", mode="light", system_mode="light", system_font="Sans")
     surfaces = ("window", "surface", "surface_alt", "rail_surface", "panel_surface", "thumb_core")
     assert all(tokens.contrast(t["thumb_rim"], t[role]) >= 3.1 for role in surfaces)
+
+
+@pytest.mark.parametrize("theme", ("modern", "premium", "studio"))
+@pytest.mark.parametrize("mode", ("light", "dark"))
+def test_progress_fill_preserves_brand_and_rotated_text_headroom(theme, mode):
+    """实际竖排字体需要余量，进度填充仍必须与轨道清楚区分。"""
+    _, t = tokens.resolve(theme, mode=mode, system_mode=mode, system_font="Sans")
+    assert tokens.contrast(t["progress_fill"], t["progress_track"]) >= 3.18
+    assert tokens.contrast(t["progress_fill_ink"], t["progress_fill"]) >= 5.25
+    if theme == "premium" and mode == "dark":
+        assert t["accent"].upper() == "#3D6DE0"
+        assert tokens.contrast(t["progress_fill_ink"], t["progress_fill"]) >= 5.75

@@ -55,3 +55,9 @@ uv run python examples/preferences_app.py --preset premium --mode light
 验收复查发现 Premium 浅色滑块的白芯轮廓在托盘底色为 2.89:1，在常见最深浅色侧栏底面只有 2.64:1。虽然轨道及白芯实拍仍可辨识，最终仅把边缘从 #8C8F98 派生至 #7F8189，最差底面 3.18:1；不改变滑块尺寸、白芯、蓝轨或任一宿主布局。[最终原窗](../screenshots/r4-final-native-light.png) · [同尺寸采样的两倍像素放大对照](../screenshots/r4-slider-outline.png)。图上数字是实际使用色值对常见底面的最小对比，不是每个抗锯齿边缘像素的测光值。
 
 最终轮廓修正 wheel 全量 153 通过、6 跳过；100/150/200% 各 34/34。见[最终局部修正证据](visual-round4-slider.json)。上一段千次性能数字对应已经验过的精修候选，此最后一次只改浅色滑块派生的边缘色，不冒认前次计时为新 wheel 实测。
+
+## 跨 QPA 的竖排进度文字修补
+
+集中旧提交 `16fda181` 的 [X11](https://github.com/SindreLab/SindreQtStyle/actions/runs/52041377659/job/160910675161) 与 [Wayland](https://github.com/SindreLab/SindreQtStyle/actions/runs/52041377659/job/160910674867) 同时测得 Premium 深色竖排进度字芯反差 4.437:1，低于未修改的 4.5:1 验收线。固定 50% 进度、逆向填充、相同原生控件。原本纯色值为 4.706:1，不足以覆盖不同平台字形栅格化的差异。
+
+只给低于 5.25:1 的派生正常进度填充补足余量，不改品牌色、按钮、窗口、布局或其它五套内置预设。用原 26×240 逻辑像素的同控件，在两个独立安装 wheel 的 Qt offscreen 环境复测：[之前原图](../screenshots/r4-vertical-progress-before.png) · [修后原图](../screenshots/r4-vertical-progress-after.png)，修后字芯 5.778:1、填充到轨道 4.251:1。完整回归 159 通过、6 跳过；真实 X11 与 Wayland 需检查新提交 CI。更早的原图对应当时所列基点，未事后替换作新提交证据。[机器可读记录](visual-round4-progress.json)。

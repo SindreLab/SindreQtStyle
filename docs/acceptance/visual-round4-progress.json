@@ -1,0 +1,48 @@
+{
+  "previous_ci_head": "16fda181298dba1d449ebc041bb3b93f8fd61a71",
+  "previous_ci_run": 52041377659,
+  "previous_ci_failed_jobs": {
+    "wayland": 160910674867,
+    "xcb": 160910675161
+  },
+  "previous_ci_pixel_failure": {
+    "case": "premium dark, vertical TopToBottom, inverted enabled",
+    "text_on_fill": 4.437270223297729,
+    "text_on_track": 13.51900354436439,
+    "required_minimum": 4.5
+  },
+  "new_wheel_sha256": "c210f296382ea64c5c57332cb84ad9579031b24f0cceb07e54a6b8585a79ead6",
+  "local": {
+    "qpa": "offscreen",
+    "qt": "6.12.1",
+    "python": "3.12.16",
+    "full_tests_passed": 159,
+    "skipped": 6,
+    "focused_tests_passed": 38,
+    "same_native_vertical_control": {
+      "dimensions": [
+        26,
+        240
+      ],
+      "before": {
+        "brand": "#3D6DE0",
+        "fill": "#3D6DE0",
+        "ink": "#FFFFFF",
+        "track": "#22252B",
+        "text_on_fill": 4.706157211523196,
+        "fill_track": 3.262999012879246,
+        "image_sha256": "fc212af932102beb59e740c72f2d506cc5f96e1bebef2bdf26046a8172824d20"
+      },
+      "after": {
+        "brand": "#3D6DE0",
+        "fill": "#5A83E5",
+        "ink": "#010101",
+        "track": "#22252B",
+        "text_on_fill": 5.777607513875936,
+        "fill_track": 4.250505148403834,
+        "image_sha256": "56aeb8c1e29114e8ce05d38b589c76ec4455470a43fbe7eaa89e12b3ab04bfb6"
+      }
+    }
+  },
+  "scope": "Local Qt offscreen reproduces the colors and pixel headroom, not Linux's actual X11/Wayland glyph rasterization. Cross-platform CI must test the corrected commit. No user aesthetic or real GPU qualification."
+}
