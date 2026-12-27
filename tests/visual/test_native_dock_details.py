@@ -189,7 +189,7 @@ def test_dark_selected_empty_item_outline(app, preset):
 
 @pytest.mark.parametrize("preset", ("modern", "premium", "studio"))
 @pytest.mark.parametrize("mode", ("light", "dark"))
-def test_table_focus_outline_meets_native_headers(app, preset, mode):
+def test_table_focus_outline_meets_native_headers(app, preset, mode, record_property):
     """原生表头不遮断顶部焦点线；表格列宽和无边框宿主不为美化而改变。"""
     set_theme(preset, mode=mode, animation="none", titlebar=False)
     view = W.QTableWidget(5, 3)
@@ -198,12 +198,36 @@ def test_table_focus_outline_meets_native_headers(app, preset, mode):
     view.setColumnWidth(1, 130)
     view.setColumnWidth(2, 140)
     view.resize(320, 180)
+
+    class FocusTrace(C.QObject):
+        def __init__(self, parent):
+            super().__init__(parent)
+            self.entered = False
+
+        def eventFilter(self, watched, event):
+            if event.type() == C.QEvent.Type.FocusIn:
+                self.entered = True
+            return False
+
+    trace = FocusTrace(view)
+    view.installEventFilter(trace)
     view.show()
     try:
         view.activateWindow()
-        view.setFocus()
         app.processEvents()
-        assert view.hasFocus()
+        native_active = G.QGuiApplication.focusWindow() == view.windowHandle() and app.activeWindow() is view
+        record_property("native_window_focus_received", str(bool(native_active)))
+        # Headless Wayland 的 compositor 不保证给测试窗口桌面输入焦点。
+        # 只在没有系统激活时使用现有 Widgets 层焦点链入口；仍必须获得真实 FocusIn 后的像素。
+        fallback_used = not native_active
+        if fallback_used:
+            W.QApplication.setActiveWindow(view)
+        record_property("focus_verification_scope", "Qt Widgets activation fallback" if fallback_used
+                        else "Qt QPA activation without fallback")
+        assert app.activeWindow() is view
+        view.setFocus(C.Qt.FocusReason.OtherFocusReason)
+        app.processEvents()
+        assert view.hasFocus() and app.focusWidget() is view and trace.entered
         for direction in (C.Qt.LayoutDirection.LeftToRight, C.Qt.LayoutDirection.RightToLeft):
             view.setLayoutDirection(direction)
             view.verticalHeader().setVisible(direction == C.Qt.LayoutDirection.LeftToRight)
