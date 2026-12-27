@@ -6,13 +6,13 @@
 
 ## 先看实际效果
 
-以下为同一个原生 Qt 控件工作台，不是网页或设计稿：
+第四轮视觉候选，**尚未通过用户审美终审**。下图是真实 Qt 工作台，页面内容使用合成检验数据；请同时看普通业务窗口，区分主题效果与 Gallery 布局。
 
-![Modern 浅色，整合后安装包实拍的原生 Qt 检验工作台](docs/screenshots/round3-modern-inspection.png)
+![Premium 浅色真实 Qt 工作台：文档工具、工件与参数区](docs/screenshots/r4-refined-workbench.png)
 
-本轮实拍：[Premium 深色测点与公差](docs/screenshots/round3-premium-measurement.png) · [旧版与新版进度文字、单选轮廓](docs/screenshots/native-legibility-before-after.png) · [整体验收：已测与未测](docs/acceptance/visual-round3.md)。下面的第一轮图片保留作历史对照。
+[原生业务窗：初版 / 精修](docs/screenshots/r4-refined-same-dialog.png) · [偏好设置示例浅色](docs/screenshots/r4-refined-preferences-light.png) / [深色](docs/screenshots/r4-refined-preferences-dark.png) · [三种主题 × 深浅色](docs/screenshots/r4-refined-six-presets.png) · [按钮真实按压](docs/screenshots/r4-refined-buttons.png) · [实测与未验范围](docs/acceptance/visual-round4.md)
 
-[同屏改版前后](docs/screenshots/material-comparison.png) · [原生按钮按压细节](docs/screenshots/material-button-states.png) · [原生 Qt 对照](docs/screenshots/gallery-native-light.png) · [Premium 深色](docs/screenshots/gallery-premium-dark.png) · [Studio 深色](docs/screenshots/gallery-studio-dark.png) · [三套主题、控件状态原图与采样说明](docs/screenshots/README.md)
+[历史第三轮](docs/acceptance/visual-round3.md) · [原生 Qt 与更多历史原图](docs/screenshots/README.md)
 
 ## 从源码运行
 

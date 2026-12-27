@@ -15,8 +15,10 @@ import sindreqtstyle
 
 mode, prefix = sys.argv[1:]
 app = QApplication([])
-sindreqtstyle.set_theme("modern" if mode == "modern" else "premium",
-                       mode="light" if mode in ("modern", "light") else "dark")
+# 同一个未设置对象名、QSS 或调色板的业务窗口。保留历史三种命令，再支持六种组合。
+legacy = {"light": ("premium", "light"), "dark": ("premium", "dark"), "modern": ("modern", "light")}
+preset, scheme = legacy[mode] if mode in legacy else mode.split("-", 1)
+sindreqtstyle.set_theme(preset, mode=scheme)
 win = QDialog()
 win.setWindowTitle("工作环境设置")
 win.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
@@ -103,7 +105,7 @@ app.processEvents()
 QTest.mouseMove(win, win.rect().topLeft() + __import__("PySide6.QtCore",fromlist=["QPoint"]).QPoint(2, 3))
 QTest.qWait(120)
 img = win.grab().toImage()
-assert img.size().width() == 960 and img.size().height() == 650, (img.width(),img.height())
+assert img.width() == round(960*win.devicePixelRatioF()) and img.height() == round(650*win.devicePixelRatioF()), img.size()
 assert img.save(prefix + ".png")
 rects = {key: [obj.mapTo(win, obj.rect().topLeft()).x(),obj.mapTo(win,obj.rect().topLeft()).y(), obj.width(), obj.height()]
          for key,obj in {"apply": apply,"cancel":cancel,"name":profile, "navigation":nav}.items()}

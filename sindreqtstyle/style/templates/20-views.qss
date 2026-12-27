@@ -5,6 +5,14 @@ QAbstractItemView {
     selection-background-color: ${selected}; selection-color: ${selected_text};
     border: 1px solid ${border}; border-radius: ${radius}px;
 }
+/* 列表是连续阅读面，不是独立漂浮的白卡。未选行不着色，保留模型设置。 */
+QListView[viewMode="ListMode"] {
+    background: ${rail_surface}; border-color: ${hairline}; border-radius: ${panel_radius}px;
+}
+/* 列表导航与弹出选单是不同的表面；后者应与编辑器相邻而不延用侧栏底色。 */
+QComboBox QListView[viewMode="ListMode"] {
+    background: ${surface}; border-color: ${border}; border-radius: ${radius}px;
+}
 QAbstractItemView:focus { border-color: ${focus}; }
 QAbstractItemView:disabled { color: ${disabled_text}; background: ${disabled}; }
 QTableView { gridline-color: ${border}; }
@@ -19,10 +27,13 @@ QListView[viewMode="ListMode"]::item {
 QTreeView::item {
     margin: 1px 0; padding: ${list_pad}px 4px; min-height: ${row_body}px;
 }
-QListView[viewMode="ListMode"]::item:selected { background: ${selected}; color: ${selected_text}; border-radius: ${radius}px; }
+QListView[viewMode="ListMode"]::item:selected { background: ${selected}; color: ${selected_text}; border-radius: ${radius}px; border-left: ${select_marker}px solid ${select_edge}; }
 QTreeView::item:selected { background: ${selected}; color: ${selected_text}; border-radius: 3px; }
 QListView[viewMode="ListMode"]::item:hover:!selected { border-radius: ${radius}px; }
 QTreeView::item:hover:!selected { border-radius: 3px; }
+QListView[viewMode="ListMode"][layoutDirection="1"]::item:selected {
+    border-left: 0; border-right: ${select_marker}px solid ${select_edge};
+}
 QListView[viewMode="ListMode"]::item:focus, QTreeView::item:focus {
     outline: 1px solid ${focus};
 }
@@ -98,25 +109,28 @@ QTabBar[sindreTabIndicatorMoving="true"]::tab:left:selected,
 QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:left:selected { border-right-color: transparent; }
 QTabBar[sindreTabIndicatorMoving="true"]::tab:right:selected,
 QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:right:selected { border-left-color: transparent; }
-/* 标题属于本组表面，而非跨在一条线上的图例。用 em 为字体缩放留空间；
-   保留原生可勾选标题、点击与键盘语义，不把 QGroupBox 换成自定义容器。 */
+/* 让分组名称留在表面之外、内容留在其内。Qt 原生标题、勾选、快捷键和
+   em 高度都保留；不改业务布局，不包裹现有控件。 */
 QGroupBox {
-    color: ${text}; background: ${surface};
-    border: 1px solid ${border}; border-top-color: ${group_top_edge}; border-bottom-color: ${control_edge};
-    border-radius: ${panel_radius}px; margin-top: 0;
-    padding: 1.65em ${spacing}px ${spacing}px ${spacing}px;
+    color: ${text}; background: ${panel_surface};
+    border: ${panel_sides}px solid ${panel_stroke};
+    border-top: ${panel_top}px solid ${panel_stroke};
+    border-bottom: ${panel_bottom}px solid ${panel_stroke};
+    border-radius: ${panel_curve}px;
+    margin-top: ${section_title_gap};
+    padding: ${section_pad}px ${spacing}px ${spacing}px ${spacing}px;
 }
 QGroupBox::title {
     subcontrol-origin: margin; subcontrol-position: top left;
-    left: ${spacing}px; top: 0.45em; padding: 0 3px; color: ${text}; font-weight: 600;
+    left: ${section_title_inset}px; top: 0; padding: 0 2px; color: ${text}; font-weight: 700;
 }
-QGroupBox[title=""] { padding-top: ${spacing}px; }
+QGroupBox[title=""] { margin-top: 0; padding-top: ${spacing}px; }
 QGroupBox[flat="true"] { background: transparent; border-color: transparent; }
 QGroupBox::title:disabled { color: ${disabled_text}; }
 QGroupBox::indicator { width: 14px; height: 14px; background: ${surface}; border: 1px solid ${border}; border-radius: 3px; }
 QGroupBox::indicator:checked { image: url("${on_accent_icon_dir}/check.svg"); border-color: ${accent}; background: ${accent}; }
 QFrame[sindreRole="panel"] {
-    color: ${text}; background: ${surface}; border: 1px solid ${border}; border-radius: ${radius}px;
+    color: ${text}; background: ${panel_surface}; border: 1px solid ${panel_stroke}; border-radius: ${panel_curve}px;
 }
 QLabel[sindreRole="muted"] { color: ${muted}; }
 /* 尊重宿主主动关闭的边框：尤其滚动工作区不能多一重描边。

@@ -1,5 +1,11 @@
 # 真实 Qt 控件截图
 
+**第四轮待审美终审：** [最终浅色原生窗](r4-final-native-light.png) · [最后一处滑块细轮廓](r4-slider-outline.png)。
+
+**第四轮精修（待审美终审）：** [原窗同布局前后](r4-refined-same-dialog.png) · [独立偏好设置模板相同布局对照](r4-refined-preferences-comparison.png) · [浅色原图](r4-refined-preferences-light.png) · [深色原图](r4-refined-preferences-dark.png) · [精修的三预设 × 深浅色](r4-refined-six-presets.png) · [真实面板三态](r4-refined-buttons.png) · [工作台](r4-refined-workbench.png)。原轮次实拍保留在下方，不将新布局的收益算作通用主题独自完成。
+
+**第四轮候选（待视觉确认）：** [普通原生设置窗的同内容前后对照](r4-same-dialog.png) · [Premium 浅色 1:1 原图](r4-native-premium-light.png) · [三套预设在同一窗中的浅、深色](r4-six-presets.png) · [真实检验工作台](r4-workbench.png) · [真实按压细节](r4-buttons.png)。[范围、复现方式和实测记录](../acceptance/visual-round4.md)。
+
 **本轮整合版本实拍：** [Modern 检验工作台，1280×820](round3-modern-inspection.png) · [Premium 深色测点读数，1920×1080](round3-premium-measurement.png) · [进度和单选轮廓前后实拍](native-legibility-before-after.png)。前两张来自同一个已安装的 Linux wheel，真实 PySide6 6.12.1 离屏控件，100% 逻辑缩放。完整主题、交互帧与性能口径见[整合验收记录](../acceptance/visual-round3.md)。下面的历史图片有意保留原样，不拿旧图当本轮结果。
 
 ## 历史：第一轮 Gallery 原图

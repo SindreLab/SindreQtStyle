@@ -14,7 +14,7 @@ def label(text, size=None, bold=False, muted=False):
     font = widget.font()
     if size is not None:
         font.setPointSizeF(size)
-    font.setBold(bold)
+    font.setWeight(G.QFont.Weight.DemiBold if bold else G.QFont.Weight.Normal)
     widget.setFont(font)
     if muted:
         widget.setProperty("sindreRole", "muted")
@@ -107,9 +107,9 @@ def inspection(host):
     """同一份合成检验单：查看不同投影、调整孔型并把复核记入下方表格。"""
     page = W.QWidget()
     outer = W.QVBoxLayout(page)
-    outer.setContentsMargins(24, 16, 24, 15)
+    outer.setContentsMargins(26, 7, 24, 17)
     outer.setSpacing(7)
-    title = label("定位法兰检验", 22, True)
+    title = label("定位法兰检验", 24, True)
     outer.addWidget(title)
     outer.addWidget(label("FIX–104    /    修订 C     ·     铝合金 6061–T6", 10, muted=True))
     outer.addSpacing(8)
@@ -121,7 +121,7 @@ def inspection(host):
     sheet = W.QFrame()
     sheet.setObjectName("gallerySheet")
     drawing_area = W.QVBoxLayout(sheet)
-    drawing_area.setContentsMargins(12, 9, 12, 12)
+    drawing_area.setContentsMargins(0, 4, 0, 0)
     drawing_area.setSpacing(8)
     picture_heading = W.QHBoxLayout()
     picture_heading.addWidget(label("工件预览", 12, True))
@@ -154,7 +154,7 @@ def inspection(host):
     inspector.setObjectName("galleryInspector")
     inspector.setMinimumWidth(174)
     settings = W.QVBoxLayout(inspector)
-    settings.setContentsMargins(15, 13, 15, 14)
+    settings.setContentsMargins(17, 10, 15, 14)
     settings.setSpacing(8)
     settings.addWidget(label("检验参数", 12, True))
     settings.addSpacing(5)

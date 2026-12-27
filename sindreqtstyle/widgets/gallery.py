@@ -203,14 +203,17 @@ class Gallery(W.QMainWindow):
         self._windows = []
         self._comparison = None
         self._benchmark = None
-        tools = self.addToolBar("工作台操作")
+        # 文档操作跟随当前文档；全局外观选择在导航底部，两者不占用两道平行的工具栏。
+        tools = W.QToolBar("工作台操作", self)
         tools.setObjectName("gallery_toolbar")
         tools.setMovable(False)
         self.toolbar = tools
         tools.setIconSize(C.QSize(17,17))
         tools.setToolButtonStyle(C.Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         tools.layout().setSpacing(6)
-        tools.addWidget(label("  外观",9,True,True))
+        document_key = self.document_key = label("", 9, muted=True)
+        document_key.setObjectName("galleryDocumentKey")
+        tools.addWidget(document_key)
         self.preset=W.QComboBox()
         self.preset.setAccessibleName("视觉主题")
         self.preset.setObjectName("presetPicker")
@@ -218,12 +221,10 @@ class Gallery(W.QMainWindow):
             if name!="native":
                 self.preset.addItem(name.title(),name)
         self.preset.addItem("Qt 原生","native")
-        tools.addWidget(self.preset)
         self.mode=W.QComboBox()
         self.mode.setAccessibleName("色彩模式")
         for name,value in (("跟随系统","system"),("浅色","light"),("深色","dark")):
             self.mode.addItem(name,value)
-        tools.addWidget(self.mode)
         stretch=W.QWidget()
         stretch.setSizePolicy(W.QSizePolicy.Policy.Expanding,W.QSizePolicy.Policy.Preferred)
         tools.addWidget(stretch)
@@ -267,7 +268,7 @@ class Gallery(W.QMainWindow):
         rail=W.QFrame()
         rail.setObjectName("galleryRail")
         navouter=W.QVBoxLayout(rail)
-        navouter.setContentsMargins(12,22,12,15)
+        navouter.setContentsMargins(14,20,14,16)
         navouter.setSpacing(6)
         # 工作区身份、导航与当前文件是三种不同的信息，不使用无意义的序号。
         brand = W.QHBoxLayout()
@@ -281,7 +282,7 @@ class Gallery(W.QMainWindow):
         name = W.QVBoxLayout()
         name.setSpacing(0)
         name.addWidget(label("Sindre",15,True))
-        name.addWidget(label("Widget Studio",8,False,True))
+        name.addWidget(label("桌面工作台",9,False,True))
         brand.addLayout(name,1)
         navouter.addLayout(brand)
         navouter.addSpacing(21)
@@ -294,11 +295,18 @@ class Gallery(W.QMainWindow):
         self.nav.setIconSize(C.QSize(16,16))
         for name,icon in zip(self.PAGE_NAMES,("layers","settings","grid","panel","plus","sun")):
             item=W.QListWidgetItem(get_icon(icon),name)
-            item.setSizeHint(C.QSize(120,36))
+            item.setSizeHint(C.QSize(106,37))
             self.nav.addItem(item)
         navouter.addWidget(self.nav,1)
-        navouter.addWidget(label("  当前样件",8,True,True))
-        navouter.addWidget(label("  FIX–104   /   Rev C",10,True))
+        appearance = W.QFrame()
+        appearance.setObjectName("galleryAppearance")
+        appearance_layout = W.QVBoxLayout(appearance)
+        appearance_layout.setContentsMargins(2, 12, 2, 0)
+        appearance_layout.setSpacing(6)
+        appearance_layout.addWidget(label("外观", 9, True, True))
+        appearance_layout.addWidget(self.preset)
+        appearance_layout.addWidget(self.mode)
+        navouter.addWidget(appearance)
         split.addWidget(rail)
         self.rail=rail
         self.pages=W.QStackedWidget()
@@ -308,8 +316,14 @@ class Gallery(W.QMainWindow):
             self._add_page(factory(self))
         self.editor=Editor()
         self._add_page(self.editor)
-        split.addWidget(self.pages,1)
-        self.nav.currentRowChanged.connect(self.pages.setCurrentIndex)
+        document = W.QWidget()
+        document_layout = W.QVBoxLayout(document)
+        document_layout.setContentsMargins(0, 0, 0, 0)
+        document_layout.setSpacing(0)
+        document_layout.addWidget(tools)
+        document_layout.addWidget(self.pages, 1)
+        split.addWidget(document, 1)
+        self.nav.currentRowChanged.connect(self.select_page)
         self.nav.setCurrentRow(0)
         self._dock = None
         self.statusBar().setSizeGripEnabled(False)
@@ -325,7 +339,13 @@ class Gallery(W.QMainWindow):
     def resizeEvent(self,event):
         super().resizeEvent(event)
         if hasattr(self,"rail"):
-            self.rail.setFixedWidth(148 if self.width()<980 else 182)
+            self.rail.setFixedWidth(158 if self.width()<980 else 198)
+
+    def select_page(self, index):
+        """工具带随导航进入实际页面，离开检验单后不再显示其工件编号。"""
+        if 0 <= index < len(self.PAGE_NAMES):
+            self.pages.setCurrentIndex(index)
+            self.document_key.setText("工作空间    /    " + self.PAGE_NAMES[index])
 
     def _add_page(self,page):
         holder=W.QScrollArea()

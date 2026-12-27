@@ -52,7 +52,7 @@ QMdiSubWindow::title-bar { background: ${surface_alt}; color: ${text}; }
 
 /* Gallery 的工作区边界仅影响本库自己的命名对象，不给宿主 QWidget 通配设色。 */
 QFrame#galleryRail {
-    background: ${chrome}; border: 0; border-right: 1px solid ${hairline};
+    background: ${rail_surface}; border: 0; border-right: 1px solid ${hairline};
 }
 QLabel#galleryEmblem {
     background: ${surface}; border: 1px solid ${border}; border-bottom-color: ${control_edge};
@@ -67,17 +67,26 @@ QListWidget#galleryNavigation::item {
 }
 QListWidget#galleryNavigation::item:hover:!selected { background: ${hover}; }
 QListWidget#galleryNavigation::item:selected {
-    color: ${selected_text}; background: ${selected}; border-color: ${selected};
+    color: ${selected_text}; background: ${selected}; border-color: transparent;
+    border-left: ${select_marker}px solid ${select_edge};
 }
 QListWidget#galleryNavigation::item:selected:focus { border-color: ${focus}; }
 QToolBar#gallery_toolbar {
-    background: ${chrome}; spacing: 6px; border-bottom: 1px solid ${hairline}; padding: 3px 8px;
+    background: ${window}; spacing: 6px; border: 0; padding: 7px 20px 3px 20px;
 }
 QWidget#sindreWindowTitleBar { background: ${chrome}; }
-QFrame#gallerySheet, QFrame#galleryInspector {
-    color: ${text}; background: ${surface}; border: 1px solid ${border};
-    border-bottom-color: ${control_edge}; border-radius: ${panel_radius}px;
+/* 主视图与检验资料连续，参数是低一层的工具区；不把每种内容都装进同一种卡片。 */
+QFrame#gallerySheet { color: ${text}; background: ${surface}; border: 0; }
+QFrame#galleryInspector {
+    color: ${text}; background: ${panel_surface}; border: 0;
+    border-left: 1px solid ${hairline}; border-radius: 0;
 }
+QFrame#galleryAppearance { background: transparent; border: 0; border-top: 1px solid ${hairline}; }
+QLabel#galleryDocumentKey { color: ${muted}; }
+QListWidget#galleryNavigation[layoutDirection="1"]::item:selected {
+    border-left: 0; border-right: ${select_marker}px solid ${select_edge};
+}
+
 QSplitter#gallerySplit::handle { background: transparent; }
 QSplitter#gallerySplit::handle:hover { background: ${border}; }
 QToolButton[sindreRole="viewChoice"] {
@@ -92,8 +101,8 @@ QToolButton[sindreRole="viewChoice"]:focus { border-color: ${focus}; }
 QFrame#galleryViewPicker { background: ${surface_alt}; border: 1px solid ${hairline}; border-radius: ${panel_radius}px; }
 QFrame#galleryDivider { border: 0; background: ${hairline}; }
 QTableWidget#galleryRecords {
-    background: ${surface}; alternate-background-color: ${surface}; border: 1px solid ${border};
-    border-radius: ${radius}px; padding: 2px 0;
+    background: ${surface}; alternate-background-color: ${surface}; border: 0;
+    border-top: 1px solid ${hairline}; border-radius: 0; padding: 2px 0;
 }
 QTableWidget#galleryRecords::item { padding: 2px 10px; border: 0; border-bottom: 1px solid ${hairline}; }
 QTableWidget#galleryRecords QHeaderView::section { padding: 4px 10px; background: ${surface_alt}; }

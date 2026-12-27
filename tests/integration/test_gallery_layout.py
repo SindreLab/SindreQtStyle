@@ -294,3 +294,23 @@ def test_palette_empty_search_stays_editable_and_clear_restores_keyboard():
         empty_palette.close()
         set_theme("native")
         app.sendPostedEvents(None, C.QEvent.Type.DeferredDelete)
+
+
+def test_gallery_toolbar_follows_the_current_page_and_controls_stay_clickable():
+    """外观属于窗口，文档工具跟随页面；切页不显示上一页的文件名。"""
+    from sindreqtstyle import set_theme, show_gallery
+    app = W.QApplication.instance() or W.QApplication([])
+    set_theme("premium", mode="light", titlebar=False)
+    win = show_gallery()
+    try:
+        win.nav.setCurrentRow(1)
+        app.processEvents()
+        assert win.document_key.text().endswith(win.PAGE_NAMES[1])
+        assert win.pages.currentIndex() == 1
+        assert win.rail.isAncestorOf(win.preset) and win.rail.isAncestorOf(win.mode)
+        assert not win.toolbar.isAncestorOf(win.preset)
+        assert win.toolbar.actions() and win.preset.isVisible() and win.mode.isVisible()
+    finally:
+        win.close()
+        set_theme("native")
+        app.sendPostedEvents(None, C.QEvent.Type.DeferredDelete)

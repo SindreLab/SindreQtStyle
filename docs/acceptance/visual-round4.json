@@ -1,0 +1,423 @@
+{
+  "status": "candidate_for_human_visual_review_not_a_release",
+  "base": "5c50617a8fa3998c1761252846c84891434881f5",
+  "code_commit": "a0d8e2ef2872897e6dd0b86b8f1ebcba83b0a910",
+  "provenance": {
+    "source": "Qt QDialog/QWidget.grab from installed wheels, same host and fixture; no web or AI mockup",
+    "QPA": "offscreen",
+    "Python": "3.12.16",
+    "PySide6": "6.12.1",
+    "Qt": "6.12.1",
+    "screenshot_DPR": 1,
+    "locale": "zh_CN.UTF-8",
+    "native_fixture": "tests/visual/capture_native_settings.py",
+    "gallery_fixture": "python -m sindreqtstyle.widgets.gallery",
+    "wheel_hashes": {
+      "base": {
+        "name": "sindreqtstyle-0.1.0.dev0-py3-none-any.whl",
+        "sha256": "82baf3b8d0231f0ab900759b9fcd566ebe2591e4dc342052731a3731f782d11c"
+      },
+      "press-final": {
+        "name": "sindreqtstyle-0.1.0.dev0-py3-none-any.whl",
+        "sha256": "3cab2161ffbe542395c24c63a4ca4391cca04e3c5a9130dfc3ef0071a1128c41"
+      }
+    }
+  },
+  "images": {
+    "baseline": {
+      "modern-dark.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "a8e942656f9e9dd1634048cb451d671f06b7ba1711432a11eddea505dcb0b59c"
+      },
+      "modern-light.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "255b66aee76410293edb70d770ab044eaa64acc8551a8459c78c0c33d0fba502"
+      },
+      "premium-dark.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "30bceb7d19ba45cbe47a5431d13d39e10a66d21248d565f0f56b0dfa027498a1"
+      },
+      "premium-light.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "3c3708a2e980052711a3ee40bcb6f017e7a6aaf1b679ac225ef130639db69afa"
+      },
+      "studio-dark.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "c8b14c3bf82a4ecda3e5efa371a82b18bac39688b9cde6911292cfc6b80bc570"
+      },
+      "studio-light.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "b8ea9020013b726b2a20b422ebe6223ddb630b283bb553e55c9fe7aae1b6daae"
+      },
+      "workbench.png": {
+        "size_px": [
+          1280,
+          820
+        ],
+        "sha256": "246ba21a0a68ca3ca9c8c18bfb1e8ea94f7c603c9c8e46ced0a12fbc431d3c19"
+      }
+    },
+    "candidate": {
+      "buttons.png": {
+        "size_px": [
+          780,
+          304
+        ],
+        "sha256": "81de74287bcb196bf40600b42adc799af61d926253d844e737b3fcb56ef351f0"
+      },
+      "modern-dark.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "715d4da64809145884a5aa5305ca10c05e7823c54a6c24d8bec9d5fda352e249"
+      },
+      "modern-light.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "ed4abf11db2f0c0168677b3fe95ac55e96110828c52c4aa7440a943cadc51846"
+      },
+      "premium-dark.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "4f7bab5dc79025c83d157235a5460532fe344ea091457083c7e86592ffe49c38"
+      },
+      "premium-light.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "baac315604c491ddc0f8c9dfb9bf236c2bb40e91560b2bf1e39bdeb61bbac47c"
+      },
+      "studio-dark.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "f455e1386a7bef79dfc9b8ab9d6a27fe93154b535ed0edf76389ffbc43a4c29c"
+      },
+      "studio-light.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "055141c04cbaf23d017a733c1dfaf58cea4646193130ef63b459b19ed2a85d8a"
+      },
+      "workbench-premium-light.png": {
+        "size_px": [
+          1280,
+          820
+        ],
+        "sha256": "b45ba7ff4a091f25fdb7d0108c066c539ea370d66ab4b92c2f47fe3eda2a50a8"
+      },
+      "workbench-studio-dark.png": {
+        "size_px": [
+          1280,
+          820
+        ],
+        "sha256": "ac10efd01a1e160a688a7a5d6eeacf49b3119c5d4653e1752896e934920bd6e1"
+      }
+    },
+    "published": {
+      "r4-buttons.png": {
+        "size_px": [
+          780,
+          304
+        ],
+        "sha256": "81de74287bcb196bf40600b42adc799af61d926253d844e737b3fcb56ef351f0"
+      },
+      "r4-native-premium-light.png": {
+        "size_px": [
+          960,
+          650
+        ],
+        "sha256": "baac315604c491ddc0f8c9dfb9bf236c2bb40e91560b2bf1e39bdeb61bbac47c"
+      },
+      "r4-same-dialog.png": {
+        "size_px": [
+          984,
+          1420
+        ],
+        "sha256": "1dd263ac844f434d3334a3d46356dcdb468a641244f8dd964b4371df2b74af39"
+      },
+      "r4-six-presets.png": {
+        "size_px": [
+          1304,
+          1447
+        ],
+        "sha256": "db13c7b1f7e94b2d54206cca745910a6431050c445368f91845596ba49a950fc"
+      },
+      "r4-workbench.png": {
+        "size_px": [
+          1280,
+          820
+        ],
+        "sha256": "b45ba7ff4a091f25fdb7d0108c066c539ea370d66ab4b92c2f47fe3eda2a50a8"
+      }
+    }
+  },
+  "press_geometry": {
+    "premium-light": {
+      "size": [
+        138,
+        32
+      ],
+      "ink_rest_y": [
+        11,
+        21
+      ],
+      "ink_down_y": [
+        13,
+        23
+      ],
+      "travel_px": 2
+    },
+    "premium-dark": {
+      "size": [
+        138,
+        32
+      ],
+      "ink_rest_y": [
+        11,
+        21
+      ],
+      "ink_down_y": [
+        13,
+        23
+      ],
+      "travel_px": 2
+    },
+    "modern-light": {
+      "size": [
+        138,
+        32
+      ],
+      "ink_rest_y": [
+        11,
+        21
+      ],
+      "ink_down_y": [
+        12,
+        22
+      ],
+      "travel_px": 1
+    },
+    "studio-dark": {
+      "size": [
+        138,
+        26
+      ],
+      "ink_rest_y": [
+        8,
+        18
+      ],
+      "ink_down_y": [
+        9,
+        19
+      ],
+      "travel_px": 1
+    }
+  },
+  "regression": {
+    "passed": 151,
+    "skipped": 6,
+    "skips": "4 native Windows/DWM, 2 optional VTK",
+    "DPI_native_legibility_and_controls": {
+      "1": {
+        "passed": 34
+      },
+      "1.5": {
+        "passed": 34
+      },
+      "2": {
+        "passed": 34
+      }
+    }
+  },
+  "performance": {
+    "environment": {
+      "platform": "Linux",
+      "os_release": "6.18.64",
+      "machine": "x86_64",
+      "python": "3.12.16",
+      "pyside": "6.12.1",
+      "qt": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "commit": null
+    },
+    "scope": "real Qt client widgets, not native compositor UX certification",
+    "checks": {
+      "cold_theme_under_200ms": true,
+      "switch_p95_under_150ms": true,
+      "idle_cpu_delta_under_1pp": true,
+      "rss_delta_under_30MB": true,
+      "all_transients_destroyed": true,
+      "stability_1000_each": true
+    },
+    "import_ms": 18.43,
+    "cold_first_set_and_paint_ms": 72.027,
+    "warm_switch_raw_ms": [
+      37.663,
+      28.486,
+      30.735,
+      33.287,
+      28.708,
+      34.588,
+      33.631,
+      68.15,
+      29.783,
+      29.046,
+      32.769,
+      34.106,
+      35.651,
+      34.829,
+      44.035,
+      32.628,
+      30.763,
+      28.273,
+      33.76,
+      37.226,
+      28.233
+    ],
+    "warm_switch_p95_ms": 44.035,
+    "idle_seconds_per_sample": 2.0,
+    "idle_native_cpu_pct": [
+      0.0866,
+      0.4188,
+      0.3267
+    ],
+    "idle_theme_cpu_pct": [
+      0.0614,
+      0.2089,
+      0.2308
+    ],
+    "median_idle_cpu_delta_pp": -0.1178,
+    "rss_native_bytes": 66121728,
+    "rss_after_first_theme_bytes": 78118912,
+    "rss_delta_MB": 11.997,
+    "cycles_each": 1000,
+    "sampled_switch_rss_bytes": [
+      [
+        100,
+        79212544
+      ],
+      [
+        200,
+        79781888
+      ],
+      [
+        300,
+        80302080
+      ],
+      [
+        400,
+        80990208
+      ],
+      [
+        500,
+        81416192
+      ],
+      [
+        600,
+        81969152
+      ],
+      [
+        700,
+        82534400
+      ],
+      [
+        800,
+        83382272
+      ],
+      [
+        900,
+        84209664
+      ],
+      [
+        1000,
+        84742144
+      ]
+    ],
+    "sampled_dispose_rss_bytes": [
+      [
+        100,
+        85385216
+      ],
+      [
+        200,
+        85438464
+      ],
+      [
+        300,
+        85479424
+      ],
+      [
+        400,
+        85524480
+      ],
+      [
+        500,
+        85565440
+      ],
+      [
+        600,
+        85610496
+      ],
+      [
+        700,
+        85647360
+      ],
+      [
+        800,
+        85696512
+      ],
+      [
+        900,
+        85737472
+      ],
+      [
+        1000,
+        85778432
+      ]
+    ],
+    "undisposed_window_numbers": [],
+    "leak_claim": "review growth after warmup; no blanket pass",
+    "vtk": {
+      "status": "not_measured",
+      "reason": "dedicated real GPU run required"
+    }
+  },
+  "interpretation_limits": [
+    "Aesthetics not accepted by user",
+    "Linux offscreen is not physical Mac/Windows",
+    "No GPU/VTK/Snap/physical DWM/multi-monitor or accessibility certification",
+    "The single-host stability/timing observations are not a leak proof or guarantee on other machines."
+  ]
+}

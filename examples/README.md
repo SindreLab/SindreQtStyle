@@ -28,3 +28,9 @@ uv run python -m sindreqtstyle.widgets.gallery --page input --tab states --prese
 精简 Linux 系统若只显示方框而不是中文，先安装系统中文字体（如 Debian/Ubuntu 的 `fonts-noto-cjk`，或自行安装已获授权的 CJK 字体），然后重启 Gallery；本包遵从系统字体，不捆绑字体文件。
 
 无图形会话的 Linux 可设置 `QT_QPA_PLATFORM=offscreen` 得到真实 Qt 控件渲染；它不等于 X11/Wayland、系统标题栏或 GPU 实机验收。工作台“局部切换耗时”记录本机切换并抓取一帧的毫秒数，不代表跨平台性能达标，也不代替 VTK FPS 测试。
+
+### 原生偏好设置布局
+
+`uv run python examples/preferences_app.py --preset premium --mode light`
+
+演示合理的标题层级、侧栏和按语义约束字段宽度。无业务 QSS，使用原生 Qt 控件及可选的 panel 角色；颜色、密度、动效和标题栏可在本会话中真实应用，其余设置只是会话示例。

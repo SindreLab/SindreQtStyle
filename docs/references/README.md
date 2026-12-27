@@ -36,6 +36,14 @@
 - 三套预设不是三份布局：Modern 用中性底和冷蓝行动色，Premium 的表面更柔和、上下边缘有方向，Studio 保持紧凑、工具轮廓接近直角。默认 dark/light 和局部覆盖接口保持不变。
 - 检验图纸中的铝制法兰是 Gallery 为演示写的合成 QPainter 工件，不属于主题引擎的全局特效，也不是 VTK 性能证据。
 
+### 第四轮：原生窗口，不是卡片合集
+
+参考 [macOS 系统设置的真实窗口](https://support.apple.com/guide/mac-help/change-system-settings-mh15217/mac)，借鉴持续导航、内容分组标题和明确的主操作；参考 [Microsoft 原生 NavigationView 及示例图](https://learn.microsoft.com/windows/apps/develop/ui/controls/navigationview) 与 [Fluent 2 层高](https://fluent2.microsoft.design/elevation)，借鉴紧凑侧栏、选中定位和有方向的实体边缘。这些是设计推导，不是对系统窗口行为、原生材质或相似度的认证；没有复用原图或源码。
+
+另阅读 [Windows 设计的原生分层体验](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/layering)，将浅色普通按钮压低到一像素光边，并保留小面积选中方向。
+
+本库的一组对照，是在同一份没有业务 QSS 的普通 Qt 设置窗中只换 wheel；另有独立偏好设置示例，明确展示宿主布置有语义的短选择器及分组标题。还有一组单独看 Gallery 如何组织工具与工件。两种证据不可互相替代，详见[第四轮证据](../acceptance/visual-round4.md)。
+
 ## 同类工程技术阅读（非运行依赖）
 
 | 项目 | 可用于对照的问题 |

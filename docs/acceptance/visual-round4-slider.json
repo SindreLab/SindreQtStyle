@@ -1,0 +1,24 @@
+{
+  "revision_base": "37c04fac06f161e6ba54bea0f360679c0d5f5f79",
+  "wheel_sha256": "3c656e0506230085bd7c83741516ded290433bee55fa7c0646a8366133a30e52",
+  "tests_passed": 153,
+  "skipped": 6,
+  "DPI_native_controls_and_legibility": {
+    "1": 34,
+    "1.5": 34,
+    "2": 34
+  },
+  "premium_light_minimum_contrast": {
+    "before": 2.642,
+    "after": 3.176,
+    "panel_before": 2.893,
+    "panel_after": 3.478,
+    "rim_before": "#8C8F98",
+    "rim_after": "#7F8189"
+  },
+  "images": {
+    "r4-final-native-light.png": "9b97fb022322e008e8a0601d0b645e93d7a5ca64cb27f1fcf5374ac1a0a60560",
+    "r4-slider-outline.png": "152e5cbf42d49f4850b2137908cce3aec64a0b7f1b2c4c8b958758c51e0d2001"
+  },
+  "performance": "See previous visually refined installed-wheel measurement visual-round4-refined.json; final local change only once-derived light slider border color; no claim that old measured timing is the new wheel measurement."
+}
