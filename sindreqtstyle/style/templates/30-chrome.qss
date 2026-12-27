@@ -24,9 +24,21 @@ QToolBar::separator:horizontal { width: 1px; margin: 3px; background: ${border};
 QToolBar::separator:vertical { height: 1px; margin: 3px; background: ${border}; }
 QStatusBar { background: ${surface_alt}; color: ${muted}; border-top: 1px solid ${border}; }
 QStatusBar::item { border: 0; }
-QMainWindow::separator, QSplitter::handle { background: ${border}; }
-QMainWindow::separator:hover, QSplitter::handle:hover { background: ${accent}; }
-QDockWidget { color: ${text}; }
+/* 拖拽保持 Qt 原有命中区，只绘一根细线。停靠缝按线的方向，分割器按子页排列方向匹配。 */
+QMainWindow::separator, QSplitter::handle { background: ${window}; border: 0; }
+QMainWindow::separator:vertical, QSplitter::handle:horizontal { border-left: 1px solid ${hairline}; }
+QMainWindow::separator:horizontal, QSplitter::handle:vertical { border-top: 1px solid ${hairline}; }
+QMainWindow::separator:vertical:hover, QSplitter::handle:horizontal:hover { border-left-color: ${focus}; }
+QMainWindow::separator:horizontal:hover, QSplitter::handle:vertical:hover { border-top-color: ${focus}; }
+/* Fusion 计算纵向 handle 的 sizeHint 时会把新上缘额外计入高度。
+   从下侧盒模型扣回同一像素，不挤占宿主的两个子页。 */
+QSplitter::handle:vertical { margin-bottom: -1px; }
+/* 只为 Qt 自带的停靠栏提供主题图符，业务自定义 titleBarWidget 不变。 */
+QDockWidget {
+    color: ${text};
+    titlebar-close-icon: url("${icon_dir}/dock-close.svg");
+    titlebar-normal-icon: url("${icon_dir}/restore.svg");
+}
 QDockWidget::title { color: ${text}; background: ${surface_alt}; padding: 4px ${spacing}px; text-align: left; }
 QDockWidget::close-button:hover, QDockWidget::float-button:hover { background: ${hover}; }
 QDockWidget::close-button:pressed, QDockWidget::float-button:pressed { background: ${pressed}; }

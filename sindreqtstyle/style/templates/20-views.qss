@@ -51,7 +51,12 @@ QHeaderView::section:hover { background: ${hover}; color: ${text}; }
 QHeaderView::section:pressed, QHeaderView::section:checked { background: ${pressed}; color: ${text}; }
 QTableCornerButton::section { background: ${surface_alt}; border: 1px solid ${border}; }
 QListView::indicator, QTreeView::indicator, QTableView::indicator {
-    width: 14px; height: 14px; border: 1px solid ${border}; border-radius: 3px; background: ${surface};
+    width: 14px; height: 14px; border: 1px solid ${indicator_outline}; border-radius: 3px; background: ${surface};
+}
+/* 禁用行仍显示模型自己的 checked/partial 语义；只弱化不能操作的空框。 */
+QListView::indicator:unchecked:disabled, QTreeView::indicator:unchecked:disabled,
+QTableView::indicator:unchecked:disabled, QGroupBox::indicator:unchecked:disabled {
+    background: ${disabled}; border-color: ${border};
 }
 QListView::indicator:checked, QTreeView::indicator:checked, QTableView::indicator:checked {
     image: url("${on_accent_icon_dir}/check.svg"); background: ${accent}; border-color: ${accent};
@@ -127,7 +132,9 @@ QGroupBox::title {
 QGroupBox[title=""] { margin-top: 0; padding-top: ${spacing}px; }
 QGroupBox[flat="true"] { background: transparent; border-color: transparent; }
 QGroupBox::title:disabled { color: ${disabled_text}; }
-QGroupBox::indicator { width: 14px; height: 14px; background: ${surface}; border: 1px solid ${border}; border-radius: 3px; }
+/* 原生分组标题的行高可能比 16px 指示器小；给勾选标题留一个像素，避免顶边被裁掉。 */
+QGroupBox[checkable="true"]::title { top: 2px; }
+QGroupBox::indicator { width: 14px; height: 14px; background: ${surface}; border: 1px solid ${indicator_outline}; border-radius: 3px; }
 QGroupBox::indicator:checked { image: url("${on_accent_icon_dir}/check.svg"); border-color: ${accent}; background: ${accent}; }
 QFrame[sindreRole="panel"] {
     color: ${text}; background: ${panel_surface}; border: 1px solid ${panel_stroke}; border-radius: ${panel_curve}px;
