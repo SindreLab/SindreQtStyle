@@ -1,0 +1,50 @@
+{
+  "baseline_commit": "005962e522b58cb88f12d471e5eb5853c03e975f",
+  "baseline_wheel_sha256": "2eb3c29d97e8cb628ab39d1a89eb31f514e8876e324aae1a49cdeacf12b4575c",
+  "candidate_wheel_sha256": "31158b4c94057df74332c0ce38b52a9413e4dcd0783dce5f462c37cceb5142c7",
+  "python": "3.12.16",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "platform": "Linux x86_64",
+  "qpa": "offscreen",
+  "evidence_kind": "real Qt QWidget.grab client area, not physical display",
+  "scale": 1,
+  "pytest": {
+    "passed": 176,
+    "skipped": 6,
+    "failed": 0,
+    "warnings": 1,
+    "dpi": {
+      "100%": {
+        "passed": 17,
+        "failed": 0
+      },
+      "125%": {
+        "passed": 17,
+        "failed": 0
+      },
+      "150%": {
+        "passed": 17,
+        "failed": 0
+      },
+      "200%": {
+        "passed": 17,
+        "failed": 0
+      }
+    }
+  },
+  "known_separate_lifecycle_check": {
+    "baseline_exit": 139,
+    "candidate_exit": 139,
+    "reproduction": "original R5 eight native dock tests; then new QListView and QTest.qWait(40)",
+    "scope": "isolated pytest fixture/event-loop sequence; actual desktop user pathway not yet established"
+  },
+  "results": {
+    "modern-dark": {"baseline": {"selected": {"rect": [3,67,16,16],"inner": "#22252b","outer": "#303e54","contrast_inner": 3.562,"contrast_outer": 2.507,"outline_color": "#767a81"},"plain": {"rect": [3,7,16,16],"inner": "#22252b","outer": "#22252b","contrast_inner": 3.562,"contrast_outer": 3.562,"outline_color": "#767a81"},"frame": [743,491,1],"widths": [55,448,78,78,82],"has_focus": true},"candidate": {"selected": {"rect": [3,67,16,16],"inner": "#22252b","outer": "#303e54","contrast_inner": 5.032,"contrast_outer": 3.542,"outline_color": "#909499"},"plain": {"rect": [3,7,16,16],"inner": "#22252b","outer": "#22252b","contrast_inner": 3.562,"contrast_outer": 3.562,"outline_color": "#767a81"},"frame": [743,491,1],"widths": [55,448,78,78,82],"has_focus": true}},
+    "modern-light": {"baseline": {"selected": {"rect": [3,67,16,16],"inner": "#ffffff","outer": "#e3e6ef","contrast_inner": 3.902,"contrast_outer": 3.128,"outline_color": "#7f8185"},"plain": {"rect": [3,7,16,16],"inner": "#ffffff","outer": "#ffffff","contrast_inner": 3.902,"contrast_outer": 3.902,"outline_color": "#7f8185"},"frame": [743,491,1],"widths": [55,448,78,78,82],"has_focus": true},"candidate": {"selected": {"rect": [3,67,16,16],"inner": "#ffffff","outer": "#e3e6ef","contrast_inner": 3.902,"contrast_outer": 3.128,"outline_color": "#7f8185"},"plain": {"rect": [3,7,16,16],"inner": "#ffffff","outer": "#ffffff","contrast_inner": 3.902,"contrast_outer": 3.902,"outline_color": "#7f8185"},"frame": [743,491,1],"widths": [55,448,78,78,82],"has_focus": true}},
+    "premium-dark": {"baseline": {"selected": {"rect": [3,67,16,16],"inner": "#292c33","outer": "#394358","contrast_inner": 3.577,"contrast_outer": 2.537,"outline_color": "#7d8189"},"plain": {"rect": [3,7,16,16],"inner": "#292c33","outer": "#292c33","contrast_inner": 3.577,"contrast_outer": 3.577,"outline_color": "#7d8189"},"frame": [743,491,1],"widths": [55,448,78,78,82],"has_focus": true},"candidate": {"selected": {"rect": [3,67,16,16],"inner": "#292c33","outer": "#394358","contrast_inner": 5.005,"contrast_outer": 3.55,"outline_color": "#979ba1"},"plain": {"rect": [3,7,16,16],"inner": "#292c33","outer": "#292c33","contrast_inner": 3.577,"contrast_outer": 3.577,"outline_color": "#7d8189"},"frame": [743,491,1],"widths": [55,448,78,78,82],"has_focus": true}},
+    "premium-light": {"baseline": {"selected": {"rect": [3,67,16,16],"inner": "#ffffff","outer": "#d6dfef","contrast_inner": 4.058,"contrast_outer": 3.026,"outline_color": "#7c7e84"},"plain": {"rect": [3,7,16,16],"inner": "#ffffff","outer": "#ffffff","contrast_inner": 4.058,"contrast_outer": 4.058,"outline_color": "#7c7e84"},"frame": [743,491,1],"widths": [55,448,78,78,82],"has_focus": true},"candidate": {"selected": {"rect": [3,67,16,16],"inner": "#ffffff","outer": "#d6dfef","contrast_inner": 4.058,"contrast_outer": 3.026,"outline_color": "#7c7e84"},"plain": {"rect": [3,7,16,16],"inner": "#ffffff","outer": "#ffffff","contrast_inner": 4.058,"contrast_outer": 4.058,"outline_color": "#7c7e84"},"frame": [743,491,1],"widths": [55,448,78,78,82],"has_focus": true}},
+    "studio-dark": {"baseline": {"selected": {"rect": [3,67,16,16],"inner": "#242d2f","outer": "#274940","contrast_inner": 3.557,"contrast_outer": 2.51,"outline_color": "#778283"},"plain": {"rect": [3,7,16,16],"inner": "#242d2f","outer": "#242d2f","contrast_inner": 3.557,"contrast_outer": 3.557,"outline_color": "#778283"},"frame": [743,503,1],"widths": [55,448,78,78,82],"has_focus": true},"candidate": {"selected": {"rect": [3,67,16,16],"inner": "#242d2f","outer": "#274940","contrast_inner": 5.03,"contrast_outer": 3.55,"outline_color": "#949c9d"},"plain": {"rect": [3,7,16,16],"inner": "#242d2f","outer": "#242d2f","contrast_inner": 3.557,"contrast_outer": 3.557,"outline_color": "#778283"},"frame": [743,503,1],"widths": [55,448,78,78,82],"has_focus": true}},
+    "studio-light": {"baseline": {"selected": {"rect": [3,67,16,16],"inner": "#f8fafa","outer": "#d4e6e2","contrast_inner": 4.253,"contrast_outer": 3.441,"outline_color": "#717979"},"plain": {"rect": [3,7,16,16],"inner": "#f8fafa","outer": "#f8fafa","contrast_inner": 4.253,"contrast_outer": 4.253,"outline_color": "#717979"},"frame": [743,503,1],"widths": [55,448,78,78,82],"has_focus": true},"candidate": {"selected": {"rect": [3,67,16,16],"inner": "#f8fafa","outer": "#d4e6e2","contrast_inner": 4.253,"contrast_outer": 3.441,"outline_color": "#717979"},"plain": {"rect": [3,7,16,16],"inner": "#f8fafa","outer": "#f8fafa","contrast_inner": 4.253,"contrast_outer": 4.253,"outline_color": "#717979"},"frame": [743,503,1],"widths": [55,448,78,78,82],"has_focus": true}}
+  }
+}

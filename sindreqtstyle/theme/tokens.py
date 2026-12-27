@@ -284,6 +284,10 @@ def resolve(name, *, system_mode, system_font, **options):
     selected_surfaces = [t["selected"], t["rail_surface"], t["surface"]]
     edge_end = max(("#000000", "#FFFFFF"), key=lambda ink: min(contrast(ink, bg) for bg in selected_surfaces))
     t["select_edge"] = toward_readable(t["accent"], edge_end, selected_surfaces, 3.2)
+    # 深色选中行的背景比普通行更亮。空框须同时与行底及其自身填充可辨，
+    # 只增强此状态；浅色、普通行以及禁用/已勾选状态不改变。
+    t["selected_indicator_outline"] = (t["indicator_outline"] if light_mode else
+        toward_readable(t["indicator_outline"], edge_end, selected_surfaces, 3.55))
     if grouped and light_mode:
         # 浅色白芯在相邻托盘或侧栏底面上也必须看清；只加深短轮廓，不改变槽/强调色。
         thumb_surfaces = [t["window"], t["surface"], t["surface_alt"], t["rail_surface"],

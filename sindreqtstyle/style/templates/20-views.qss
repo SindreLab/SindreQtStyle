@@ -15,7 +15,9 @@ QComboBox QListView[viewMode="ListMode"] {
 }
 QAbstractItemView:focus { border-color: ${focus}; }
 QAbstractItemView:disabled { color: ${disabled_text}; background: ${disabled}; }
-QTableView { gridline-color: ${border}; }
+/* Qt 在表格外框内直接放置矩形表头和角按钮；上缘采用与边框
+   同宽的转角，避免原生子控件遮断焦点线。底部仍保留预设圆角。 */
+QTableView { gridline-color: ${border}; border-top-left-radius: 1px; border-top-right-radius: 1px; }
 QListView::item:hover:!selected, QTreeView::item:hover:!selected,
 QTableView::item:hover:!selected { background: ${hover}; }
 QAbstractItemView::item:selected { background: ${selected}; color: ${selected_text}; }
@@ -53,6 +55,8 @@ QTableCornerButton::section { background: ${surface_alt}; border: 1px solid ${bo
 QListView::indicator, QTreeView::indicator, QTableView::indicator {
     width: 14px; height: 14px; border: 1px solid ${indicator_outline}; border-radius: 3px; background: ${surface};
 }
+QListView::indicator:unchecked:selected:enabled, QTreeView::indicator:unchecked:selected:enabled,
+QTableView::indicator:unchecked:selected:enabled { border-color: ${selected_indicator_outline}; }
 /* 禁用行仍显示模型自己的 checked/partial 语义；只弱化不能操作的空框。 */
 QListView::indicator:unchecked:disabled, QTreeView::indicator:unchecked:disabled,
 QTableView::indicator:unchecked:disabled, QGroupBox::indicator:unchecked:disabled {

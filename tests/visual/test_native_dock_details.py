@@ -138,3 +138,95 @@ def test_separator_line_does_not_shrink_hit_area(app, orientation):
             assert any(contrast(color, background) > 1.1 for color in colors)
     finally:
         win.close()
+
+
+@pytest.mark.parametrize("preset", ("modern", "premium", "studio"))
+def test_dark_selected_empty_item_outline(app, preset):
+    """按原生选中行绘制，空框内外可辨；模型的勾选和键盘行为保持原语义。"""
+    set_theme(preset, mode="dark", animation="none", titlebar=False)
+    for cls in (W.QListView, W.QTreeView, W.QTableView):
+        view = cls()
+        model = G.QStandardItemModel(view)
+        for text in ("待检查", "待复核"):
+            item = G.QStandardItem(text)
+            item.setCheckable(True)
+            item.setEditable(False)
+            model.appendRow(item)
+        view.setModel(model)
+        view.setSelectionBehavior(W.QAbstractItemView.SelectionBehavior.SelectRows)
+        view.resize(520, 180)
+        view.show()
+        try:
+            view.activateWindow()
+            view.setFocus()
+            index = model.index(1, 0)
+            view.setCurrentIndex(index)
+            app.processEvents()
+            option = W.QStyleOptionViewItem()
+            view.initViewItemOption(option)
+            view.itemDelegateForIndex(index).initStyleOption(option, index)
+            option.rect = view.visualRect(index)
+            box = view.style().subElementRect(W.QStyle.SubElement.SE_ItemViewItemCheckIndicator, option, view)
+            center, colors = pixels(view.viewport(), box)
+            # 行底取真实选中像素而非默认窗底，取框上下的中段避开文字、圆角与左侧强调线。
+            _, above = pixels(view.viewport(), C.QRect(box.x()+4, box.top()-1, box.width()-8, 1))
+            _, below = pixels(view.viewport(), C.QRect(box.x()+4, box.bottom()+1, box.width()-8, 1))
+            outside = G.QColor(get_color("selected")).name()
+            nearest = min((above+below), key=lambda color: sum(abs(a-b) for a,b in zip(
+                G.QColor(outside).getRgb()[:3], G.QColor(color).getRgb()[:3])))
+            assert sum(abs(a-b) for a,b in zip(G.QColor(outside).getRgb()[:3],
+                                                G.QColor(nearest).getRgb()[:3])) <= 12
+            assert sum(n for color,n in colors.items()
+                       if min(contrast(color, center), contrast(color, nearest)) >= 3) >= 4
+            assert view.selectionModel().isSelected(index)
+            QTest.mouseClick(view.viewport(), C.Qt.MouseButton.LeftButton, pos=box.center())
+            assert model.item(1).checkState() == C.Qt.CheckState.Checked
+            QTest.keyClick(view, C.Qt.Key.Key_Space)
+            assert model.item(1).checkState() == C.Qt.CheckState.Unchecked
+        finally:
+            view.close()
+
+
+@pytest.mark.parametrize("preset", ("modern", "premium", "studio"))
+@pytest.mark.parametrize("mode", ("light", "dark"))
+def test_table_focus_outline_meets_native_headers(app, preset, mode):
+    """原生表头不遮断顶部焦点线；表格列宽和无边框宿主不为美化而改变。"""
+    set_theme(preset, mode=mode, animation="none", titlebar=False)
+    view = W.QTableWidget(5, 3)
+    view.setHorizontalHeaderLabels(["编号", "测项", "数值"])
+    view.setColumnWidth(0, 110)
+    view.setColumnWidth(1, 130)
+    view.setColumnWidth(2, 140)
+    view.resize(320, 180)
+    view.show()
+    try:
+        view.activateWindow()
+        view.setFocus()
+        app.processEvents()
+        assert view.hasFocus()
+        for direction in (C.Qt.LayoutDirection.LeftToRight, C.Qt.LayoutDirection.RightToLeft):
+            view.setLayoutDirection(direction)
+            view.verticalHeader().setVisible(direction == C.Qt.LayoutDirection.LeftToRight)
+            view.horizontalScrollBar().setValue(1)
+            app.processEvents()
+            im = view.grab().toImage()
+            dpr = im.devicePixelRatio()
+            focus = G.QColor(get_color("focus")).name()
+            # 外框两个上角从 2px 处起已经连续；1px 的抗锯齿角点不作纯色约束。
+            # 用逻辑坐标比较边缘像素，避免分数 DPR 时误测外部一行。
+            def matches(x, y):
+                return im.pixelColor(x, y).name() == focus
+            start, end = round(2*dpr), round(7*dpr)
+            for edge in (lambda k: (k,0), lambda k: (0,k),
+                         lambda k: (im.width()-k-1,0), lambda k: (im.width()-1,k)):
+                assert sum(matches(*edge(k)) for k in range(start,end)) >= max(2,end-start-1)
+            assert [view.columnWidth(i) for i in range(3)] == [110,130,140]
+            assert view.frameWidth() == 1
+        view.setFrameShape(W.QFrame.Shape.NoFrame)
+        # Qt 的属性选择器匹配在 polish 时生效；模拟重新切换主题后的正常宿主状态。
+        set_theme("native")
+        set_theme(preset, mode=mode, animation="none", titlebar=False)
+        assert view.frameWidth() == 0
+        assert [view.columnWidth(i) for i in range(3)] == [110,130,140]
+    finally:
+        view.close()

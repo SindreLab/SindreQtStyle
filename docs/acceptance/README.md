@@ -56,3 +56,5 @@ uv run --with vtk==9.3.1 python tests/performance/bench.py --vtk --cycles 1000 -
 明确提交、构建产物、复现命令、实测环境、原始 JSON/PNG、在该环境的失败与回退。不要上传机器环境变量、用户名、私有路径或真实业务数据。用于 Windows 窗框、Snap、多屏、原生对话框的证据应来自实际桌面，不是 QWidget.grab() 得到的只有客户区的截图。
 
 [第五轮：普通原生业务窗口的停靠、分隔与复选细节](visual-round5.md)
+
+[第六轮：选中行空框与表头焦点线的交接](visual-round6.md)
