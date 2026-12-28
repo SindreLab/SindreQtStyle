@@ -7,7 +7,7 @@ import sys
 
 from PySide6.QtCore import QLocale, QObject, QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QFont, QFontDatabase, QPalette, QRawFont
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QStyle
 from shiboken6 import isValid
 
 from ..style.engine import ItemLayoutRefresh, style_sheet
@@ -89,6 +89,7 @@ class ThemeManager(QObject):
         self.motion = None
         self.item_layout = ItemLayoutRefresh(app)
         self.applied_qss = None
+        self.narrow_dock_separators = False
         self.pending_mode_refresh = False
         self.restoring_transaction = False
         installed_simplified_sans.cache_clear()
@@ -146,6 +147,13 @@ class ThemeManager(QObject):
                 self.themeChanged.emit()
             return
         stylesheet = style_sheet(tokens)
+        # Cocoa 等原生样式可能只留一个像素，连描边两侧的拖动区也没有。
+        # 仅在接管前量一次，换肤时不把主题自身的尺寸当成宿主的原始值。
+        if self.saved is None:
+            extent = self.app.style().pixelMetric(QStyle.PixelMetric.PM_DockWidgetSeparatorExtent)
+            self.narrow_dock_separators = 0 < extent < 3
+        if self.narrow_dock_separators:
+            stylesheet += "\nQMainWindow::separator { width: 4px; height: 4px; }"
         # 旧业务样式放在末尾，避免全局主题夺走应用的特定规则。
         if baseline[2]:
             stylesheet += "\n" + baseline[2]

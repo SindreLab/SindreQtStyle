@@ -283,12 +283,20 @@ def test_titlebar_real_hover_obeys_policy(rig, mode, easing, duration):
     host.show()
     QApplication.processEvents()
     button = get_titlebar(host).controls["close"]
-    point = QPointF(button.rect().center())
-    def enter():
-        QApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
-        QApplication.sendEvent(button, QEnterEvent(point, point, QPointF(button.mapToGlobal(point.toPoint()))))
-    enter()
+    # 首次显示时，平台可能已派发真实 Enter。先让离开动画到达终点，
+    # 避免在仍为 1 的悬停强度上重复 Enter，误判无需重播的动画。
+    clock = QElapsedTimer()
+    clock.start()
+    while not button.isVisible() and clock.elapsed() < 1000:
+        QTest.qWait(10)
+    assert button.isVisible() and button.isEnabled()
     running = QAbstractAnimation.State.Running
+    QApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
+    if button.transition.state() == running:
+        button.transition.setCurrentTime(button.transition.duration())
+    assert button.level == 0. and button.transition.state() != running
+    point = QPointF(button.rect().center())
+    QApplication.sendEvent(button, QEnterEvent(point, point, QPointF(button.mapToGlobal(point.toPoint()))))
     assert (button.transition.state() == running) == bool(duration)
     if duration:
         assert button.transition.duration() == duration and button.transition.easingCurve().type() == easing

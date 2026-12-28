@@ -24,7 +24,7 @@ QToolBar::separator:horizontal { width: 1px; margin: 3px; background: ${border};
 QToolBar::separator:vertical { height: 1px; margin: 3px; background: ${border}; }
 QStatusBar { background: ${surface_alt}; color: ${muted}; border-top: 1px solid ${border}; }
 QStatusBar::item { border: 0; }
-/* 拖拽保持 Qt 原有命中区，只绘一根细线。停靠缝按线的方向，分割器按子页排列方向匹配。 */
+/* 只绘一根细线。过窄的停靠缝由主题管理器补足，QSplitter 保留原有命中区。 */
 QMainWindow::separator, QSplitter::handle { background: ${window}; border: 0; }
 QMainWindow::separator:vertical, QSplitter::handle:horizontal { border-left: 1px solid ${hairline}; }
 QMainWindow::separator:horizontal, QSplitter::handle:vertical { border-top: 1px solid ${hairline}; }
