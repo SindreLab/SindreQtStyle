@@ -278,18 +278,24 @@ def test_titlebar_real_hover_obeys_policy(rig, mode, easing, duration):
     from PySide6.QtCore import QAbstractAnimation, QPointF
     from PySide6.QtGui import QEnterEvent
     from sindreqtstyle import get_titlebar
-    host, _, policy = rig
-    set_theme("premium", mode="light", animation=mode)
-    host.show()
+    host, layout, policy = rig
+    # 测试对象是带关闭按钮的普通窗口。不要依赖平台为空布局计算的最小尺寸
+    # 或上一例对话框关闭时尚未处理的窗口事件。
     QApplication.processEvents()
-    button = get_titlebar(host).controls["close"]
+    host.setWindowTitle("Caption feedback")
+    host.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, True)
+    layout.addWidget(QPushButton("Content"))
+    host.resize(480, 260)
+    set_theme("premium", mode="light", animation=mode)
+    host.showNormal()
+    assert QTest.qWaitForWindowExposed(host, 3000), (host.isVisible(), host.windowState())
+    bar = get_titlebar(host)
+    button = bar.controls["close"]
+    assert button.isVisible() and button.isEnabled(), (
+        host.isVisible(), host.windowFlags(), host.windowState(), bar.isVisible(), button.isHidden()
+    )
     # 首次显示时，平台可能已派发真实 Enter。先让离开动画到达终点，
     # 避免在仍为 1 的悬停强度上重复 Enter，误判无需重播的动画。
-    clock = QElapsedTimer()
-    clock.start()
-    while not button.isVisible() and clock.elapsed() < 1000:
-        QTest.qWait(10)
-    assert button.isVisible() and button.isEnabled()
     running = QAbstractAnimation.State.Running
     QApplication.sendEvent(button, QEvent(QEvent.Type.Leave))
     if button.transition.state() == running:
