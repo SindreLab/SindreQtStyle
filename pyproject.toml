@@ -4,14 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sindreqtstyle"
-version = "0.1.0.dev0"
-description = "Reversible, application-wide themes for native PySide6 widgets."
+version = "0.1.0.dev1"
+description = "Reversible application-wide themes for PySide6 and PyQt5 widgets."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["PySide6>=6.8,<7"]
+
+[project.optional-dependencies]
+pyside6 = ["PySide6>=6.8,<7"]
+pyqt5 = ["PyQt5>=5.15.10,<5.16"]
 
 [dependency-groups]
-dev = ["pytest>=8.3,<10", "psutil>=6,<8"]
+dev = ["PySide6>=6.8,<7", "pytest>=8.3,<10", "psutil>=6,<8"]
+
+[tool.uv]
+# Windows 与 Linux 的 Qt 5 二进制包发布版本不同，锁文件需按平台解析。
+constraint-dependencies = ["PyQt5-Qt5==5.15.2; sys_platform == 'win32'"]
 
 [tool.setuptools.packages.find]
 include = ["sindreqtstyle", "sindreqtstyle.*"]

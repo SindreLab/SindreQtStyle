@@ -1,6 +1,5 @@
 """保护 macOS 已与系统标题栏融合的应用，以及原生文档 sheet。"""
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog, QMainWindow
+from sindreqtstyle._qt import QDialog, QMainWindow, Qt
 
 
 def requires_native_frame(window) -> bool:

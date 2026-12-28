@@ -2,19 +2,24 @@
 from __future__ import annotations
 
 import ctypes
-from ctypes import wintypes
-from copy import deepcopy
 import os
 import sys
+from copy import deepcopy
+from ctypes import wintypes
 from functools import lru_cache
 
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
-from PySide6.QtGui import QPlatformSurfaceEvent
-from PySide6.QtWidgets import QApplication, QWidget
-from shiboken6 import isValid
+from sindreqtstyle._qt import (
+    QApplication,
+    QEvent,
+    QObject,
+    QPlatformSurfaceEvent,
+    Qt,
+    QWidget,
+    Signal,
+    is_valid,
+)
 
 from ..frameless import has_native_surface
-
 
 DWMWA_NCRENDERING_ENABLED = 1
 DWMWA_SYSTEMBACKDROP_TYPE = 38
@@ -113,19 +118,20 @@ def is_own_top_level(hwnd):
 def current_handle(window):
     """只读取已创建的 Qt HWND，不因检测而把 QWidget 变成原生控件。
 
-    QWidget.internalWinId() 在 Qt 已展示的受管宿主上可能仍为零。此时只能在
+    PyQt5 不公开 internalWinId()，PySide6 在已展示的宿主上也可能返回零。此时只能在
     QWindow 已存在、顶层且 Qt 合成器已实际 expose 的条件下读其平台 id。
     QWindow.winId() 只在平台窗口未创建时才会创建它；expose 是已创建的证据。
     未显示或不再 expose 时不走此路径，也不用可能返回父 HWND 的 effectiveWinId。
     """
     if (sys.platform != "win32" or QApplication.platformName() != "windows"
-            or not isinstance(window, QWidget) or not isValid(window) or not window.isWindow()):
+            or not isinstance(window, QWidget) or not is_valid(window) or not window.isWindow()):
         return 0
-    widget_id = int(window.internalWinId() or 0)
+    internal_id = getattr(window, "internalWinId", None)
+    widget_id = int(internal_id() or 0) if internal_id else 0
     if widget_id and is_own_top_level(widget_id):
         return widget_id
     surface = window.windowHandle()
-    if (not window.isVisible() or surface is None or not isValid(surface)
+    if (not window.isVisible() or surface is None or not is_valid(surface)
             or not surface.isTopLevel() or not surface.isVisible() or not surface.isExposed()):
         return 0
     hwnd = int(surface.winId() or 0)
@@ -181,7 +187,7 @@ class WindowEffects(QObject):
     def bind_surface(self):
         """记录已验证 HWND 对应的确切 QWindow，并观察其真实平台表面生命周期。"""
         surface = self.window.windowHandle()
-        if surface is None or not isValid(surface) or not surface.isTopLevel():
+        if surface is None or not is_valid(surface) or not surface.isTopLevel():
             return
         if self.bound_surface is surface:
             return
@@ -192,7 +198,7 @@ class WindowEffects(QObject):
 
     def unbind_surface(self):
         surface, self.bound_surface = self.bound_surface, None
-        if surface is not None and isValid(surface):
+        if surface is not None and is_valid(surface):
             if self.bound_destroyed:
                 QObject.disconnect(self.bound_destroyed)
             surface.removeEventFilter(self)
@@ -231,8 +237,8 @@ class WindowEffects(QObject):
         if live:
             return live
         surface = self.bound_surface
-        if (self.hwnd and surface is not None and isValid(surface)
-                and isValid(self.window) and self.window.windowHandle() is surface
+        if (self.hwnd and surface is not None and is_valid(surface)
+                and is_valid(self.window) and self.window.windowHandle() is surface
                 and is_own_top_level(self.hwnd)):
             return self.hwnd
         return 0
@@ -261,8 +267,8 @@ class WindowEffects(QObject):
             out = self.initial_status("none", "none")
             outstanding = self.frame_applied or self.backdrop_applied is not None
             surface = self.bound_surface
-            ambiguous = (not hwnd and surface is not None and isValid(surface)
-                         and isValid(self.window) and self.window.windowHandle() is surface)
+            ambiguous = (not hwnd and surface is not None and is_valid(surface)
+                         and is_valid(self.window) and self.window.windowHandle() is surface)
             if outstanding:
                 out["shadow"] = "failed" if self.frame_applied else out["shadow"]
                 out["backdrop"] = "failed" if self.backdrop_applied is not None else out["backdrop"]

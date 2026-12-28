@@ -11,9 +11,11 @@ from typing import NamedTuple
 import sindreqtstyle as ss
 from art import AA, EMPTY, NO, A, P, Preview, Q, Qt, R, Rail, Swatch, file_icon, icon
 from design import NAMES, Theme, apply, mix, preset, stylesheet
-from PySide6 import QtCore as C
-from PySide6 import QtGui as G
-from PySide6 import QtWidgets as W
+from sindreqtstyle._qt import QShortcut, font_families, icon_pixmap, watch_scheme
+from sindreqtstyle._qt import QtCore as C
+from sindreqtstyle._qt import QtGui as G
+from sindreqtstyle._qt import QtWidgets as W
+from sindreqtstyle.theme.manager import manager
 from sindreqtstyle.widgets.components import Switch
 
 
@@ -80,12 +82,21 @@ def line(w=None, margin=(0, 0, 0, 0), gap=0):
     return box(w, margin, gap, True)
 
 
+# Qt 5 和 Qt 6 的字重数值范围不同，示例按语义映射设计字重。
+FONT_WEIGHTS = {
+    400: G.QFont.Weight.Normal,
+    500: G.QFont.Weight.Medium,
+    600: G.QFont.Weight.DemiBold,
+    700: G.QFont.Weight.Bold,
+}
+
+
 def font(o, size=14, weight=400, en=False):
     f = o.font()
-    if en and "Segoe UI" in G.QFontDatabase.families():
+    if en and "Segoe UI" in font_families():
         f.setFamily("Segoe UI")
     f.setPixelSize(size)
-    f.setWeight(G.QFont.Weight(weight))
+    f.setWeight(FONT_WEIGHTS[weight])
     o.setFont(f)
     return o
 
@@ -177,9 +188,7 @@ def configure_caption(win, t):
             bar.row.insertWidget(0, bar.exampleBrand)
             bar.row.setSpacing(3)
         bar.exampleBrand.setPixmap(
-            icon("brand", t["accent"], 26).pixmap(
-                C.QSize(26, 26), win.devicePixelRatioF()
-            )
+            icon_pixmap(icon("brand", t["accent"], 26), C.QSize(26, 26), win.devicePixelRatioF())
         )
         bg = G.QLinearGradient(0, 0, t.sidebar_width, 0)
         bg.setColorAt(0, Q(t["rail"]))
@@ -224,7 +233,7 @@ def init(app):
         "Noto Sans CJK SC",
         "Source Han Sans SC",
     ]:
-        if fam in G.QFontDatabase.families():
+        if fam in font_families():
             f = G.QFont(fam)
             f.setPixelSize(14)
             f.setHintingPreference(G.QFont.HintingPreference.PreferNoHinting)
@@ -262,11 +271,11 @@ class ShowcaseWindow(W.QMainWindow):
         self._busy = False
         self.retheme()
         self.baseline = self.settings()
-        W.QApplication.styleHints().colorSchemeChanged.connect(self.system_changed)
+        watch_scheme(W.QApplication.styleHints(), self.system_changed)
         self.go(Page.APPEARANCE)
-        G.QShortcut(G.QKeySequence("Ctrl+E"), self, activated=self.export)
-        G.QShortcut(G.QKeySequence("Ctrl+F"), self, activated=self.find)
-        G.QShortcut(
+        QShortcut(G.QKeySequence("Ctrl+E"), self, activated=self.export)
+        QShortcut(G.QKeySequence("Ctrl+F"), self, activated=self.find)
+        QShortcut(
             G.QKeySequence("Ctrl+,"), self, activated=lambda: self.go(Page.APPEARANCE)
         )
 
@@ -503,7 +512,7 @@ class ShowcaseWindow(W.QMainWindow):
         mode = self.mode
         dark = mode == "dark" or (
             mode == "system"
-            and W.QApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
+            and manager().system_mode() == "dark"
         )
         accent = preset(self.name)["dark" if dark else "light"]["accent"]
         wells = [accent] + (
@@ -772,7 +781,7 @@ class ShowcaseWindow(W.QMainWindow):
                     item.setIcon(file_icon(entry.extension, t))
                 f = G.QFont(self.font())
                 f.setPixelSize(round((15 if j == 0 else 14) * factor))
-                if j == 2 and "Segoe UI" in G.QFontDatabase.families():
+                if j == 2 and "Segoe UI" in font_families():
                     f.setFamily("Segoe UI")
                 item.setFont(f)
                 if j:
@@ -878,9 +887,7 @@ class Export(W.QDialog):
         tile.setFixedSize(46, 46)
         ico = W.QLabel()
         ico.setPixmap(
-            icon("export", t["navink"], 24).pixmap(
-                C.QSize(24, 24), self.devicePixelRatioF()
-            )
+            icon_pixmap(icon("export", t["navink"], 24), C.QSize(24, 24), self.devicePixelRatioF())
         )
         box(tile).addWidget(ico, 0, A.AlignCenter)
         title.addWidget(tile)

@@ -9,7 +9,7 @@ from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
 
-from PySide6.QtGui import QColor
+from sindreqtstyle._qt import QColor
 
 ROOT = Path(__file__).resolve().parents[1]
 OPTIONS = {

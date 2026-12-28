@@ -24,9 +24,11 @@ if __name__ == "__main__":
     )
     import sindreqtstyle as ss
     from design import NAMES, apply, preset
-    from PySide6 import QtCore as C
-    from PySide6 import QtWidgets as W
-    from PySide6.QtTest import QTest
+    from sindreqtstyle._qt import PYQT5, QtCore as C, QtWidgets as W
+    if PYQT5:
+        from PyQt5.QtTest import QTest
+    else:
+        from PySide6.QtTest import QTest
     from showcase import Page, ShowcaseWindow, init
 
     C.QLocale.setDefault(C.QLocale("zh_CN"))

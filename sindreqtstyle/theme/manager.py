@@ -2,18 +2,30 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
 import sys
+from functools import lru_cache
 
-from PySide6.QtCore import QLocale, QObject, QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QFont, QFontDatabase, QPalette, QRawFont
-from PySide6.QtWidgets import QApplication, QStyle
-from shiboken6 import isValid
+from sindreqtstyle._qt import (
+    QApplication,
+    QFont,
+    QFontDatabase,
+    QLocale,
+    QObject,
+    QPalette,
+    QRawFont,
+    QStyle,
+    QThread,
+    Signal,
+    color_scheme,
+    defer,
+    font_families,
+    is_valid,
+    watch_scheme,
+)
 
 from ..style.engine import ItemLayoutRefresh, style_sheet
 from .palette import make_palette
 from .tokens import CUSTOM, choice, presets, resolve, validate
-
 
 # 各平台常见的简中 UI 无衬线；只查询本机已经安装的字体，不注册或下载字体。
 SC_WINDOWS = ("Microsoft YaHei UI", "微软雅黑 UI", "Microsoft YaHei", "微软雅黑", "DengXian", "等线")
@@ -29,7 +41,7 @@ def installed_simplified_sans():
     groups = ((SC_WINDOWS, SC_MAC, SC_OTHER) if sys.platform == "win32" else
               (SC_MAC, SC_OTHER, SC_WINDOWS) if sys.platform == "darwin" else
               (SC_OTHER, SC_WINDOWS, SC_MAC))
-    installed = {name.casefold(): name for name in QFontDatabase.families()}
+    installed = {name.casefold(): name for name in font_families()}
     for group in groups:
         for candidate in group:
             family = installed.get(candidate.casefold())
@@ -60,14 +72,15 @@ def default_ui_font(baseline):
         # 简中 UI 的汉字和西文沿用同一族的度量；罕见字、符号仍可回退到原系统栈。
         # ContextFontMerging 按上下文选择覆盖更多字的回退字体，而非逐字拼凑字面。
         font.setFamilies([family, *(f for f in families if f.casefold() != family.casefold())])
-        font.setStyleStrategy(font.styleStrategy() | QFont.StyleStrategy.ContextFontMerging)
+        if hasattr(QFont.StyleStrategy, "ContextFontMerging"):
+            font.setStyleStrategy(font.styleStrategy() | QFont.StyleStrategy.ContextFontMerging)
     return font
 
 
 def current_app():
     app = QApplication.instance()
     if not isinstance(app, QApplication):
-        raise RuntimeError("Create a PySide6.QtWidgets.QApplication before using SindreQtStyle.")
+        raise RuntimeError("Create a QApplication with PySide6 or PyQt5 before using SindreQtStyle.")
     if QThread.currentThread() != app.thread():
         raise RuntimeError("Theme and window operations must run on the Qt GUI thread.")
     return app
@@ -94,13 +107,13 @@ class ThemeManager(QObject):
         self.restoring_transaction = False
         installed_simplified_sans.cache_clear()
         app.fontDatabaseChanged.connect(installed_simplified_sans.cache_clear)
-        app.styleHints().colorSchemeChanged.connect(self.system_changed)
+        watch_scheme(app.styleHints(), self.system_changed)
 
     def system_changed(self, *_):
         # 等平台处理完同一个事件的调色板更新；合并同步多次信号。
         if self.saved is not None and self.config.get("mode") == "system" and not self.pending_mode_refresh:
             self.pending_mode_refresh = True
-            QTimer.singleShot(0, self, self.refresh_system)
+            defer(self, self.refresh_system)
 
     def refresh_system(self):
         self.pending_mode_refresh = False
@@ -108,11 +121,10 @@ class ThemeManager(QObject):
             self.apply(**self.request)
 
     def system_mode(self):
-        scheme = self.app.styleHints().colorScheme()
-        if scheme == Qt.ColorScheme.Dark:
-            return "dark"
-        if scheme == Qt.ColorScheme.Light:
-            return "light"
+        scheme = color_scheme(self.app.styleHints())
+        if scheme:
+            return scheme
+        # Qt 5 没有 colorScheme 接口。换肤后继续读接管前的调色板，避免明暗反复切换。
         palette = self.app.palette() if self.saved is None else self.saved[0]
         return "dark" if palette.color(QPalette.ColorRole.Window).lightness() < 128 else "light"
 
@@ -211,7 +223,7 @@ def manager():
     """按 QApplication 隔离状态，无后台轮询或全局窗口对象列表。"""
     app = current_app()
     result = getattr(app, "_sindreQtStyleManager", None)
-    if result is None or not isValid(result):
+    if result is None or not is_valid(result):
         result = ThemeManager(app)
         setattr(app, "_sindreQtStyleManager", result)
     return result

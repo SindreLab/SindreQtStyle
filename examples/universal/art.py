@@ -1,10 +1,10 @@
 """示例的独立线性图标、主题缩略图与蓝色材质。所有绘制仅依赖 Qt。"""
 
 from design import mix
-from PySide6 import QtCore as C
-from PySide6 import QtGui as G
-from PySide6 import QtSvg
-from PySide6 import QtWidgets as W
+from sindreqtstyle._qt import QtCore as C
+from sindreqtstyle._qt import QtGui as G
+from sindreqtstyle._qt import QtSvg
+from sindreqtstyle._qt import QtWidgets as W
 
 Qt = C.Qt
 A = Qt.AlignmentFlag

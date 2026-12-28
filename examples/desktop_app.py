@@ -1,11 +1,20 @@
 """一行主题接入已有桌面应用：原生表单、校验、记录表格和状态栏。"""
 
-from PySide6.QtWidgets import (
-    QApplication, QDoubleSpinBox, QFormLayout, QHeaderView, QLabel, QLineEdit,
-    QMainWindow, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
-)
-
 from sindreqtstyle import set_theme
+from sindreqtstyle._qt import (
+    QApplication,
+    QDoubleSpinBox,
+    QFormLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 
 class InspectionDesk(QMainWindow):
@@ -58,4 +67,3 @@ if __name__ == "__main__":
     window = InspectionDesk()
     window.show()
     raise SystemExit(app.exec())
-

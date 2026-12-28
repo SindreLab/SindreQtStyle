@@ -1,6 +1,6 @@
 """实际 QApplication/工作台交互；无窗口管理器时不声称覆盖平台原生行为。"""
 
-from PySide6 import QtCore as C, QtWidgets as W
+from sindreqtstyle._qt import PYQT5, QtCore as C, QtWidgets as W
 
 from sindreqtstyle import get_theme, set_theme, show_gallery, show_theme_editor
 from sindreqtstyle.widgets import CommandPalette, RangeSlider, SegmentedControl, Switch
@@ -63,7 +63,10 @@ def test_optional_widgets_use_native_semantics():
 def test_gallery_native_compare_in_child_process():
     """实际执行“原生对照”，确认两次独立渲染都返回且结果可导出。"""
     import time
-    from PySide6.QtTest import QTest
+    if PYQT5:
+        from PyQt5.QtTest import QTest
+    else:
+        from PySide6.QtTest import QTest
     app=W.QApplication.instance() or W.QApplication([])
     set_theme("studio",mode="dark")
     window=show_gallery()

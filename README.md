@@ -1,12 +1,12 @@
 # SindreQtStyle
 
-给已有的 **PySide6 Widgets** 应用换主题，不必改窗口继承关系，也不用换掉按钮和输入框。Modern 适合普通桌面工具；Premium 强调材质与反馈；Studio 为工具栏和三维工作区留出更多空间。
+给已有的 **PySide6 或 PyQt5 Widgets** 应用换主题，不必改窗口继承关系，也不用换掉按钮和输入框。Modern 适合普通桌面工具；Premium 强调材质与反馈；Studio 为工具栏和三维工作区留出更多空间。
 
 **当前是开发预览，不是 V1.0 正式版。** [研发及验收范围](docs/design/v1-plan.md) 区分设计目标和实测结果。本项目不会发布或改动你的应用。
 
 ## 先看实际效果
 
-三套通用主题都支持浅色、深色和跟随系统。下面的 Premium 示例把设置、文件列表和导出对话框放在同一套界面里。图中内容为合成数据，截图来自运行中的 PySide6。
+三套通用主题都支持浅色、深色和自动明暗。下面的 Premium 示例把设置、文件列表和导出对话框放在同一套界面里。图中内容为合成数据，截图来自运行中的 PySide6。
 
 ![Premium 浅色，设置页与主题选择](docs/screenshots/universal/premium-light-settings.png)
 
@@ -31,20 +31,39 @@ uv run python examples/universal/showcase.py --theme premium
 uv run python -c "from sindreqtstyle import show_gallery; show_gallery()"
 ```
 
-正式运行时仅依赖 PySide6；本库不需要编译 C++。Gallery 是真实 Qt 应用，不是网页演示。
+以上命令使用默认开发环境 PySide6。只使用 PyQt5 时，在仓库根目录运行以下命令。加上 `--no-dev` 可避免装入开发环境的 PySide6。
+
+```sh
+uv run --locked --no-dev --extra pyqt5 --python 3.12 python examples/universal/showcase.py --theme premium
+```
+
+## 接入已有项目
+
+需要 Python 3.12 或以上版本。将源码目录当作本地包安装，按应用使用的绑定选择一条命令。已有兼容的绑定时，也可以直接安装本库的 wheel。
+
+```sh
+python -m pip install ".[pyqt5]"    # PyQt5 5.15.10 至 5.15.x
+python -m pip install ".[pyside6]"  # PySide6 6.8 至 6.x
+```
+
+先导入应用使用的 Qt 绑定，再导入主题。以下示例使用 PyQt5，PySide6 应用保留原来的 `from PySide6.QtWidgets import ...` 即可。
 
 ```python
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PyQt5.QtWidgets import QApplication, QMainWindow
 from sindreqtstyle import set_theme
 
 app = QApplication([])
-set_theme("modern")                   # 跟随系统色彩，自动处理兼容窗口
+set_theme("premium", titlebar=True)   # 兼容窗口使用主题标题栏
 window = QMainWindow()
 window.setWindowTitle("示例应用")
 window.resize(1000, 660)
 window.show()
 app.exec()
 ```
+
+同一进程只使用一套 Qt。库优先复用已加载的 QtCore。未加载时可在导入前设置 `QT_API=pyqt5` 或 `QT_API=pyside6`。未指定时优先选择已安装的 PySide6，再尝试 PyQt5。
+
+`mode="system"` 在 Qt 6 上监听系统配色通知。Qt 5 根据接管前的应用调色板判断明暗，系统切换后需要应用主动更新。两套绑定都可以直接指定 `mode="light"` 或 `mode="dark"`。
 
 ## 切换与恢复
 
@@ -58,7 +77,7 @@ print(get_theme())                                     # 用户配置及实际�
 set_theme("native")                                    # 恢复接管前的全局设置
 ```
 
-窗口拖动和缩放优先交给系统。已有无边框窗、原生文件选择器、弹出菜单及可能含原生渲染表面的窗口不强行接管。Glass 是局部控件材质。若需向支持的 Windows 显式请求系统背景，可传 `backdrop="mica"` 或 `backdrop="acrylic"`；系统读回成功也不等于实体桌面一定可见。**PyQt5 或 Qt Quick/QML 不属于本包的直接适配范围。**
+窗口拖动和缩放优先交给系统。已有无边框窗、原生文件选择器、弹出菜单及可能含原生渲染表面的窗口不强行接管。Glass 是局部控件材质。若需向支持的 Windows 显式请求系统背景，可传 `backdrop="mica"` 或 `backdrop="acrylic"`；系统读回成功也不等于实体桌面一定可见。本包只适配 Qt Widgets，不接管 Qt Quick/QML。
 
 - [API 与自定义主题](docs/api.md)
 - [V1 设计与 18 项需求基线](docs/design/v1-plan.md) · [逐项已交付与未验收](docs/acceptance/v1-scope.md)

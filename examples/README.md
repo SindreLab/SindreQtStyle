@@ -1,6 +1,6 @@
 # 真实 Qt 示例
 
-安装项目后直接运行，不需要下载图片或业务数据。
+默认开发环境使用 PySide6。使用 PyQt5 时将下面的 `uv run python` 换为 `uv run --locked --no-dev --extra pyqt5 python`。示例随当前绑定运行，不需要下载图片或业务数据。
 
 | 从仓库根目录运行 | 用途 |
 | --- | --- |

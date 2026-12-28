@@ -1,11 +1,24 @@
 """窗口接管策略、几何状态保护和八方向系统缩放。"""
 from __future__ import annotations
-from PySide6.QtCore import QRect, Qt, Signal
-from PySide6.QtWidgets import QApplication, QDialog, QDockWidget, QFileDialog, QMainWindow, QMenu, QMessageBox, QWidget
-from shiboken6 import isValid
-from .titlebar import TitleBar, CaptionButton
+
+from sindreqtstyle._qt import (
+    QApplication,
+    QDialog,
+    QDockWidget,
+    QFileDialog,
+    QMainWindow,
+    QMenu,
+    QMessageBox,
+    QRect,
+    Qt,
+    QWidget,
+    Signal,
+    is_valid,
+)
+
 from .platform.linux import requires_native_frame as linux_native
 from .platform.macos import requires_native_frame as macos_native
+from .titlebar import CaptionButton, TitleBar
 
 E, F, W = Qt.Edge, Qt.FindChildOption, Qt.WindowType
 
@@ -43,7 +56,7 @@ def compatible(window: QWidget) -> bool:
         # QWidget.setWindowFlag 可能隐藏对话框并结束其 exec()，只能在显示前接管。
         return False
     if isinstance(window, QMessageBox):
-        widget_dialog = (window.testOption(QMessageBox.Option.DontUseNativeDialog)
+        widget_dialog = ((hasattr(QMessageBox, "Option") and window.testOption(QMessageBox.Option.DontUseNativeDialog))
                          or QApplication.testAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs)
                          or window.testAttribute(Qt.WidgetAttribute.WA_StyleSheet))
         if not widget_dialog or window.testAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen):
@@ -83,7 +96,7 @@ def set_frame_flag(window: QWidget, frameless: bool):
         window.setWindowState(state)
     if visible and not window.isVisible():
         window.show()
-    if focus is not None and isValid(focus):
+    if focus is not None and is_valid(focus):
         focus.setFocus(Qt.FocusReason.OtherFocusReason)
 
 

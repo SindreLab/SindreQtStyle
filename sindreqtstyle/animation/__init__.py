@@ -4,16 +4,49 @@ from __future__ import annotations
 
 import weakref
 
-from PySide6.QtCore import (QEvent, QEasingCurve, QObject, QPoint, Property, QPropertyAnimation, QRect,
-                            QRectF, Qt, Signal, Slot)
-from PySide6.QtGui import QColor, QCursor, QPainter, QPen
-from PySide6.QtWidgets import (
-    QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QDialog,
-    QFileDialog, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QSlider, QStyle,
-    QStyleOptionButton, QStyleOptionProgressBar, QStyleOptionSlider, QTabBar, QTextEdit,
-    QToolButton, QWidget,
+from sindreqtstyle._qt import (
+    Property,
+    QAbstractButton,
+    QAbstractItemView,
+    QAbstractSpinBox,
+    QApplication,
+    QCheckBox,
+    QColor,
+    QComboBox,
+    QCursor,
+    QDialog,
+    QEasingCurve,
+    QEvent,
+    QFileDialog,
+    QLineEdit,
+    QObject,
+    QPainter,
+    QPen,
+    QPlainTextEdit,
+    QPoint,
+    QProgressBar,
+    QPropertyAnimation,
+    QPushButton,
+    QRadioButton,
+    QRect,
+    QRectF,
+    QSlider,
+    QStyle,
+    QStyleOptionButton,
+    QStyleOptionProgressBar,
+    QStyleOptionSlider,
+    Qt,
+    QTabBar,
+    QTextEdit,
+    QToolButton,
+    QWidget,
+    Signal,
+    Slot,
+    can_call_protected,
+    check_signal,
+    is_valid,
+    object_key,
 )
-from shiboken6 import getCppPointer, isValid
 
 from ..style.engine import draw_progress, native_progress_label
 
@@ -58,12 +91,14 @@ def combo_owner(view: QAbstractItemView):
 def tab_edge(tab: QTabBar, index: int) -> QRectF:
     """根据真实标签位置及页签方向取得活动标记，不对左右书写方向作假设。"""
     r = QRectF(tab.tabRect(index))
-    name = tab.shape().name
-    if name.endswith("West"):
+    shape = tab.shape()
+    shapes = QTabBar.Shape
+    if shape in (shapes.RoundedWest, shapes.TriangularWest):
         return QRectF(r.right() - 2, r.y() + 4, 2, max(1, r.height() - 8))
-    if name.endswith("East"):
+    if shape in (shapes.RoundedEast, shapes.TriangularEast):
         return QRectF(r.x(), r.y() + 4, 2, max(1, r.height() - 8))
-    return QRectF(r.x() + 4, r.y() if name.endswith("South") else r.bottom() - 2, max(1, r.width() - 8), 2)
+    south = shape in (shapes.RoundedSouth, shapes.TriangularSouth)
+    return QRectF(r.x() + 4, r.y() if south else r.bottom() - 2, max(1, r.width() - 8), 2)
 
 
 def pulse_color(value, strength) -> QColor:
@@ -113,7 +148,7 @@ class Feedback(QWidget):
     def show_tab_indicator(self, moving):
         """只在位移期间隐藏原生选中边，保留页签背景、焦点、几何与业务信号。"""
         tab = self.parentWidget()
-        if tab is None or not isValid(tab) or (tab.property("sindreTabIndicatorMoving") is True) == moving:
+        if tab is None or not is_valid(tab) or (tab.property("sindreTabIndicatorMoving") is True) == moving:
             return
         tab.setProperty("sindreTabIndicatorMoving", True if moving else None)
         # QSS 匹配会缓存动态属性。只在一次动画的首尾刷新当前栏，不逐帧 polish。
@@ -212,7 +247,7 @@ class Feedback(QWidget):
                 p.setPen(QPen(pulse_color(tone, strength * 1.55 * (1 - t)), 1.1))
                 left, right = r.left() + radius + 1., r.right() - radius - 1.
                 if right > left:
-                    from PySide6.QtCore import QLineF
+                    from sindreqtstyle._qt import QLineF
                     p.drawLine(QLineF(left, y, right, y))
         finally:
             p.end()
@@ -321,7 +356,7 @@ class MotionManager(QObject):
     def stop_feedback(self):
         """仅结束临时的绘制层，不重新连接所有宿主控件。"""
         for overlay in list(self.active.values()):
-            if isValid(overlay):
+            if is_valid(overlay):
                 overlay.dispose()
         self.active.clear()
 
@@ -337,7 +372,7 @@ class MotionManager(QObject):
         hints = self.accessibility
         if QApplication.closingDown():
             return True
-        if hints is None or not isValid(hints):
+        if hints is None or not is_valid(hints):
             return False
         try:
             preference = getattr(hints, "motionPreference", lambda: None)()
@@ -351,12 +386,12 @@ class MotionManager(QObject):
             return
         if isinstance(widget, (QCheckBox, QRadioButton)) and widget.property("sindreOwnsIndicatorMotion") is True:
             return
-        key = getCppPointer(widget)[0]
+        key = object_key(widget)
         if key in self.connected:
             return
         callback = self.value_changed
         if isinstance(widget, QCheckBox):
-            value, signal, callback = widget.checkState(), widget.checkStateChanged, self.mark_changed
+            value, signal, callback = widget.checkState(), check_signal(widget), self.mark_changed
         elif isinstance(widget, QRadioButton):
             value, signal, callback = self.mark_state(widget), widget.toggled, self.mark_changed
         elif isinstance(widget, QTabBar):
@@ -378,9 +413,9 @@ class MotionManager(QObject):
     def mark_changed(self):
         """只在真实选中状态改变时过渡，兼容键盘、业务更新及互斥组取消。"""
         widget = self.sender()
-        if not self.listening or widget is None or not isValid(widget):
+        if not self.listening or widget is None or not is_valid(widget):
             return
-        record = self.connected.get(getCppPointer(widget)[0])
+        record = self.connected.get(object_key(widget))
         if record is not None:
             previous, record[0] = record[0], self.mark_state(widget)
             if previous != record[0]:
@@ -389,9 +424,9 @@ class MotionManager(QObject):
     @Slot(int)
     def value_changed(self, value):
         widget = self.sender()
-        if not self.listening or widget is None or not isValid(widget):
+        if not self.listening or widget is None or not is_valid(widget):
             return
-        record = self.connected.get(getCppPointer(widget)[0])
+        record = self.connected.get(object_key(widget))
         if record is None:
             return
         previous, record[0] = record[0], value
@@ -419,10 +454,13 @@ class MotionManager(QObject):
             self.start(widget, "progress", a, max(0., min(1., (value - low)/(high-low))))
 
     def existing(self, widget):
-        instance = self.active.get(getCppPointer(widget)[0]) if isValid(widget) else None
-        return instance if instance is not None and isValid(instance) and not instance.done else None
+        instance = self.active.get(object_key(widget)) if is_valid(widget) else None
+        return instance if instance is not None and is_valid(instance) and not instance.done else None
 
     def start(self, widget, kind, a=None, b=None, geometry=None):
+        # 这些动效依赖受保护的 initStyleOption，Qt 内建子控件保留原生绘制。
+        if kind in ("progress", "mark", "mark-press", "handle") and not can_call_protected(widget):
+            return
         if (not self.listening or self.reduced_motion() or not widget.isVisible() or not widget.isEnabled()
                 or widget.property("sindreMotion") is False):
             return
@@ -442,7 +480,7 @@ class MotionManager(QObject):
         if old is not None:
             old.dispose()
         overlay = Feedback(widget, kind, self.tokens, a, b, geometry)
-        self.active[getCppPointer(widget)[0]] = overlay
+        self.active[object_key(widget)] = overlay
         overlay.play()
 
     def eventFilter(self, widget, event):
@@ -468,7 +506,7 @@ class MotionManager(QObject):
                 self.start(widget, "entry")
             return False
         if et == QEvent.Type.Hide:
-            if self.hovered == getCppPointer(widget)[0]:
+            if self.hovered == object_key(widget):
                 self.hovered = None
             prev = self.existing(widget)
             if prev is not None:
@@ -498,14 +536,14 @@ class MotionManager(QObject):
                     isinstance(widget, QLineEdit) and isinstance(widget.parentWidget(), (QComboBox, QAbstractSpinBox))):
                 self.start(widget, "focus")
         elif et == QEvent.Type.Enter and isinstance(widget, (QToolButton, QPushButton)):
-            key = getCppPointer(widget)[0]
+            key = object_key(widget)
             if self.hovered != key:
                 # 在 start 之前记录；显示局部子层时可能同步触发同一 Enter。
                 self.hovered = key
                 if self.existing(widget) is None:
                     self.start(widget, "hover")
         elif et == QEvent.Type.Leave and isinstance(widget, (QToolButton, QPushButton)):
-            if self.hovered == getCppPointer(widget)[0]:
+            if self.hovered == object_key(widget):
                 # 静止鼠标且仍在宿主矩形内时忽略子层/平台引发的合成 Leave。
                 # 真正移出控件后才允许再次入场；遮挡仍交给原生 QSS 的 :hover。
                 if not widget.rect().contains(widget.mapFromGlobal(QCursor.pos())):

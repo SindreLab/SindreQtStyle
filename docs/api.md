@@ -1,6 +1,10 @@
 # 使用与扩展
 
-先创建 QApplication；从 GUI 线程调用。一个进程只需设置一次主题。已存在的窗口与新窗口共用主题，单窗口特例用 `set_titlebar(window, False)`。如无安全更换装饰的条件（例如带原生 GL 上下文），保留系统标题栏，不影响其余控件使用 QSS。
+支持 PyQt5 5.15.10 至 5.15.x 和 PySide6 6.8 至 6.x，公开接口相同。先导入宿主的 QtWidgets，再导入 sindreqtstyle。库返回的 QWidget、QIcon 和信号来自宿主绑定，同一进程不能混用两套 Qt。若在导入 Qt 前选择绑定，可设置环境变量 `QT_API=pyqt5` 或 `QT_API=pyside6`。未指定且两者均可用时优先选择 PySide6。
+
+Qt 5 缺少系统颜色方案通知。`mode="system"` 使用应用原始调色板推断明暗，不追踪系统后续变化。应用可在收到自己的明暗切换通知时调用 `set_theme` 并指定 `mode`。
+
+先创建 QApplication，再从 GUI 线程调用。一个进程只需设置一次主题。已存在的窗口与新窗口共用主题，单窗口特例用 `set_titlebar(window, False)`。如无安全更换装饰的条件（例如带原生 GL 上下文），保留系统标题栏，不影响其余控件使用 QSS。
 
 | API | 契约 |
 | --- | --- |

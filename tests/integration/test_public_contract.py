@@ -6,7 +6,11 @@ import subprocess
 import sys
 
 import pytest
-from PySide6 import QtCore, QtGui, QtTest, QtWidgets
+from sindreqtstyle._qt import PYQT5, QtCore, QtGui, QtWidgets
+if PYQT5:
+    from PyQt5 import QtTest
+else:
+    from PySide6 import QtTest
 
 import sindreqtstyle as style
 

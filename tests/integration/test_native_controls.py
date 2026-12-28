@@ -1,6 +1,10 @@
 """从公开入口验证 Qt 控件行为与可读性，不以静态 QSS 条数代替运行测试。"""
 
-from PySide6 import QtCore, QtGui, QtTest, QtWidgets
+from sindreqtstyle._qt import PYQT5, QtCore, QtGui, QtWidgets
+if PYQT5:
+    from PyQt5 import QtTest
+else:
+    from PySide6 import QtTest
 import pytest
 
 from sindreqtstyle import set_theme
@@ -92,17 +96,17 @@ def test_button_press_default_and_disabled(themed):
     spy = QtTest.QSignalSpy(button.clicked)
     entry.setFocus()
     QtTest.QTest.keyClick(entry, QtCore.Qt.Key_Return)
-    assert spy.count() == 1
+    assert (len(spy) if PYQT5 else spy.count()) == 1
     before_rect, up = button.geometry(), button.grab().toImage()
     QtTest.QTest.mousePress(button, QtCore.Qt.LeftButton)
     themed.processEvents()
     assert button.isDown() and button.geometry() == before_rect
     assert up != button.grab().toImage()
     QtTest.QTest.mouseRelease(button, QtCore.Qt.LeftButton)
-    assert spy.count() == 2
+    assert (len(spy) if PYQT5 else spy.count()) == 2
     button.setDisabled(True)
     QtTest.QTest.mouseClick(button, QtCore.Qt.LeftButton)
-    assert spy.count() == 2
+    assert (len(spy) if PYQT5 else spy.count()) == 2
     dialog.close()
 
 

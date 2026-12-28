@@ -4,11 +4,15 @@ import argparse
 import json
 from pathlib import Path
 
-import PySide6
 from design import NAMES, apply
-from PySide6 import QtCore as C
-from PySide6 import QtWidgets as W
-from PySide6.QtTest import QTest
+from sindreqtstyle._qt import BINDING, BINDING_VERSION, PYQT5
+from sindreqtstyle._qt import QtCore as C
+from sindreqtstyle._qt import QtWidgets as W
+
+if PYQT5:
+    from PyQt5.QtTest import QTest
+else:
+    from PySide6.QtTest import QTest
 from showcase import Page, ShowcaseWindow, init
 
 
@@ -24,7 +28,8 @@ def capture(name, mode, folder):
     # 图片保留设备像素，交互区域始终按窗口逻辑坐标记录。
     points = {
         "qt": C.qVersion(),
-        "pyside": PySide6.__version__,
+        "binding": BINDING,
+        "binding_version": BINDING_VERSION,
         "qpa": app.platformName(),
         "dpr": w.devicePixelRatioF(),
         "font": app.font().family(),

@@ -1,5 +1,5 @@
 """Linux 系统窗口按公开的 Qt 标志识别，Wayland 不手动修改坐标。"""
-from PySide6.QtCore import Qt
+from sindreqtstyle._qt import Qt
 
 
 def requires_native_frame(window, platform: str) -> bool:

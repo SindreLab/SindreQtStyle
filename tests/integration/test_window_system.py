@@ -4,14 +4,21 @@ import sys
 from time import monotonic
 import unittest
 
-from PySide6.QtCore import QCoreApplication, QEvent, QMargins, Qt
-from PySide6.QtGui import QColor, QIcon, QPixmap
-from PySide6.QtTest import QTest
-from PySide6.QtWidgets import (
+from sindreqtstyle._qt import (
+    PYQT5, QCoreApplication, QEvent, QMargins, Qt, QColor, QIcon, QPixmap,
     QApplication, QDialog, QDockWidget, QFileDialog, QLabel, QMainWindow, QMenu,
     QMessageBox, QPushButton, QVBoxLayout, QWidget,
 )
 from sindreqtstyle.window.manager import WindowManager
+
+if PYQT5:
+    from PyQt5.QtTest import QTest
+    from PyQt5.QtWidgets import QOpenGLWidget
+    from PyQt5.sip import voidptr as VoidPtr
+else:
+    from PySide6.QtTest import QTest
+    from PySide6.QtOpenGLWidgets import QOpenGLWidget
+    from shiboken6 import VoidPtr
 
 
 class WindowTests(unittest.TestCase):
@@ -129,7 +136,6 @@ class WindowTests(unittest.TestCase):
         absolute = self.host(QWidget)
         self.absolute_label = QLabel("absolute child", absolute)
         gl = self.host()
-        from PySide6.QtOpenGLWidgets import QOpenGLWidget
         gl.setCentralWidget(QOpenGLWidget())
         self.manager.configure(True, {})
         for w in (menu, files, msg, frameless, absolute, gl):
@@ -201,10 +207,9 @@ class WindowTests(unittest.TestCase):
         sheet.setWindowModality(Qt.WindowModality.WindowModal)
         self.assertTrue(macos_native(sheet))
 
-    def test_pyside_native_message_is_not_boolean(self):
+    def test_native_message_is_not_boolean(self):
         import ctypes
         from ctypes import wintypes
-        from shiboken6 import VoidPtr
         from sindreqtstyle.window.platform.windows import WindowsCaption, signed_point
         msg = wintypes.MSG()
         msg.message = 0x000f
@@ -218,7 +223,6 @@ class WindowTests(unittest.TestCase):
             self.skipTest("native QPA windows backend required")
         import ctypes
         from ctypes import wintypes
-        from shiboken6 import VoidPtr
         from sindreqtstyle.window.platform.material import current_handle, is_own_top_level
         from sindreqtstyle.window.platform.windows import HTMAXBUTTON, WM_NCHITTEST
         win = self.host()
