@@ -1,5 +1,9 @@
 # 真实 Qt 控件截图
 
+[第七轮通用主题与复现步骤](../acceptance/visual-round7.md) · [Premium 外观](universal/premium-light-settings.png) · [Studio 文件列表](universal/studio-dark-files.png) · [普通表单](universal/premium-light-plain.png) · [Gallery 截图记录](universal/gallery/manifest.json)
+
+## 历史视觉对照
+
 **第四轮待审美终审：** [最终浅色原生窗](r4-final-native-light.png) · [最后一处滑块细轮廓](r4-slider-outline.png)。
 
 **第四轮精修（待审美终审）：** [原窗同布局前后](r4-refined-same-dialog.png) · [独立偏好设置模板相同布局对照](r4-refined-preferences-comparison.png) · [浅色原图](r4-refined-preferences-light.png) · [深色原图](r4-refined-preferences-dark.png) · [精修的三预设 × 深浅色](r4-refined-six-presets.png) · [真实面板三态](r4-refined-buttons.png) · [工作台](r4-refined-workbench.png)。原轮次实拍保留在下方，不将新布局的收益算作通用主题独自完成。

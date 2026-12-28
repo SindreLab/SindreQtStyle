@@ -199,5 +199,12 @@ def test_progress_fill_preserves_brand_and_rotated_text_headroom(theme, mode):
     assert tokens.contrast(t["progress_fill"], t["progress_track"]) >= 3.18
     assert tokens.contrast(t["progress_fill_ink"], t["progress_fill"]) >= 5.25
     if theme == "premium" and mode == "dark":
-        assert t["accent"].upper() == "#3D6DE0"
+        assert t["accent"].upper() == "#99BDFF"
         assert tokens.contrast(t["progress_fill_ink"], t["progress_fill"]) >= 5.75
+
+
+def test_previous_dark_blue_as_explicit_override():
+    """原有的深蓝覆盖在新暗色背景上仍须保持文字可读。"""
+    _, t = tokens.resolve("premium", mode="dark", accent="#3D6DE0", system_mode="dark", system_font="Sans")
+    assert t["accent"].upper() == "#3D6DE0"
+    assert tokens.contrast(t["progress_fill_ink"], t["progress_fill"]) >= 5.75

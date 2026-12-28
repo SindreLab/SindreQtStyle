@@ -1,0 +1,155 @@
+{
+  "python": "3.12.16",
+  "pyside": "6.12.1",
+  "qt": "6.12.1",
+  "qpa": "offscreen",
+  "os": "Windows",
+  "font": "Noto Sans SC",
+  "dpr": 2,
+  "files": [
+    {
+      "image": "modern-dark-plain.png",
+      "pixels": [
+        1920,
+        1480
+      ],
+      "sha256": "49c103cec0203d9c93991ebf5d1cb269ea889f57d07ea1c0851ca64e8a6450f4"
+    },
+    {
+      "image": "modern-dark-settings.png",
+      "pixels": [
+        2240,
+        1528
+      ],
+      "sha256": "e78b1ea4db9c51facd2b9dfaeee0de66d41785540255d24671b5f3266159b521"
+    },
+    {
+      "image": "modern-light-files.png",
+      "pixels": [
+        2240,
+        1528
+      ],
+      "sha256": "94aa814bbf32e318c1e1a169d541e4d8203f7957f2c7ce9e1508bb39e6e63d9f"
+    },
+    {
+      "image": "modern-light-plain.png",
+      "pixels": [
+        1920,
+        1480
+      ],
+      "sha256": "b58eed543d46bd03797a9dce957ee0565fb061049f6a772f546878e6fd75a97a"
+    },
+    {
+      "image": "modern-light-settings.png",
+      "pixels": [
+        2240,
+        1528
+      ],
+      "sha256": "5c7c754b1b649c7f92e93bf82e9da400ce93a016b18764411403ca9a86bbdde6"
+    },
+    {
+      "image": "native-light-plain.png",
+      "pixels": [
+        1920,
+        1480
+      ],
+      "sha256": "832a70242fe76d1cbcf2f41123d1949777d96a97bc127f506bc83599146d6535"
+    },
+    {
+      "image": "premium-dark-plain.png",
+      "pixels": [
+        1920,
+        1480
+      ],
+      "sha256": "69f403a7a978bd7f4e1acef19b69d758cbec2f15a2743f57cbca3f7662b12610"
+    },
+    {
+      "image": "premium-dark-settings.png",
+      "pixels": [
+        2240,
+        1528
+      ],
+      "sha256": "2f27f78cc5b529ea5fa1b274c0f33174e9d01f43de8249b32125659e2c713154"
+    },
+    {
+      "image": "premium-light-dialog.png",
+      "pixels": [
+        1060,
+        984
+      ],
+      "sha256": "a50741a9e920d25bd5b9418d08b1df7e9df2b8786420aeeaf50e14fb4c8ab420"
+    },
+    {
+      "image": "premium-light-files.png",
+      "pixels": [
+        2240,
+        1528
+      ],
+      "sha256": "82b0fdc46616d19a2bd3619e45445bce4c34aae0e108dd013289a3342455b101"
+    },
+    {
+      "image": "premium-light-menu.png",
+      "pixels": [
+        352,
+        406
+      ],
+      "sha256": "24a7ed664fe9644bd39f90bcbbd0dda2b90c090c3965a3f3a85b305b9898a9e5"
+    },
+    {
+      "image": "premium-light-plain.png",
+      "pixels": [
+        1920,
+        1480
+      ],
+      "sha256": "e0d0b61fdabb6b16eaa9ed772e774c3fe4f8c871b7ba145bfde626b66e5b2b43"
+    },
+    {
+      "image": "premium-light-settings.png",
+      "pixels": [
+        2240,
+        1528
+      ],
+      "sha256": "ad0883395ab44b76c53e804c651c7266ce74fc5efd9e5bf2e66ffd503b14feba"
+    },
+    {
+      "image": "studio-dark-files.png",
+      "pixels": [
+        2240,
+        1528
+      ],
+      "sha256": "8eb5683c5d95f06f1331550076d9b57462118e3e53a497cdc64783d473c09047"
+    },
+    {
+      "image": "studio-dark-plain.png",
+      "pixels": [
+        1920,
+        1480
+      ],
+      "sha256": "092a8805284165f74f93e2668479362a8528ee34cd999583d2f6a2ff5caa2ae6"
+    },
+    {
+      "image": "studio-dark-settings.png",
+      "pixels": [
+        2240,
+        1528
+      ],
+      "sha256": "eb879afa7d20928dc4a298bb99f5751edae6d3ec51f344808b5aaba5158f5b5d"
+    },
+    {
+      "image": "studio-light-plain.png",
+      "pixels": [
+        1920,
+        1480
+      ],
+      "sha256": "af93db743796e24f5e72c65c8c25187b8a4085d0a05d56cb379bf4e6d1d44caf"
+    },
+    {
+      "image": "studio-light-settings.png",
+      "pixels": [
+        2240,
+        1528
+      ],
+      "sha256": "5ae8271099dcd2218c302aa0f7589eaf4612d3712b604ba24c06bdd480ab6438"
+    }
+  ]
+}

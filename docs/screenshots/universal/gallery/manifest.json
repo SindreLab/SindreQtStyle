@@ -1,0 +1,1288 @@
+{
+  "commit": null,
+  "checkout_sha": null,
+  "head_sha": null,
+  "images": [
+    {
+      "file": "native-system-1x.png",
+      "mode": "system",
+      "theme": "native",
+      "qt_scale_factor": "1",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "6538e8cc3eacf08233147805a1dd16c9c195bf7cda2ca419033a1775336cbf8e",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Sans Serif",
+        "requested_families": [
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "DejaVu Sans",
+        "shaped_families": [
+          "WenQuanYi Zen Hei"
+        ],
+        "coherence": "native_baseline",
+        "full_runs": [
+          {
+            "family": "WenQuanYi Zen Hei",
+            "glyphs": [
+              12390,
+              9241,
+              16801,
+              9788,
+              15756,
+              28504
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "WenQuanYi Zen Hei",
+            "glyph": 12390,
+            "supports_character": true,
+            "mapped_glyphs": [
+              12390
+            ]
+          },
+          {
+            "character": "位",
+            "family": "WenQuanYi Zen Hei",
+            "glyph": 9241,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9241
+            ]
+          },
+          {
+            "character": "法",
+            "family": "WenQuanYi Zen Hei",
+            "glyph": 16801,
+            "supports_character": true,
+            "mapped_glyphs": [
+              16801
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "WenQuanYi Zen Hei",
+            "glyph": 9788,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9788
+            ]
+          },
+          {
+            "character": "检",
+            "family": "WenQuanYi Zen Hei",
+            "glyph": 15756,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15756
+            ]
+          },
+          {
+            "character": "验",
+            "family": "WenQuanYi Zen Hei",
+            "glyph": 28504,
+            "supports_character": true,
+            "mapped_glyphs": [
+              28504
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "4b50d453d4b55155837f266e7eecd484b44ea78c978992d49008501daf92a588",
+          "位": "4b94ac0e409b77534f02c4823ecf69595c0edea4642d47f66d0db654b68f7997",
+          "法": "eab0940351e96a564429f25448419c18c3d00d6e5ab917f27ee980669f9003e0",
+          "兰": "85107af3aefeed58b96f193b44f41873f57e09feb688b7deded3a7aed54b15ad",
+          "检": "9a590c69cd49059aa50656a55f4140b467df68fa51ae8efdd1d297f66e1dfea7",
+          "验": "84a4078becf9388f719b0b7f0a2f3648c997d49bbda7780d520654762ff190d8"
+        },
+        "missing_ink_sha256": "2c6ef39bb5d12dd57e8d0afc5c3c8326d478f4f24da58f918583f32479bfaf5f"
+      }
+    },
+    {
+      "file": "modern-light-1x.png",
+      "mode": "light",
+      "theme": "modern",
+      "qt_scale_factor": "1",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "65a19c31bd8869b139ef39dd177e2fe86a52ec9f8d80a367ef979399496f478c",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Noto Sans CJK SC",
+        "requested_families": [
+          "Noto Sans CJK SC",
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "Noto Sans CJK SC",
+        "shaped_families": [
+          "Noto Sans CJK SC"
+        ],
+        "coherence": "one_shaped_sc_ui_face",
+        "full_runs": [
+          {
+            "family": "Noto Sans CJK SC",
+            "glyphs": [
+              15499,
+              9956,
+              23247,
+              10917,
+              21387,
+              45104
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "Noto Sans CJK SC",
+            "glyph": 15499,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15499
+            ]
+          },
+          {
+            "character": "位",
+            "family": "Noto Sans CJK SC",
+            "glyph": 9956,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9956
+            ]
+          },
+          {
+            "character": "法",
+            "family": "Noto Sans CJK SC",
+            "glyph": 23247,
+            "supports_character": true,
+            "mapped_glyphs": [
+              23247
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "Noto Sans CJK SC",
+            "glyph": 10917,
+            "supports_character": true,
+            "mapped_glyphs": [
+              10917
+            ]
+          },
+          {
+            "character": "检",
+            "family": "Noto Sans CJK SC",
+            "glyph": 21387,
+            "supports_character": true,
+            "mapped_glyphs": [
+              21387
+            ]
+          },
+          {
+            "character": "验",
+            "family": "Noto Sans CJK SC",
+            "glyph": 45104,
+            "supports_character": true,
+            "mapped_glyphs": [
+              45104
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "403ab1b16318f0dce1375973792352cc04355f3a1908b686cc4ff8229c0cdf3d",
+          "位": "6cb48b7f8fff9ab858ca1eeeacd24ea38d90ca0d25b2da581cb68d5385425423",
+          "法": "ebe3685db496b7f9acf962c97ee74411802542ce13aa5e529f30484842dc3d62",
+          "兰": "ca2d10fd89c74040ef02e465368bc160f0a74c66b44e03d55959638816c30e79",
+          "检": "adac8986844db935644414f3ab22ab5de07d6710177c5fe7a111982089bccd23",
+          "验": "d9f441066fa8c48f1b400f1e8ae408307bb9be1786bbdbc48a35e37603742761"
+        },
+        "missing_ink_sha256": "871ccd20fcb0b94527070bc574b2f447d4ebf7a3074eca77638b9fb938bfdacf"
+      }
+    },
+    {
+      "file": "modern-dark-1x.png",
+      "mode": "dark",
+      "theme": "modern",
+      "qt_scale_factor": "1",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "bb54325ba953c0b3b02888c204c2f6f91828e9c5a76f40193dbefcf7ff37a9d5",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Noto Sans CJK SC",
+        "requested_families": [
+          "Noto Sans CJK SC",
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "Noto Sans CJK SC",
+        "shaped_families": [
+          "Noto Sans CJK SC"
+        ],
+        "coherence": "one_shaped_sc_ui_face",
+        "full_runs": [
+          {
+            "family": "Noto Sans CJK SC",
+            "glyphs": [
+              15499,
+              9956,
+              23247,
+              10917,
+              21387,
+              45104
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "Noto Sans CJK SC",
+            "glyph": 15499,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15499
+            ]
+          },
+          {
+            "character": "位",
+            "family": "Noto Sans CJK SC",
+            "glyph": 9956,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9956
+            ]
+          },
+          {
+            "character": "法",
+            "family": "Noto Sans CJK SC",
+            "glyph": 23247,
+            "supports_character": true,
+            "mapped_glyphs": [
+              23247
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "Noto Sans CJK SC",
+            "glyph": 10917,
+            "supports_character": true,
+            "mapped_glyphs": [
+              10917
+            ]
+          },
+          {
+            "character": "检",
+            "family": "Noto Sans CJK SC",
+            "glyph": 21387,
+            "supports_character": true,
+            "mapped_glyphs": [
+              21387
+            ]
+          },
+          {
+            "character": "验",
+            "family": "Noto Sans CJK SC",
+            "glyph": 45104,
+            "supports_character": true,
+            "mapped_glyphs": [
+              45104
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "403ab1b16318f0dce1375973792352cc04355f3a1908b686cc4ff8229c0cdf3d",
+          "位": "6cb48b7f8fff9ab858ca1eeeacd24ea38d90ca0d25b2da581cb68d5385425423",
+          "法": "ebe3685db496b7f9acf962c97ee74411802542ce13aa5e529f30484842dc3d62",
+          "兰": "ca2d10fd89c74040ef02e465368bc160f0a74c66b44e03d55959638816c30e79",
+          "检": "adac8986844db935644414f3ab22ab5de07d6710177c5fe7a111982089bccd23",
+          "验": "d9f441066fa8c48f1b400f1e8ae408307bb9be1786bbdbc48a35e37603742761"
+        },
+        "missing_ink_sha256": "871ccd20fcb0b94527070bc574b2f447d4ebf7a3074eca77638b9fb938bfdacf"
+      }
+    },
+    {
+      "file": "premium-light-1x.png",
+      "mode": "light",
+      "theme": "premium",
+      "qt_scale_factor": "1",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "876d4f91cb3420c521c0eea89659b1a2c11125001430899c00f84f8d7415b03e",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Noto Sans CJK SC",
+        "requested_families": [
+          "Noto Sans CJK SC",
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "Noto Sans CJK SC",
+        "shaped_families": [
+          "Noto Sans CJK SC"
+        ],
+        "coherence": "one_shaped_sc_ui_face",
+        "full_runs": [
+          {
+            "family": "Noto Sans CJK SC",
+            "glyphs": [
+              15499,
+              9956,
+              23247,
+              10917,
+              21387,
+              45104
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "Noto Sans CJK SC",
+            "glyph": 15499,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15499
+            ]
+          },
+          {
+            "character": "位",
+            "family": "Noto Sans CJK SC",
+            "glyph": 9956,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9956
+            ]
+          },
+          {
+            "character": "法",
+            "family": "Noto Sans CJK SC",
+            "glyph": 23247,
+            "supports_character": true,
+            "mapped_glyphs": [
+              23247
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "Noto Sans CJK SC",
+            "glyph": 10917,
+            "supports_character": true,
+            "mapped_glyphs": [
+              10917
+            ]
+          },
+          {
+            "character": "检",
+            "family": "Noto Sans CJK SC",
+            "glyph": 21387,
+            "supports_character": true,
+            "mapped_glyphs": [
+              21387
+            ]
+          },
+          {
+            "character": "验",
+            "family": "Noto Sans CJK SC",
+            "glyph": 45104,
+            "supports_character": true,
+            "mapped_glyphs": [
+              45104
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "403ab1b16318f0dce1375973792352cc04355f3a1908b686cc4ff8229c0cdf3d",
+          "位": "6cb48b7f8fff9ab858ca1eeeacd24ea38d90ca0d25b2da581cb68d5385425423",
+          "法": "ebe3685db496b7f9acf962c97ee74411802542ce13aa5e529f30484842dc3d62",
+          "兰": "ca2d10fd89c74040ef02e465368bc160f0a74c66b44e03d55959638816c30e79",
+          "检": "adac8986844db935644414f3ab22ab5de07d6710177c5fe7a111982089bccd23",
+          "验": "d9f441066fa8c48f1b400f1e8ae408307bb9be1786bbdbc48a35e37603742761"
+        },
+        "missing_ink_sha256": "871ccd20fcb0b94527070bc574b2f447d4ebf7a3074eca77638b9fb938bfdacf"
+      }
+    },
+    {
+      "file": "premium-dark-1x.png",
+      "mode": "dark",
+      "theme": "premium",
+      "qt_scale_factor": "1",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "99beb85f66ded210e14bddc8e552e87f939204da858f00152bc9c6665e47b5c2",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Noto Sans CJK SC",
+        "requested_families": [
+          "Noto Sans CJK SC",
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "Noto Sans CJK SC",
+        "shaped_families": [
+          "Noto Sans CJK SC"
+        ],
+        "coherence": "one_shaped_sc_ui_face",
+        "full_runs": [
+          {
+            "family": "Noto Sans CJK SC",
+            "glyphs": [
+              15499,
+              9956,
+              23247,
+              10917,
+              21387,
+              45104
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "Noto Sans CJK SC",
+            "glyph": 15499,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15499
+            ]
+          },
+          {
+            "character": "位",
+            "family": "Noto Sans CJK SC",
+            "glyph": 9956,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9956
+            ]
+          },
+          {
+            "character": "法",
+            "family": "Noto Sans CJK SC",
+            "glyph": 23247,
+            "supports_character": true,
+            "mapped_glyphs": [
+              23247
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "Noto Sans CJK SC",
+            "glyph": 10917,
+            "supports_character": true,
+            "mapped_glyphs": [
+              10917
+            ]
+          },
+          {
+            "character": "检",
+            "family": "Noto Sans CJK SC",
+            "glyph": 21387,
+            "supports_character": true,
+            "mapped_glyphs": [
+              21387
+            ]
+          },
+          {
+            "character": "验",
+            "family": "Noto Sans CJK SC",
+            "glyph": 45104,
+            "supports_character": true,
+            "mapped_glyphs": [
+              45104
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "403ab1b16318f0dce1375973792352cc04355f3a1908b686cc4ff8229c0cdf3d",
+          "位": "6cb48b7f8fff9ab858ca1eeeacd24ea38d90ca0d25b2da581cb68d5385425423",
+          "法": "ebe3685db496b7f9acf962c97ee74411802542ce13aa5e529f30484842dc3d62",
+          "兰": "ca2d10fd89c74040ef02e465368bc160f0a74c66b44e03d55959638816c30e79",
+          "检": "adac8986844db935644414f3ab22ab5de07d6710177c5fe7a111982089bccd23",
+          "验": "d9f441066fa8c48f1b400f1e8ae408307bb9be1786bbdbc48a35e37603742761"
+        },
+        "missing_ink_sha256": "871ccd20fcb0b94527070bc574b2f447d4ebf7a3074eca77638b9fb938bfdacf"
+      }
+    },
+    {
+      "file": "studio-light-1x.png",
+      "mode": "light",
+      "theme": "studio",
+      "qt_scale_factor": "1",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "83b104b8e0522645986f2842967b627795588968c833866422bca65b3a36c80f",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Noto Sans CJK SC",
+        "requested_families": [
+          "Noto Sans CJK SC",
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "Noto Sans CJK SC",
+        "shaped_families": [
+          "Noto Sans CJK SC"
+        ],
+        "coherence": "one_shaped_sc_ui_face",
+        "full_runs": [
+          {
+            "family": "Noto Sans CJK SC",
+            "glyphs": [
+              15499,
+              9956,
+              23247,
+              10917,
+              21387,
+              45104
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "Noto Sans CJK SC",
+            "glyph": 15499,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15499
+            ]
+          },
+          {
+            "character": "位",
+            "family": "Noto Sans CJK SC",
+            "glyph": 9956,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9956
+            ]
+          },
+          {
+            "character": "法",
+            "family": "Noto Sans CJK SC",
+            "glyph": 23247,
+            "supports_character": true,
+            "mapped_glyphs": [
+              23247
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "Noto Sans CJK SC",
+            "glyph": 10917,
+            "supports_character": true,
+            "mapped_glyphs": [
+              10917
+            ]
+          },
+          {
+            "character": "检",
+            "family": "Noto Sans CJK SC",
+            "glyph": 21387,
+            "supports_character": true,
+            "mapped_glyphs": [
+              21387
+            ]
+          },
+          {
+            "character": "验",
+            "family": "Noto Sans CJK SC",
+            "glyph": 45104,
+            "supports_character": true,
+            "mapped_glyphs": [
+              45104
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "403ab1b16318f0dce1375973792352cc04355f3a1908b686cc4ff8229c0cdf3d",
+          "位": "6cb48b7f8fff9ab858ca1eeeacd24ea38d90ca0d25b2da581cb68d5385425423",
+          "法": "ebe3685db496b7f9acf962c97ee74411802542ce13aa5e529f30484842dc3d62",
+          "兰": "ca2d10fd89c74040ef02e465368bc160f0a74c66b44e03d55959638816c30e79",
+          "检": "adac8986844db935644414f3ab22ab5de07d6710177c5fe7a111982089bccd23",
+          "验": "d9f441066fa8c48f1b400f1e8ae408307bb9be1786bbdbc48a35e37603742761"
+        },
+        "missing_ink_sha256": "871ccd20fcb0b94527070bc574b2f447d4ebf7a3074eca77638b9fb938bfdacf"
+      }
+    },
+    {
+      "file": "studio-dark-1x.png",
+      "mode": "dark",
+      "theme": "studio",
+      "qt_scale_factor": "1",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "fab640d976e56177c46a4d587cca29cb9b6ddd78178682d16c945c667c1d0b2b",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Noto Sans CJK SC",
+        "requested_families": [
+          "Noto Sans CJK SC",
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "Noto Sans CJK SC",
+        "shaped_families": [
+          "Noto Sans CJK SC"
+        ],
+        "coherence": "one_shaped_sc_ui_face",
+        "full_runs": [
+          {
+            "family": "Noto Sans CJK SC",
+            "glyphs": [
+              15499,
+              9956,
+              23247,
+              10917,
+              21387,
+              45104
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "Noto Sans CJK SC",
+            "glyph": 15499,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15499
+            ]
+          },
+          {
+            "character": "位",
+            "family": "Noto Sans CJK SC",
+            "glyph": 9956,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9956
+            ]
+          },
+          {
+            "character": "法",
+            "family": "Noto Sans CJK SC",
+            "glyph": 23247,
+            "supports_character": true,
+            "mapped_glyphs": [
+              23247
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "Noto Sans CJK SC",
+            "glyph": 10917,
+            "supports_character": true,
+            "mapped_glyphs": [
+              10917
+            ]
+          },
+          {
+            "character": "检",
+            "family": "Noto Sans CJK SC",
+            "glyph": 21387,
+            "supports_character": true,
+            "mapped_glyphs": [
+              21387
+            ]
+          },
+          {
+            "character": "验",
+            "family": "Noto Sans CJK SC",
+            "glyph": 45104,
+            "supports_character": true,
+            "mapped_glyphs": [
+              45104
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "403ab1b16318f0dce1375973792352cc04355f3a1908b686cc4ff8229c0cdf3d",
+          "位": "6cb48b7f8fff9ab858ca1eeeacd24ea38d90ca0d25b2da581cb68d5385425423",
+          "法": "ebe3685db496b7f9acf962c97ee74411802542ce13aa5e529f30484842dc3d62",
+          "兰": "ca2d10fd89c74040ef02e465368bc160f0a74c66b44e03d55959638816c30e79",
+          "检": "adac8986844db935644414f3ab22ab5de07d6710177c5fe7a111982089bccd23",
+          "验": "d9f441066fa8c48f1b400f1e8ae408307bb9be1786bbdbc48a35e37603742761"
+        },
+        "missing_ink_sha256": "871ccd20fcb0b94527070bc574b2f447d4ebf7a3074eca77638b9fb938bfdacf"
+      }
+    },
+    {
+      "file": "studio-dark-1.25x.png",
+      "mode": "dark",
+      "theme": "studio",
+      "qt_scale_factor": "1.25",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1600,
+        1025
+      ],
+      "sha256": "fad327382de1abd46b2b8a422ad78b8a25d5acc81069003d799bc0b8a234c2a2",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 1.25,
+      "logical_screen": [
+        640,
+        640
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Noto Sans CJK SC",
+        "requested_families": [
+          "Noto Sans CJK SC",
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "Noto Sans CJK SC",
+        "shaped_families": [
+          "Noto Sans CJK SC"
+        ],
+        "coherence": "one_shaped_sc_ui_face",
+        "full_runs": [
+          {
+            "family": "Noto Sans CJK SC",
+            "glyphs": [
+              15499,
+              9956,
+              23247,
+              10917,
+              21387,
+              45104
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "Noto Sans CJK SC",
+            "glyph": 15499,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15499
+            ]
+          },
+          {
+            "character": "位",
+            "family": "Noto Sans CJK SC",
+            "glyph": 9956,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9956
+            ]
+          },
+          {
+            "character": "法",
+            "family": "Noto Sans CJK SC",
+            "glyph": 23247,
+            "supports_character": true,
+            "mapped_glyphs": [
+              23247
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "Noto Sans CJK SC",
+            "glyph": 10917,
+            "supports_character": true,
+            "mapped_glyphs": [
+              10917
+            ]
+          },
+          {
+            "character": "检",
+            "family": "Noto Sans CJK SC",
+            "glyph": 21387,
+            "supports_character": true,
+            "mapped_glyphs": [
+              21387
+            ]
+          },
+          {
+            "character": "验",
+            "family": "Noto Sans CJK SC",
+            "glyph": 45104,
+            "supports_character": true,
+            "mapped_glyphs": [
+              45104
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "6119fcb7f66a816ab981d1a9f6acd97af8328899ff3c5a8bbfd1a14d3cd757ab",
+          "位": "6fae776ebd0084c03a487e3b49e62b9de00b465b15db4214eb58ae93ca2dbbb4",
+          "法": "9ff73ac3b6545c8bacfd33a0874cc5221a93f8e138094dd1ba892d53fbce6c78",
+          "兰": "3a27e96f19a3828c54c3669a94fd506b7a15fae129d4fe412cc759e5f2f829af",
+          "检": "6a33db809da0122c02eb50d61b679b50396ff70e01b4d6f1b6f5a12c7c91cfe7",
+          "验": "e552fc2abe9a6f11344367dd314eead9722d0bbe2acac95a6d6622fd58aaf3c1"
+        },
+        "missing_ink_sha256": "b7e82e95c774fe888f0631fd7f1105970729b3141235557d4d0358d24dde63ed"
+      }
+    },
+    {
+      "file": "studio-dark-1.5x.png",
+      "mode": "dark",
+      "theme": "studio",
+      "qt_scale_factor": "1.5",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1920,
+        1230
+      ],
+      "sha256": "d337e2821a3bb55008c1aa31a9c21420287477c3c19bc946c7a975f5333dcec4",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 1.5,
+      "logical_screen": [
+        533,
+        533
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Noto Sans CJK SC",
+        "requested_families": [
+          "Noto Sans CJK SC",
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "Noto Sans CJK SC",
+        "shaped_families": [
+          "Noto Sans CJK SC"
+        ],
+        "coherence": "one_shaped_sc_ui_face",
+        "full_runs": [
+          {
+            "family": "Noto Sans CJK SC",
+            "glyphs": [
+              15499,
+              9956,
+              23247,
+              10917,
+              21387,
+              45104
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "Noto Sans CJK SC",
+            "glyph": 15499,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15499
+            ]
+          },
+          {
+            "character": "位",
+            "family": "Noto Sans CJK SC",
+            "glyph": 9956,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9956
+            ]
+          },
+          {
+            "character": "法",
+            "family": "Noto Sans CJK SC",
+            "glyph": 23247,
+            "supports_character": true,
+            "mapped_glyphs": [
+              23247
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "Noto Sans CJK SC",
+            "glyph": 10917,
+            "supports_character": true,
+            "mapped_glyphs": [
+              10917
+            ]
+          },
+          {
+            "character": "检",
+            "family": "Noto Sans CJK SC",
+            "glyph": 21387,
+            "supports_character": true,
+            "mapped_glyphs": [
+              21387
+            ]
+          },
+          {
+            "character": "验",
+            "family": "Noto Sans CJK SC",
+            "glyph": 45104,
+            "supports_character": true,
+            "mapped_glyphs": [
+              45104
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "6119fcb7f66a816ab981d1a9f6acd97af8328899ff3c5a8bbfd1a14d3cd757ab",
+          "位": "6fae776ebd0084c03a487e3b49e62b9de00b465b15db4214eb58ae93ca2dbbb4",
+          "法": "9ff73ac3b6545c8bacfd33a0874cc5221a93f8e138094dd1ba892d53fbce6c78",
+          "兰": "3a27e96f19a3828c54c3669a94fd506b7a15fae129d4fe412cc759e5f2f829af",
+          "检": "6a33db809da0122c02eb50d61b679b50396ff70e01b4d6f1b6f5a12c7c91cfe7",
+          "验": "e552fc2abe9a6f11344367dd314eead9722d0bbe2acac95a6d6622fd58aaf3c1"
+        },
+        "missing_ink_sha256": "b7e82e95c774fe888f0631fd7f1105970729b3141235557d4d0358d24dde63ed"
+      }
+    },
+    {
+      "file": "studio-dark-2x.png",
+      "mode": "dark",
+      "theme": "studio",
+      "qt_scale_factor": "2",
+      "page": 0,
+      "tab": null,
+      "page_label": "inspection",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        2560,
+        1640
+      ],
+      "sha256": "c32b83552c774d33ab2c8f0f35dc59a68ec327123d3b6d61d552e848460074c0",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "os": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "qpa": "offscreen",
+      "screen_dpr": 2.0,
+      "logical_screen": [
+        400,
+        400
+      ],
+      "ui_locale": "zh_CN",
+      "cjk_probe": {
+        "text": "定位法兰检验",
+        "requested_family": "Noto Sans CJK SC",
+        "requested_families": [
+          "Noto Sans CJK SC",
+          "Sans Serif"
+        ],
+        "local_sc_ui_face": "Noto Sans CJK SC",
+        "baseline_families": [
+          "Sans Serif"
+        ],
+        "resolved_primary_face": "Noto Sans CJK SC",
+        "shaped_families": [
+          "Noto Sans CJK SC"
+        ],
+        "coherence": "one_shaped_sc_ui_face",
+        "full_runs": [
+          {
+            "family": "Noto Sans CJK SC",
+            "glyphs": [
+              15499,
+              9956,
+              23247,
+              10917,
+              21387,
+              45104
+            ],
+            "source_indexes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "glyphs": [
+          {
+            "character": "定",
+            "family": "Noto Sans CJK SC",
+            "glyph": 15499,
+            "supports_character": true,
+            "mapped_glyphs": [
+              15499
+            ]
+          },
+          {
+            "character": "位",
+            "family": "Noto Sans CJK SC",
+            "glyph": 9956,
+            "supports_character": true,
+            "mapped_glyphs": [
+              9956
+            ]
+          },
+          {
+            "character": "法",
+            "family": "Noto Sans CJK SC",
+            "glyph": 23247,
+            "supports_character": true,
+            "mapped_glyphs": [
+              23247
+            ]
+          },
+          {
+            "character": "兰",
+            "family": "Noto Sans CJK SC",
+            "glyph": 10917,
+            "supports_character": true,
+            "mapped_glyphs": [
+              10917
+            ]
+          },
+          {
+            "character": "检",
+            "family": "Noto Sans CJK SC",
+            "glyph": 21387,
+            "supports_character": true,
+            "mapped_glyphs": [
+              21387
+            ]
+          },
+          {
+            "character": "验",
+            "family": "Noto Sans CJK SC",
+            "glyph": 45104,
+            "supports_character": true,
+            "mapped_glyphs": [
+              45104
+            ]
+          }
+        ],
+        "ink_sha256": {
+          "定": "6119fcb7f66a816ab981d1a9f6acd97af8328899ff3c5a8bbfd1a14d3cd757ab",
+          "位": "6fae776ebd0084c03a487e3b49e62b9de00b465b15db4214eb58ae93ca2dbbb4",
+          "法": "9ff73ac3b6545c8bacfd33a0874cc5221a93f8e138094dd1ba892d53fbce6c78",
+          "兰": "3a27e96f19a3828c54c3669a94fd506b7a15fae129d4fe412cc759e5f2f829af",
+          "检": "6a33db809da0122c02eb50d61b679b50396ff70e01b4d6f1b6f5a12c7c91cfe7",
+          "验": "e552fc2abe9a6f11344367dd314eead9722d0bbe2acac95a6d6622fd58aaf3c1"
+        },
+        "missing_ink_sha256": "b7e82e95c774fe888f0631fd7f1105970729b3141235557d4d0358d24dde63ed"
+      }
+    }
+  ],
+  "scope": "Qt client area, no compositor decoration; inspect actual desktop separately",
+  "visual_approval": "pending independent human review"
+}

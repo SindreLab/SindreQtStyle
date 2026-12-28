@@ -1,4 +1,5 @@
 """Fixed native Qt Widgets app; only the imported SindreQtStyle build changes."""
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -13,8 +14,22 @@ from PySide6.QtWidgets import (QApplication, QDialog, QWidget, QLabel, QGroupBox
                               QProgressBar, QRadioButton, QSizePolicy)
 import sindreqtstyle
 
-mode, prefix = sys.argv[1:]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("mode")
+parser.add_argument("prefix")
+# 保留历史截图尺寸。不同系统字体和缩放的对照组可统一指定更高的窗口。
+parser.add_argument("--height", type=int, default=650)
+parser.add_argument("--example-font", action="store_true", help="与通用示例使用相同的中文字体环境")
+args = parser.parse_args()
+mode, prefix, height = args.mode, args.prefix, args.height
+if args.example_font:
+    from PySide6.QtCore import QLocale
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "examples" / "universal"))
+    from showcase import init
+    QLocale.setDefault(QLocale("zh_CN"))
 app = QApplication([])
+if args.example_font:
+    init(app)
 # 同一个未设置对象名、QSS 或调色板的业务窗口。保留历史三种命令，再支持六种组合。
 legacy = {"light": ("premium", "light"), "dark": ("premium", "dark"), "modern": ("modern", "light")}
 preset, scheme = legacy[mode] if mode in legacy else mode.split("-", 1)
@@ -22,7 +37,7 @@ sindreqtstyle.set_theme(preset, mode=scheme)
 win = QDialog()
 win.setWindowTitle("工作环境设置")
 win.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
-win.resize(960, 650)
+win.resize(960, height)
 outer = QHBoxLayout(win)
 outer.setContentsMargins(18, 18, 18, 18)
 outer.setSpacing(20)
@@ -105,7 +120,7 @@ app.processEvents()
 QTest.mouseMove(win, win.rect().topLeft() + __import__("PySide6.QtCore",fromlist=["QPoint"]).QPoint(2, 3))
 QTest.qWait(120)
 img = win.grab().toImage()
-assert img.width() == round(960*win.devicePixelRatioF()) and img.height() == round(650*win.devicePixelRatioF()), img.size()
+assert img.width() == round(960*win.devicePixelRatioF()) and img.height() == round(height*win.devicePixelRatioF()), img.size()
 assert img.save(prefix + ".png")
 rects = {key: [obj.mapTo(win, obj.rect().topLeft()).x(),obj.mapTo(win,obj.rect().topLeft()).y(), obj.width(), obj.height()]
          for key,obj in {"apply": apply,"cancel":cancel,"name":profile, "navigation":nav}.items()}

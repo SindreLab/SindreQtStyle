@@ -4,12 +4,24 @@
 
 | 从仓库根目录运行 | 用途 |
 | --- | --- |
+| `uv run python examples/universal/showcase.py --theme premium` | 外观、文件列表和导出设置。可切换三套预设、明暗、密度、强调色与动效。 |
 | `uv run python examples/gallery.py` | 单窗口查看原生控件与所有可选增强组件。挑选浅色、深色或跟随系统；“窗口”菜单可测试弹窗及停靠。 |
 | `uv run python examples/theme_editor.py` | 在独立窗口中调整主题、材质、密度、圆角、字体、品牌色、阴影、动效及标题栏。点“应用外观”生效，点“恢复原生”撤回。 |
 | `uv run python examples/desktop_app.py` | 以原生 Qt 表单和表格录入合成测量记录，仅将一行 `set_theme("modern")` 接入普通应用。 |
 | `uv run --with vtk python examples/vtk_app.py` | 可选的真实 VTK 三维窗口。需桌面图形会话、OpenGL 和 VTK；核心库不依赖 VTK。 |
 
 “输入与反馈 → 操作状态”可以逐点切换合成读数，锁定测点、调整预警阈值；“扩展组件 → 常用”可搜索图纸、按状态筛选、记录复核。这些演示均在本窗口内运行，不需要网络或业务 CAD。
+
+## 通用主题示例
+
+在外观页切换主题后即时预览。“应用更改”更新本次会话的基线，“取消”回到上一次应用的设置。Ctrl+, 返回外观，Ctrl+F 聚焦文件搜索，Ctrl+E 打开导出。列表筛选和收藏操作使用内存里的样本，导出只预览表单。
+
+```sh
+uv run python examples/universal/showcase.py --theme studio --mode dark --page files
+uv run python examples/universal/showcase.py --theme modern --page export
+```
+
+普通应用只需调用 `set_theme()`。示例的 `design.py` 为当前窗口补充样式，`art.py` 用 Qt 绘制图标和缩略图，`showcase.py` 决定布局。它们随源码分发，不参与运行库初始化。[对照相同表单和真实控件](../docs/acceptance/visual-round7.md)。
 
 ## 视觉证据
 
