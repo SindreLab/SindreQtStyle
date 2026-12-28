@@ -27,31 +27,36 @@ if __name__ == "__main__":
     from PySide6 import QtCore as C
     from PySide6 import QtWidgets as W
     from PySide6.QtTest import QTest
-    from showcase import Example, init
+    from showcase import Page, ShowcaseWindow, init
 
     C.QLocale.setDefault(C.QLocale("zh_CN"))
     app = W.QApplication([])
     init(app)
     saved = app.styleSheet(), app.font()
     apply("premium", "light")
-    w = Example("premium", "light")
+    w = ShowcaseWindow("premium", "light")
     w.show()
     QTest.qWait(160)
     for i in (2, 0, 1):
-        w.group.button(i).click()
+        w.theme_buttons.button(i).click()
         for m in (1, 0):
             w.modes.button(m).click()
             QTest.qWait(180)
-            assert w.t.name == NAMES[i] and w.t.mode == ("dark" if m else "light")
-            assert w.navs[0].height() == w.t.rh
-            assert w.group.checkedId() == i
+            assert w.theme.name == NAMES[i] and w.theme.mode == (
+                "dark" if m else "light"
+            )
+            assert w.nav_buttons[Page.FILES].height() == w.theme.nav_height
+            assert w.theme_buttons.checkedId() == i
             assert w.save.isVisible() and w.save.width() >= 110
             assert w.save.mapTo(w, C.QPoint(0, w.save.height())).y() < w.height()
-            assert w.rail.width() == w.t.side
-            assert w.navs[4].isChecked()
-            assert w.t["accent"].upper() == preset(w.t.name)[w.t.mode]["accent"]
-    w.sgroup.button(1).click()
-    assert w.t["accent"].upper() == "#704DE0"
+            assert w.rail.width() == w.theme.sidebar_width
+            assert w.nav_buttons[Page.APPEARANCE].isChecked()
+            assert (
+                w.theme["accent"].upper()
+                == preset(w.theme.name)[w.theme.mode]["accent"]
+            )
+    w.accent_buttons.button(1).click()
+    assert w.theme["accent"].upper() == "#704DE0"
     w.slider.setValue(120)
     assert w.percent.value() == 120
     w.toggle.click()
@@ -62,27 +67,42 @@ if __name__ == "__main__":
     w.save.click()
     w.reset.click()
     w.undo.click()
-    assert w.settings()[3] == 1
-    w.navs[0].click()
+    assert w.settings().density_index == 1
+    w.nav_buttons[Page.FILES].click()
     QTest.qWait(150)
     assert w.table.rowCount() == 10
     w.search.setText("pdf")
     assert w.table.rowCount() == 2
     w.search.clear()
-    w.navs[2].click()
+    w.nav_buttons[Page.FAVORITES].click()
     assert w.table.rowCount() == 3
-    w.pop(0, C.QPoint(540, 420))
+    w.show_file_menu(0, C.QPoint(540, 420))
     QTest.qWait(75)
     w.popup.actions()[1].trigger()
     w.popup.close()
     assert w.table.rowCount() == 2
-    w.navs[5].click()
+    # 在筛选结果中操作文件，再从回收站还原，确保不会误用原始行号。
+    w.nav_buttons[Page.FILES].click()
+    w.search.setText("pdf")
+    selected = w.visible_files[1]
+    w.show_file_menu(1, C.QPoint(540, 420))
+    w.popup.actions()[-1].trigger()
+    w.popup.close()
+    assert selected.deleted and w.table.rowCount() == 1
+    w.nav_buttons[Page.TRASH].click()
+    w.show_file_menu(w.visible_files.index(selected), C.QPoint(540, 420))
+    w.popup.actions()[-1].trigger()
+    w.popup.close()
+    assert not selected.deleted and selected not in w.visible_files
+    w.nav_buttons[Page.EXPORT].click()
     QTest.qWait(150)
-    assert w.exportwin.isVisible()
-    w.exportwin.filename.clear()
-    submit = next(b for b in w.exportwin.findChildren(W.QPushButton) if b.isDefault())
+    assert w.export_dialog.isVisible()
+    w.export_dialog.filename.clear()
+    submit = next(
+        b for b in w.export_dialog.findChildren(W.QPushButton) if b.isDefault()
+    )
     assert not submit.isEnabled()
-    w.exportwin.reject()
+    w.export_dialog.reject()
     QTest.qWait(100)
     w.close()
     QTest.qWait(120)

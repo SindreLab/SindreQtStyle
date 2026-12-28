@@ -142,25 +142,27 @@ def control_contrasts(t):
     t["indicator_checked_edge"] = toward_readable(t["accent"], edge_end, surfaces, 3.55)
 
     track = t["surface_alt"]
-    against = lambda background: max(extremes, key=lambda ink: contrast(ink, background))
+
+    def against(background):
+        return max(extremes, key=lambda ink: contrast(ink, background))
+
     def readable(ink, background):
         return toward_readable(ink, against(background), [background], 4.65)
 
+    def progress_pair(fill, ink):
+        # 竖排文字栅格化后对比度会降低。填充色只向远离轨道的方向移动，
+        # 同时为字芯保留余量，避免改善文字后进度条又融入轨道。
+        fill_end, ink_end = extremes if luminance(fill) < luminance(track) else extremes[::-1]
+        fill = toward_readable(fill, fill_end, [ink_end], 5.75)
+        return fill, toward_readable(ink, ink_end, [fill], 5.75)
+
     fill = toward_readable(t["accent"], against(track), [track], 3.18)
     fill_ink = readable(t["accent_text"], fill)
-    # Wayland 等后端的竖排文字栅格化使实际字芯对比低于纯色值。已有余量时
-    # 保留原填充；不足时仅沿远离轨道的方向调节进度填充，使两种对比同时成立。
-    # 这不修改业务读取的品牌色、按钮和选中态。
+    # 正常态优先保留品牌色。禁用态的灰色填充始终按竖排文字要求处理。
     if contrast(fill_ink, fill) < 5.25:
-        fill_end, fill_ink_end = extremes if luminance(fill) < luminance(track) else extremes[::-1]
-        fill = toward_readable(fill, fill_end, [fill_ink_end], 5.75)
-        fill_ink = toward_readable(t["accent_text"], fill_ink_end, [fill], 5.75)
+        fill, fill_ink = progress_pair(fill, t["accent_text"])
     inactive = toward_readable(t["disabled_text"], against(track), [track], 3.18)
-    # 禁用文字在 Wayland 的旋转字体栅格化后也会低于色值对比。只沿远离轨道的
-    # 方向微调灰填充，并给字芯保留 5.75:1 的色值余量。
-    inactive_end, ink_end = extremes if luminance(inactive) < luminance(track) else extremes[::-1]
-    inactive = toward_readable(inactive, inactive_end, [ink_end], 5.75)
-    inactive_ink = toward_readable(t["text"], ink_end, [inactive], 5.75)
+    inactive, inactive_ink = progress_pair(inactive, t["text"])
     t.update(progress_track=track, progress_ink=readable(t["text"], track), progress_fill=fill,
              progress_fill_ink=fill_ink, progress_disabled_fill=inactive,
              progress_disabled_ink=inactive_ink)

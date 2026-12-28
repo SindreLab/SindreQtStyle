@@ -7,44 +7,50 @@ from sindreqtstyle.theme.tokens import builtins
 NAMES = ("modern", "premium", "studio")
 
 
-# 只读取当前安装包的内置预设，避免与主题引擎维护两份基础颜色。
 def preset(name):
+    """从安装包只读取得配色和默认选项，不在示例里另存基础预设。"""
     return builtins()[name]
 
 
-# 以下附加色只用于示例内部的导航、分割线和状态标签。
-EXTRA = [
-    "rail",
-    "rail2",
-    "panel",
-    "edge",
-    "line",
-    "navtext",
-    "navsel",
-    "navink",
-    "subhead",
-    "faint",
-    "ok",
-    "warning",
-]
-DETAILS = {
-    "modern": (
-        "F2F6FD F2F6FD FFFFFF DCE4F1 E8EDF5 465975 DFEAFF 1456D5 566A87 F2F5FA 087857 995104",
-        "131822 131822 181C25 333E50 2C3545 B3C0D6 22395D ADCBFF A1B2CD 202733 6DD8AE EFC27B",
-    ),
-    "premium": (
-        "E6F0FF D0E0FC F7FAFF C8D9F0 DCE5F4 3E5578 F6FAFF 144BCF 506786 E9F0FB 057756 935212",
-        "182540 233659 161F33 364866 2B3B57 C0CEE8 344F7D D4E6FF B0C1DF 222E48 78DFC3 F3CA8B",
-    ),
-    "studio": (
-        "E8EFF4 E8EFF4 F9FBFD C9D5DF DCE4EB 475C6D CFE8EF 045E74 506579 E8EFF4 006948 8E5200",
-        "10161D 10161D 151B23 2B3845 293542 B3C2D1 193B4B 84E0FC 99AEC1 202A35 6ED9B0 F4C276",
-    ),
+# 示例专用色成对存放，顺序为浅色、深色。基础色仍由主题引擎解析。
+PANEL_COLORS = {
+    "modern": {
+        "rail": ("#F2F6FD", "#131822"),
+        "rail2": ("#F2F6FD", "#131822"),
+        "panel": ("#FFFFFF", "#181C25"),
+        "edge": ("#DCE4F1", "#333E50"),
+        "line": ("#E8EDF5", "#2C3545"),
+        "navtext": ("#465975", "#B3C0D6"),
+        "navsel": ("#DFEAFF", "#22395D"),
+        "navink": ("#1456D5", "#ADCBFF"),
+        "subhead": ("#566A87", "#A1B2CD"),
+        "faint": ("#F2F5FA", "#202733"),
+    },
+    "premium": {
+        "rail": ("#E6F0FF", "#182540"),
+        "rail2": ("#D0E0FC", "#233659"),
+        "panel": ("#F7FAFF", "#161F33"),
+        "edge": ("#C8D9F0", "#364866"),
+        "line": ("#DCE5F4", "#2B3B57"),
+        "navtext": ("#3E5578", "#C0CEE8"),
+        "navsel": ("#F6FAFF", "#344F7D"),
+        "navink": ("#144BCF", "#D4E6FF"),
+        "subhead": ("#506786", "#B0C1DF"),
+        "faint": ("#E9F0FB", "#222E48"),
+    },
+    "studio": {
+        "rail": ("#E8EFF4", "#10161D"),
+        "rail2": ("#E8EFF4", "#10161D"),
+        "panel": ("#F9FBFD", "#151B23"),
+        "edge": ("#C9D5DF", "#2B3845"),
+        "line": ("#DCE4EB", "#293542"),
+        "navtext": ("#475C6D", "#B3C2D1"),
+        "navsel": ("#CFE8EF", "#193B4B"),
+        "navink": ("#045E74", "#84E0FC"),
+        "subhead": ("#506579", "#99AEC1"),
+        "faint": ("#E8EFF4", "#202A35"),
+    },
 }
-
-
-def palette(names, values):
-    return dict(zip(names, ("#" + v for v in values.split()), strict=True))
 
 
 def apply(name="modern", mode="light", *, accent=None, density=None, animate=True):
@@ -73,66 +79,78 @@ def gradient(a, b):
 
 
 class Theme:
+    """为当前示例窗口补充材质和布局参数，不改写应用的主题配置。"""
+
     def __init__(self, name, mode):
         self.name = name
         self.dark = mode == "dark"
         self.mode = mode
         self.glass = name == "premium"
         self.studio = name == "studio"
-        self.i = NAMES.index(name)
-        self.c = {k: ss.get_color(k) for k in preset(name)[mode]}
-        self.c.update(palette(EXTRA, DETAILS[name][int(self.dark)]))
-        a = self.c
-        if a["accent"] != preset(name)[mode]["accent"]:
-            a["navink"] = a["accent"]
-            a["navsel"] = mix(a["rail"], a["accent"], 0.15)
-        self.r = self.choose(8, 10, 4)
-        self.rh = self.choose(44, 46, 36)
-        self.hr = self.choose(36, 38, 30)
-        self.side = self.choose(222, 222, 200)
-        a["primary"] = (
+        self.index = NAMES.index(name)
+        config = preset(name)
+        self.colors = {role: ss.get_color(role) for role in config[mode]}
+        for role, (light, dark) in PANEL_COLORS[name].items():
+            self.colors[role] = dark if self.dark else light
+        colors = self.colors
+        if colors["accent"] != config[mode]["accent"]:
+            colors["navink"] = colors["accent"]
+            colors["navsel"] = mix(colors["rail"], colors["accent"], 0.15)
+        self.radius = self.choose(8, 10, 4)
+        self.nav_height = self.choose(44, 46, 36)
+        density = config["defaults"]["density"]
+        self.control_height = config["metrics"][density]["height"]
+        self.sidebar_width = self.choose(222, 222, 200)
+        colors["primary"] = (
             gradient(
-                mix(a["accent"], "#FFFFFF", 0.075), mix(a["accent"], "#000000", 0.065)
+                mix(colors["accent"], "#FFFFFF", 0.075),
+                mix(colors["accent"], "#000000", 0.065),
             )
             if self.glass
-            else a["accent"]
+            else colors["accent"]
         )
-        a["raised"] = (
+        colors["raised"] = (
             gradient(
-                mix(a["button"], "#FFFFFF", 0.06 if self.dark else 0.75),
-                mix(a["button"], a["border"], 0.24),
+                mix(colors["button"], "#FFFFFF", 0.06 if self.dark else 0.75),
+                mix(colors["button"], colors["border"], 0.24),
             )
             if self.glass
-            else a["button"]
+            else colors["button"]
         )
-        a["edge2"] = mix(a["border"], a["text"], 0.08 if self.glass else 0.01)
-        a["highlight"] = mix(a["panel"], "#FFFFFF", 0.085 if self.dark else 1)
-        a["option"] = (
-            a["surface"] if not self.dark else mix(a["button"], "#FFFFFF", 0.055)
+        colors["edge2"] = mix(
+            colors["border"], colors["text"], 0.08 if self.glass else 0.01
         )
-        a["focusInk"] = mix(a["text"], a["accent"], 0.2)
-        a["icon"] = mix(a["muted"], a["text"], 0.25)
-        a["tag"] = mix(a["accent"], a["panel"], 0.90 if not self.dark else 0.82)
-        a["dialog"] = mix(a["panel"], a["surface"], 0.58)
+        colors["highlight"] = mix(colors["panel"], "#FFFFFF", 0.085 if self.dark else 1)
+        colors["option"] = (
+            colors["surface"]
+            if not self.dark
+            else mix(colors["button"], "#FFFFFF", 0.055)
+        )
+        colors["focusInk"] = mix(colors["text"], colors["accent"], 0.2)
+        colors["icon"] = mix(colors["muted"], colors["text"], 0.25)
+        colors["tag"] = mix(
+            colors["accent"], colors["panel"], 0.90 if not self.dark else 0.82
+        )
+        colors["dialog"] = mix(colors["panel"], colors["surface"], 0.58)
 
-    def choose(self, *values):
-        return values[self.i]
+    def choose(self, modern, premium, studio):
+        return (modern, premium, studio)[self.index]
 
     def __getitem__(self, key):
-        return self.c[key]
+        return self.colors[key]
 
 
 def stylesheet(t):
     """示例外壳的样式限制在样板窗口内。原生图标及控件行为来自已有主题。"""
     a = dict(
-        t.c,
-        r=t.r,
-        small=t.r - 2,
+        t.colors,
+        r=t.radius,
+        small=t.radius - 2,
         pad=t.choose(14, 16, 10),
         mark=2 if t.studio else 0,
         stroke=t["highlight"] if t.glass else "transparent",
     )
-    return """
+    rules = """
     QLabel#muted {{color:{muted};}}
     QLabel#dim {{color:{subhead};}}
     QLabel#ink {{color:{text};}}
@@ -196,3 +214,12 @@ def stylesheet(t):
     QMenu::item:selected {{background:{selected};color:{selected_text};}}
     QMenu::separator {{height:1px;background:{line};margin:5px;}}
     """.format_map(a)
+
+    if t.glass:
+        fill = "#202C43" if t.dark else "#FEFFFF"
+        rules += (
+            f"QFrame#surface {{background:{fill};border-radius:16px;"
+            f"border:1px solid {t['line']};border-top-color:{t['highlight']};}}"
+            " QFrame#footer {border:0;}"
+        )
+    return rules

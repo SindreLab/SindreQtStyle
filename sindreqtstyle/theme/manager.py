@@ -128,6 +128,19 @@ class ThemeManager(QObject):
             self.motion = MotionManager(self.app)
         return self.motion
 
+    def _compose_stylesheet(self, tokens, host_stylesheet):
+        """保留宿主的停靠拖动区，并让同等优先级的宿主样式最后生效。"""
+        # 在首次接管前测量，避免切换主题时误用主题自己的分隔条宽度。
+        if self.saved is None:
+            extent = self.app.style().pixelMetric(QStyle.PixelMetric.PM_DockWidgetSeparatorExtent)
+            self.narrow_dock_separators = 0 < extent < 3
+        parts = [style_sheet(tokens)]
+        if self.narrow_dock_separators:
+            parts.append("QMainWindow::separator { width: 4px; height: 4px; }")
+        if host_stylesheet:
+            parts.append(host_stylesheet)
+        return "\n".join(parts)
+
     def apply(self, theme, **options):
         if theme == "native":
             self.restore()
@@ -146,17 +159,7 @@ class ThemeManager(QObject):
             if changed and not self.restoring_transaction:
                 self.themeChanged.emit()
             return
-        stylesheet = style_sheet(tokens)
-        # Cocoa 等原生样式可能只留一个像素，连描边两侧的拖动区也没有。
-        # 仅在接管前量一次，换肤时不把主题自身的尺寸当成宿主的原始值。
-        if self.saved is None:
-            extent = self.app.style().pixelMetric(QStyle.PixelMetric.PM_DockWidgetSeparatorExtent)
-            self.narrow_dock_separators = 0 < extent < 3
-        if self.narrow_dock_separators:
-            stylesheet += "\nQMainWindow::separator { width: 4px; height: 4px; }"
-        # 旧业务样式放在末尾，避免全局主题夺走应用的特定规则。
-        if baseline[2]:
-            stylesheet += "\n" + baseline[2]
+        stylesheet = self._compose_stylesheet(tokens, baseline[2])
         palette = make_palette(baseline[0], tokens)
         window_manager, motion = self.window_manager(), self.motion_manager()
         previous = dict(self.request)
@@ -237,7 +240,9 @@ def set_theme(theme="modern", *, mode="system", density=None, radius=None, mater
     mode 可选 light、dark、system；accent 为 #RRGGBB，font 为字体家族名。
     显式 font 优先。默认系统字体在简中界面优先采用已安装的简中 UI 字体；
     Cocoa 保留原生字体栈，缺少候选字体时沿用宿主。
-    单独关闭自绘标题栏时传 titlebar=False。backdrop 仅显式请求系统级材质，默认不请求。
+    titlebar=True 时用主题标题栏替换兼容窗口的系统装饰。False 保留系统装饰。
+    需要完全无边框的窗口应由宿主设置 FramelessWindowHint 并提供窗口操作。
+    backdrop 仅显式请求系统级材质，默认不请求。
     """
     manager().apply(theme, mode=mode, density=density, radius=radius, material=material,
                     animation=animation, accent=accent, font=font, shadow=shadow, titlebar=titlebar,
@@ -281,7 +286,7 @@ def set_animation(animation):
 
 
 def set_titlebar(window, enabled=True):
-    """设置单个窗口的标题栏偏好；特殊窗口始终允许平台安全降级。"""
+    """控制单个窗口是否接受主题标题栏。False 恢复系统装饰，特殊窗口可保留原状。"""
     if type(enabled) is not bool:
         raise TypeError("enabled must be True or False")
     manager().window_manager().set_window(window, enabled)

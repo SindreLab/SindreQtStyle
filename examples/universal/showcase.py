@@ -3,15 +3,70 @@
 import argparse
 import os
 import sys
+from dataclasses import dataclass
+from enum import IntEnum
 from pathlib import Path
+from typing import NamedTuple
 
 import sindreqtstyle as ss
-from art import AA, EMPTY, NO, A, P, Preview, Q, Qt, R, Rail, Swatch, icon
+from art import AA, EMPTY, NO, A, P, Preview, Q, Qt, R, Rail, Swatch, file_icon, icon
 from design import NAMES, Theme, apply, mix, preset, stylesheet
 from PySide6 import QtCore as C
 from PySide6 import QtGui as G
 from PySide6 import QtWidgets as W
 from sindreqtstyle.widgets.components import Switch
+
+
+class Page(IntEnum):
+    """侧栏顺序也用于截屏定位。导出和快捷键只打开弹窗。"""
+
+    FILES = 0
+    RECENT = 1
+    FAVORITES = 2
+    TRASH = 3
+    APPEARANCE = 4
+    EXPORT = 5
+    SHORTCUTS = 6
+
+
+class Settings(NamedTuple):
+    """“应用”保存当前快照，“取消”恢复上次保存的快照。"""
+
+    name: str = "modern"
+    mode: str = "light"
+    accent_index: int = 0
+    density_index: int = 0
+    zoom: int = 100
+    animate: bool = True
+
+
+DENSITIES = ("normal", "compact", "comfortable")
+FILE_TYPES = {
+    "DIR": "文件夹",
+    "DOC": "文档",
+    "PDF": "文档",
+    "TXT": "文档",
+    "XLS": "表格",
+    "CSV": "表格",
+    "PNG": "图片",
+    "ZIP": "压缩包",
+}
+
+
+@dataclass
+class FileEntry:
+    """仅在内存中操作。过滤或排序后仍通过同一条记录更新收藏和回收站。"""
+
+    name: str
+    extension: str
+    size: str
+    modified: str
+    favorite: bool = False
+    deleted: bool = False
+
+    @property
+    def category(self):
+        return FILE_TYPES[self.extension]
 
 
 def box(w=None, margin=(0, 0, 0, 0), gap=0, row=False):
@@ -104,6 +159,7 @@ class Toggle(Switch):
 
 
 def configure_caption(win, t):
+    """只在库已安装标题栏时调整示例图标，保留平台回退的原生装饰。"""
     bar = win.findChild(W.QWidget, "sindreWindowTitleBar")
     if not bar or not hasattr(bar, "title_label"):
         return
@@ -125,7 +181,7 @@ def configure_caption(win, t):
                 C.QSize(26, 26), win.devicePixelRatioF()
             )
         )
-        bg = G.QLinearGradient(0, 0, t.side, 0)
+        bg = G.QLinearGradient(0, 0, t.sidebar_width, 0)
         bg.setColorAt(0, Q(t["rail"]))
         bg.setColorAt(0.995, Q(t["rail"]))
         bg.setColorAt(0.999, Q(t["edge"]))
@@ -176,7 +232,7 @@ def init(app):
             break
 
 
-class Example(W.QMainWindow):
+class ShowcaseWindow(W.QMainWindow):
     """一个主窗口演示设置和文件列表。设置基线只在本次会话内更新。"""
 
     def __init__(self, name, mode):
@@ -185,9 +241,9 @@ class Example(W.QMainWindow):
         self.setWindowIcon(icon("brand", "#235FFF", 26))
         self.name = name
         self.mode = mode
-        self.color = 0
+        self.accent_index = 0
         self._busy = True
-        self.page = 4
+        self.page = Page.APPEARANCE
         self.setMinimumSize(1020, 740)
         self.resize(1120, 764)
         self.root = W.QWidget()
@@ -207,14 +263,16 @@ class Example(W.QMainWindow):
         self.retheme()
         self.baseline = self.settings()
         W.QApplication.styleHints().colorSchemeChanged.connect(self.system_changed)
-        self.go(4)
+        self.go(Page.APPEARANCE)
         G.QShortcut(G.QKeySequence("Ctrl+E"), self, activated=self.export)
         G.QShortcut(G.QKeySequence("Ctrl+F"), self, activated=self.find)
-        G.QShortcut(G.QKeySequence("Ctrl+,"), self, activated=lambda: self.go(4))
+        G.QShortcut(
+            G.QKeySequence("Ctrl+,"), self, activated=lambda: self.go(Page.APPEARANCE)
+        )
 
     def create_nav(self):
         layout = box(self.rail, (14, 20, 14, 16), 3)
-        self.navs = []
+        self.nav_buttons = []
         self.spec = [
             ("folder", "全部文件"),
             ("time", "最近使用"),
@@ -225,24 +283,27 @@ class Example(W.QMainWindow):
             ("keyboard", "快捷键"),
         ]
         for i, (sym, title) in enumerate(self.spec):
-            if i in [0, 4]:
-                if i == 4:
+            if i in (Page.FILES, Page.APPEARANCE):
+                if i == Page.APPEARANCE:
                     layout.addSpacing(18)
                     layout.addWidget(rule())
                     layout.addSpacing(18)
                 layout.addWidget(
                     text(
-                        "    " + ("工作空间" if i == 0 else "偏好设置"), 12, 500, "dim"
+                        "    " + ("工作空间" if i == Page.FILES else "偏好设置"),
+                        12,
+                        500,
+                        "dim",
                     )
                 )
                 layout.addSpacing(5)
             b = font(W.QPushButton("  " + title), 14)
             b.setIconSize(C.QSize(19, 19))
             b.setObjectName("nav")
-            b.setCheckable(i <= 4)
+            b.setCheckable(i <= Page.APPEARANCE)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda checked=False, k=i: self.go(k))
-            self.navs.append(b)
+            self.nav_buttons.append(b)
             layout.addWidget(b)
         layout.addStretch(1)
         self.about = tool("  帮助与关于")
@@ -258,9 +319,7 @@ class Example(W.QMainWindow):
         heading.addWidget(self.title)
         heading.addStretch()
         self.reset = tool(" 恢复默认")
-        self.reset.clicked.connect(
-            lambda: self.restore(("modern", "light", 0, 0, 100, True))
-        )
+        self.reset.clicked.connect(lambda: self.restore(Settings()))
         heading.addWidget(self.reset)
         v.addLayout(heading)
         v.addSpacing(21)
@@ -268,12 +327,12 @@ class Example(W.QMainWindow):
         v.addSpacing(10)
         self.themes = line(gap=18)
         self.covers = []
-        self.group = W.QButtonGroup(self)
+        self.theme_buttons = W.QButtonGroup(self)
         for i, name in enumerate(NAMES):
             pane = box(gap=6)
             cover = Preview(i)
-            cover.clicked.connect(lambda checked=False, k=i: self.pick(k))
-            self.group.addButton(cover, i)
+            cover.clicked.connect(lambda checked=False, k=i: self.select_theme(k))
+            self.theme_buttons.addButton(cover, i)
             caption = text(name.title(), 15, 600, "ink", True)
             caption.setAlignment(A.AlignCenter)
             self.covers.append((cover, caption))
@@ -293,21 +352,21 @@ class Example(W.QMainWindow):
             b.setIconSize(C.QSize(16, 16))
             b.setCheckable(True)
             self.modes.addButton(b, i)
-            b.clicked.connect(lambda checked=False, key=value: self.setmode(key))
+            b.clicked.connect(lambda checked=False, key=value: self.set_mode(key))
             sl.addWidget(b)
         swatches = W.QWidget()
-        self.sgroup = W.QButtonGroup(self)
+        self.accent_buttons = W.QButtonGroup(self)
         sw = line(swatches, gap=10)
         for i, name in enumerate(("主题色", "靛紫", "青绿", "松绿", "琥珀", "珊瑚")):
             b = Swatch()
-            self.sgroup.addButton(b, i)
+            self.accent_buttons.addButton(b, i)
             b.setAccessibleName(name)
             b.setToolTip(name)
-            b.clicked.connect(lambda checked=False, k=i: self.recolor(k))
+            b.clicked.connect(lambda checked=False, k=i: self.set_accent(k))
             sw.addWidget(b)
         self.density = W.QComboBox()
         self.density.addItems(["标准", "紧凑", "宽松"])
-        self.density.setCurrentIndex(1 if self.name == "studio" else 0)
+        self.density.setCurrentIndex(self.default_density_index())
         self.density.setFixedWidth(177)
         self.density.currentIndexChanged.connect(self.retheme)
         zoom = W.QWidget()
@@ -328,7 +387,7 @@ class Example(W.QMainWindow):
         self.slider.valueChanged.connect(self.percent.setValue)
         self.percent.valueChanged.connect(self.slider.setValue)
         self.slider.valueChanged.connect(
-            lambda *_: self.populate() if self.page < 4 else None
+            lambda *_: self.populate() if self.page != Page.APPEARANCE else None
         )
         z.addWidget(self.slider)
         z.addWidget(self.percent)
@@ -336,15 +395,15 @@ class Example(W.QMainWindow):
         self.toggle.setChecked(True)
         self.toggle.setFixedSize(46, 28)
         self.toggle.toggled.connect(self.motion)
-        self.items = []
         self.surface = panel("surface")
         self.fields = box(self.surface)
         v.addWidget(self.surface, 1)
-        for i, (name, ctrl) in enumerate(
-            zip(
-                ("颜色模式", "强调色", "界面密度", "列表缩放", "交互动效"),
-                (self.segments, swatches, self.density, zoom, self.toggle),
-            )
+        for name, ctrl in (
+            ("颜色模式", self.segments),
+            ("强调色", swatches),
+            ("界面密度", self.density),
+            ("列表缩放", zoom),
+            ("交互动效", self.toggle),
         ):
             ctrl.setAccessibleName(name)
             holder = W.QWidget()
@@ -354,17 +413,17 @@ class Example(W.QMainWindow):
             lb = text(name, 15, 500)
             lb.setBuddy(ctrl)
             desc.addWidget(lb)
-            if i == 4:
+            if ctrl is self.toggle:
+                self.motion_row = holder
                 desc.addWidget(text("为悬停、按压和切换添加过渡效果", 13, 400, "muted"))
             h.addLayout(desc)
             h.addStretch(1)
             h.addWidget(ctrl)
             sep = rule()
-            if i == 0:
+            if ctrl is self.segments:
                 self.first_rule = sep
             self.fields.addWidget(sep)
-            self.fields.addWidget(holder, 1 if i != 4 else 0)
-            self.items.append(holder)
+            self.fields.addWidget(holder, 0 if ctrl is self.toggle else 1)
         self.footer = panel("footer")
         self.footerline = h = line(self.footer, (0, 18, 0, 0), 12)
         self.tip = text("", 13, 400, "muted")
@@ -389,38 +448,45 @@ class Example(W.QMainWindow):
         self.baseline = self.settings()
         self.tip.setText("当前会话已应用")
 
-    def settings(self):
-        return (
+    def settings(self) -> Settings:
+        return Settings(
             self.name,
             self.mode,
-            self.color,
+            self.accent_index,
             self.density.currentIndex(),
             self.slider.value(),
             self.toggle.isChecked(),
         )
 
-    def restore(self, v):
+    def restore(self, settings: Settings):
         self._busy = True
-        self.name, self.mode, self.color, d, s, m = v
-        self.density.setCurrentIndex(d)
-        self.slider.setValue(s)
-        self.toggle.setChecked(m)
-        self._busy = False
+        try:
+            self.name = settings.name
+            self.mode = settings.mode
+            self.accent_index = settings.accent_index
+            self.density.setCurrentIndex(settings.density_index)
+            self.slider.setValue(settings.zoom)
+            self.toggle.setChecked(settings.animate)
+        finally:
+            self._busy = False
         self.retheme()
 
-    def pick(self, i):
-        self._busy = True
-        self.name = NAMES[i]
-        self.density.setCurrentIndex(1 if i == 2 else 0)
-        self._busy = False
+    def select_theme(self, index):
+        self.name = NAMES[index]
+        # 切换预设时只在所有字段就绪后换肤一次。
+        with C.QSignalBlocker(self.density):
+            self.density.setCurrentIndex(self.default_density_index())
         self.retheme()
 
-    def setmode(self, value):
+    def default_density_index(self):
+        return DENSITIES.index(preset(self.name)["defaults"]["density"])
+
+    def set_mode(self, value):
         self.mode = value
         self.retheme()
 
-    def recolor(self, k):
-        self.color = k
+    def set_accent(self, k):
+        self.accent_index = k
         self.retheme()
 
     def retheme(self, *_):
@@ -428,6 +494,12 @@ class Example(W.QMainWindow):
         if self._busy:
             return
         self._busy = True
+        try:
+            self.refresh_theme()
+        finally:
+            self._busy = False
+
+    def refresh_theme(self):
         mode = self.mode
         dark = mode == "dark" or (
             mode == "system"
@@ -442,13 +514,22 @@ class Example(W.QMainWindow):
         apply(
             self.name,
             mode,
-            accent=wells[self.color] if self.color else None,
-            density=("normal", "compact", "comfortable")[self.density.currentIndex()],
+            accent=wells[self.accent_index] if self.accent_index else None,
+            density=DENSITIES[self.density.currentIndex()],
             animate=self.toggle.isChecked(),
         )
-        t = self.t = Theme(self.name, ss.get_theme()["resolved_mode"])
+        t = self.theme = Theme(self.name, ss.get_theme()["resolved_mode"])
+        self.refresh_controls(t, wells)
+        self.setStyleSheet(stylesheet(t))
+        self.sync_navigation()
+        self.populate()
+        self.sync_header()
+        # 布局事件可能重新计算标题栏尺寸，等 Qt 完成当前一轮布局后再同步。
+        C.QTimer.singleShot(0, self.sync_header)
+
+    def refresh_controls(self, t, wells):
         self.rail.theme = t
-        self.rail.setFixedWidth(t.side)
+        self.rail.setFixedWidth(t.sidebar_width)
         self.rail.update()
         self.toggle.theme = t
         self.toggle.update()
@@ -457,24 +538,24 @@ class Example(W.QMainWindow):
         for i, (cover, caption) in enumerate(self.covers):
             cover.setFixedHeight(t.choose(130, 130, 110))
             cover.theme = t
-            cover.setChecked(i == t.i)
+            cover.setChecked(i == t.index)
             cover.update()
-            caption.setObjectName("blue" if t.i == i else "ink")
-        self.segments.setFixedHeight(t.hr + 3)
-        k = ["light", "dark", "system"].index(mode)
+            caption.setObjectName("blue" if t.index == i else "ink")
+        self.segments.setFixedHeight(t.control_height + 3)
+        k = ["light", "dark", "system"].index(self.mode)
         self.modes.button(k).setChecked(True)
         for i, sym in enumerate(("sun", "moon", "system")):
             b = self.modes.button(i)
             b.setIcon(icon(sym, t["navink"] if i == k else t["muted"], 16))
             b.setFixedWidth((81, 81, 110)[i])
-            b.setFixedHeight(t.hr - 5)
+            b.setFixedHeight(t.control_height - 5)
             font(b, 13 if t.studio else 14)
-        for i, b in enumerate(self.sgroup.buttons()):
+        for i, b in enumerate(self.accent_buttons.buttons()):
             b.theme = t
             b.color = wells[i]
-            b.setChecked(self.color == i)
+            b.setChecked(self.accent_index == i)
             b.update()
-        self.items[-1].setFixedHeight(t.choose(84, 84, 70))
+        self.motion_row.setFixedHeight(t.choose(84, 84, 70))
         self.outer.setContentsMargins(
             30 if t.studio else 38, 6, 30 if t.studio else 38, 22
         )
@@ -483,24 +564,14 @@ class Example(W.QMainWindow):
         pad = 20 if t.glass else 0
         self.fields.setContentsMargins(pad, 0, pad, 0)
         self.footerline.setContentsMargins(0, 20 if t.glass else 18, 0, 0)
-        extra = ""
-        if t.glass:
-            fill = "#202C43" if t.dark else "#FEFFFF"
-            extra = f"QFrame#surface {{background:{fill};border-radius:16px;border:1px solid {t['line']};border-top-color:{t['highlight']};}} QFrame#footer {{border:0;}}"
-        self.setStyleSheet(stylesheet(t) + extra)
-        self.sync_navigation()
-        self.populate()
-        self.sync_header()
-        self._busy = False
-        C.QTimer.singleShot(0, self.sync_header)
 
     def system_changed(self, *_):
         if self.mode == "system":
             self.retheme()
 
     def sync_header(self):
-        configure_caption(self, self.t)
-        if any(b.minimumHeight() != self.t.rh for b in self.navs):
+        configure_caption(self, self.theme)
+        if any(b.minimumHeight() != self.theme.nav_height for b in self.nav_buttons):
             self.sync_navigation()
 
     def showEvent(self, e):
@@ -509,30 +580,32 @@ class Example(W.QMainWindow):
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        if hasattr(self, "t"):
+        if hasattr(self, "theme"):
             C.QTimer.singleShot(0, self.sync_header)
 
     def sync_navigation(self):
-        t = self.t
-        for i, b in enumerate(self.navs):
+        t = self.theme
+        for i, b in enumerate(self.nav_buttons):
             on = i == self.page
-            b.setFixedHeight(t.rh)
+            b.setFixedHeight(t.nav_height)
             b.setChecked(on)
             b.setIcon(icon(self.spec[i][0], t["navink"] if on else t["navtext"], 19))
             font(b, 14 if t.studio else 15, 500 if on else 400)
 
     def go(self, i):
-        if i == 5:
+        if i == Page.EXPORT:
             self.export()
             return
-        if i == 6:
+        if i == Page.SHORTCUTS:
             self.info(True)
             return
-        self.page = i
-        self.pages.setCurrentIndex(0 if i == 4 else 1)
+        self.page = Page(i)
+        self.pages.setCurrentWidget(
+            self.prefs if self.page == Page.APPEARANCE else self.listing
+        )
         self.sync_navigation()
-        if i < 4:
-            self.filetitle.setText(self.spec[i][1])
+        if self.page != Page.APPEARANCE:
+            self.file_title.setText(self.spec[i][1])
             self.search.clear()
             self.populate()
 
@@ -546,8 +619,8 @@ class Example(W.QMainWindow):
         )
 
     def find(self):
-        if self.page == 4:
-            self.go(0)
+        if self.page == Page.APPEARANCE:
+            self.go(Page.FILES)
         self.search.setFocus()
 
     def library(self):
@@ -555,13 +628,13 @@ class Example(W.QMainWindow):
         self.pages.addWidget(self.listing)
         layout = box(self.listing, (36, 6, 36, 22))
         heading = line(gap=12)
-        self.filetitle = text("全部文件", 26, 700)
-        heading.addWidget(self.filetitle)
+        self.file_title = text("全部文件", 26, 700)
+        heading.addWidget(self.file_title)
         heading.addStretch(1)
         self.transfer = button(" 导出", False, 92)
         self.create = button(" 新建文件夹", True, 128)
         self.transfer.clicked.connect(self.export)
-        self.create.clicked.connect(self.newfolder)
+        self.create.clicked.connect(self.new_folder)
         heading.addWidget(self.transfer)
         heading.addWidget(self.create)
         layout.addLayout(heading)
@@ -578,12 +651,12 @@ class Example(W.QMainWindow):
         self.search.textChanged.connect(self.populate)
         filters.addWidget(self.search)
         filters.addStretch()
-        self.typebox = W.QComboBox()
-        self.typebox.setAccessibleName("筛选类型")
-        self.typebox.addItems(["全部类型", "文件夹", "文档", "表格", "图片", "压缩包"])
-        self.typebox.setFixedWidth(136)
-        self.typebox.currentIndexChanged.connect(self.populate)
-        filters.addWidget(self.typebox)
+        self.file_type = W.QComboBox()
+        self.file_type.setAccessibleName("筛选类型")
+        self.file_type.addItems(["全部类型", *dict.fromkeys(FILE_TYPES.values())])
+        self.file_type.setFixedWidth(136)
+        self.file_type.currentIndexChanged.connect(self.populate)
+        filters.addWidget(self.file_type)
         self.sort = tool(" 修改时间", "切换时间排序")
         self.sort.setCheckable(True)
         self.sort.clicked.connect(self.populate)
@@ -611,7 +684,9 @@ class Example(W.QMainWindow):
         w.cellDoubleClicked.connect(lambda r, c: self.details(r))
         w.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         w.customContextMenuRequested.connect(
-            lambda pos: self.pop(w.rowAt(pos.y()), w.viewport().mapToGlobal(pos))
+            lambda pos: self.show_file_menu(
+                w.rowAt(pos.y()), w.viewport().mapToGlobal(pos)
+            )
         )
         layout.addWidget(w, 1)
         bottom = line(None, (0, 11, 0, 0))
@@ -623,62 +698,62 @@ class Example(W.QMainWindow):
         layout.addWidget(rule())
         layout.addLayout(bottom)
         self.files = [
-            ["项目资料", "DIR", "—", "今天  14:32", True, False],
-            ["设计资源", "DIR", "—", "今天  11:08", False, False],
-            ["产品使用指南.pdf", "PDF", "4.8 MB", "昨天  17:24", True, False],
-            ["季度工作计划.docx", "DOC", "862 KB", "昨天  16:40", False, False],
-            ["项目进度跟踪.xlsx", "XLS", "236 KB", "12 月 18 日  15:20", False, False],
-            ["界面预览.png", "PNG", "2.6 MB", "12 月 16 日  10:12", True, False],
-            ["协作规范.pdf", "PDF", "1.5 MB", "12 月 12 日  09:18", False, False],
-            ["归档素材.zip", "ZIP", "28.4 MB", "12 月 10 日  19:35", False, False],
-            ["版本记录.txt", "TXT", "16 KB", "12 月 6 日  16:11", False, False],
-            ["反馈清单.csv", "CSV", "86 KB", "12 月 3 日  12:22", False, False],
-            ["草稿备份.zip", "ZIP", "1.2 MB", "12 月 2 日  10:15", False, True],
+            FileEntry("项目资料", "DIR", "—", "今天  14:32", favorite=True),
+            FileEntry("设计资源", "DIR", "—", "今天  11:08"),
+            FileEntry(
+                "产品使用指南.pdf", "PDF", "4.8 MB", "昨天  17:24", favorite=True
+            ),
+            FileEntry("季度工作计划.docx", "DOC", "862 KB", "昨天  16:40"),
+            FileEntry("项目进度跟踪.xlsx", "XLS", "236 KB", "12 月 18 日  15:20"),
+            FileEntry(
+                "界面预览.png", "PNG", "2.6 MB", "12 月 16 日  10:12", favorite=True
+            ),
+            FileEntry("协作规范.pdf", "PDF", "1.5 MB", "12 月 12 日  09:18"),
+            FileEntry("归档素材.zip", "ZIP", "28.4 MB", "12 月 10 日  19:35"),
+            FileEntry("版本记录.txt", "TXT", "16 KB", "12 月 6 日  16:11"),
+            FileEntry("反馈清单.csv", "CSV", "86 KB", "12 月 3 日  12:22"),
+            FileEntry(
+                "草稿备份.zip", "ZIP", "1.2 MB", "12 月 2 日  10:15", deleted=True
+            ),
         ]
-        self.current = []
+        self.visible_files = []
+
+    def filtered_files(self):
+        rows = [
+            entry
+            for entry in self.files
+            if entry.deleted == (self.page == Page.TRASH)
+            and (self.page != Page.FAVORITES or entry.favorite)
+        ]
+        if self.page == Page.RECENT:
+            rows = rows[:5]
+        query = self.search.text().strip().casefold()
+        category = (
+            self.file_type.currentText() if self.file_type.currentIndex() else None
+        )
+        rows = [
+            entry
+            for entry in rows
+            if (category is None or entry.category == category)
+            and query in entry.name.casefold()
+        ]
+        if self.sort.isChecked():
+            rows.reverse()
+        return rows
 
     def populate(self, *_):
-        if not hasattr(self, "t"):
+        if not hasattr(self, "theme"):
             return
-        from art import fileicon
 
-        t = self.t
+        t = self.theme
         w = self.table
         self.transfer.setIcon(icon("export", t["text"], 17))
         self.create.setIcon(icon("plus", t["accent_text"], 18))
         self.lens.setIcon(icon("search", t["muted"], 18))
         self.sort.setIcon(icon("sort", t["muted"], 17))
         self.sort.setText(" 时间正序" if self.sort.isChecked() else " 修改时间")
-        cat = {
-            "DIR": "文件夹",
-            "DOC": "文档",
-            "PDF": "文档",
-            "TXT": "文档",
-            "PNG": "图片",
-            "XLS": "表格",
-            "CSV": "表格",
-            "ZIP": "压缩包",
-        }
-        rows = [
-            f
-            for f in self.files
-            if f[5] == (self.page == 3) and (self.page != 2 or f[4])
-        ]
-        if self.page == 1:
-            rows = rows[:5]
-        word = self.search.text().strip().casefold()
-        rows = [
-            r
-            for r in rows
-            if (
-                not self.typebox.currentIndex()
-                or cat[r[1]] == self.typebox.currentText()
-            )
-            and word in r[0].casefold()
-        ]
-        if self.sort.isChecked():
-            rows.reverse()
-        self.current = rows
+        rows = self.filtered_files()
+        self.visible_files = rows
         w.setRowCount(0)
         w.setRowCount(len(rows))
         factor = self.slider.value() / 100
@@ -689,11 +764,12 @@ class Example(W.QMainWindow):
         side = max(22, round(29 * factor))
         w.setIconSize(C.QSize(side, side))
         for i, entry in enumerate(rows):
-            name, ext, size, date, *_ = entry
-            for j, val in enumerate(["  " + name, cat[ext], size, date, ""]):
+            for j, val in enumerate(
+                ["  " + entry.name, entry.category, entry.size, entry.modified, ""]
+            ):
                 item = W.QTableWidgetItem(val)
                 if j == 0:
-                    item.setIcon(fileicon(ext, t))
+                    item.setIcon(file_icon(entry.extension, t))
                 f = G.QFont(self.font())
                 f.setPixelSize(round((15 if j == 0 else 14) * factor))
                 if j == 2 and "Segoe UI" in G.QFontDatabase.families():
@@ -702,12 +778,12 @@ class Example(W.QMainWindow):
                 if j:
                     item.setForeground(Q(t["muted"]))
                 w.setItem(i, j, item)
-            dots = tool("", "更多操作 · " + name)
+            dots = tool("", "更多操作 · " + entry.name)
             dots.setIcon(icon("more", t["muted"], 20))
             dots.setObjectName("quiet")
             dots.setFixedSize(34, 30)
             dots.clicked.connect(
-                lambda checked=False, k=i, b=dots: self.pop(
+                lambda checked=False, k=i, b=dots: self.show_file_menu(
                     k, b.mapToGlobal(C.QPoint(29, 28))
                 )
             )
@@ -717,55 +793,59 @@ class Example(W.QMainWindow):
             w.setCellWidget(i, 4, cell)
         self.count.setText(f"共 {len(rows)} 项")
 
-    def newfolder(self):
+    def new_folder(self):
         name, ok = W.QInputDialog.getText(self, "新建文件夹", "文件夹名称")
         if ok and name.strip():
-            self.files.insert(0, [name.strip(), "DIR", "—", "刚刚", False, False])
-            self.typebox.setCurrentIndex(0)
+            self.files.insert(0, FileEntry(name.strip(), "DIR", "—", "刚刚"))
+            self.file_type.setCurrentIndex(0)
             self.sort.setChecked(False)
-            self.go(0)
+            self.go(Page.FILES)
 
     def details(self, r):
-        if 0 <= r < len(self.current):
-            name, _, sz, stamp, star, _ = self.current[r]
+        if 0 <= r < len(self.visible_files):
+            entry = self.visible_files[r]
             W.QMessageBox.information(
                 self,
                 "详细信息",
-                f"{name}\n\n大小    {sz}\n修改时间    {stamp}\n"
-                + ("已收藏" if star else "未收藏"),
+                f"{entry.name}\n\n大小    {entry.size}\n修改时间    {entry.modified}\n"
+                + ("已收藏" if entry.favorite else "未收藏"),
             )
 
-    def pop(self, r, pos):
-        if not 0 <= r < len(self.current):
+    def show_file_menu(self, r, pos):
+        if not 0 <= r < len(self.visible_files):
             return
         self.table.selectRow(r)
-        entry = self.current[r]
+        entry = self.visible_files[r]
         m = W.QMenu(self)
         self.popup = m
 
-        def toggle(idx):
-            entry[idx] = not entry[idx]
+        def toggle_favorite():
+            entry.favorite = not entry.favorite
+            self.populate()
+
+        def toggle_deleted():
+            entry.deleted = not entry.deleted
             self.populate()
 
         def rename():
-            name, ok = W.QInputDialog.getText(self, "重命名", "名称", text=entry[0])
+            name, ok = W.QInputDialog.getText(self, "重命名", "名称", text=entry.name)
             if ok and name.strip():
-                entry[0] = name.strip()
+                entry.name = name.strip()
                 self.populate()
 
         def add(sym, name, fn):
-            act = m.addAction(icon(sym, self.t["icon"], 16), name)
+            act = m.addAction(icon(sym, self.theme["icon"], 16), name)
             act.triggered.connect(lambda checked=False: fn())
 
         add("info", "详细信息", lambda: self.details(r))
-        add("star", "取消收藏" if entry[4] else "添加到收藏", lambda: toggle(4))
+        add("star", "取消收藏" if entry.favorite else "添加到收藏", toggle_favorite)
         add("pencil", "重命名…", rename)
         add("export", "导出…", self.export)
         m.addSeparator()
         add(
-            "reset" if entry[5] else "trash",
-            "还原" if entry[5] else "移到回收站",
-            lambda: toggle(5),
+            "reset" if entry.deleted else "trash",
+            "还原" if entry.deleted else "移到回收站",
+            toggle_deleted,
         )
         m.setMinimumWidth(176)
         m.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -773,7 +853,7 @@ class Example(W.QMainWindow):
 
     def export(self):
         d = Export(self)
-        self.exportwin = d
+        self.export_dialog = d
         d.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         d.open()
         C.QTimer.singleShot(0, d.sync)
@@ -781,9 +861,11 @@ class Example(W.QMainWindow):
 
 
 class Export(W.QDialog):
+    """预览表单、键盘默认按钮和校验逻辑，不写入文件。"""
+
     def __init__(self, host):
         super().__init__(host)
-        self.t = t = host.t
+        self.theme = t = host.theme
         self.setWindowTitle("导出设置")
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
         self.setStyleSheet(stylesheet(t))
@@ -863,7 +945,7 @@ class Export(W.QDialog):
         layout.addLayout(actions)
 
     def sync(self):
-        configure_caption(self, self.t)
+        configure_caption(self, self.theme)
         self.filename.setFocus()
         self.filename.deselect()
         self.filename.setCursorPosition(len(self.filename.text()))
@@ -881,10 +963,10 @@ def main():
     app = W.QApplication([])
     init(app)
     apply(args.theme, args.mode)
-    w = Example(args.theme, args.mode)
+    w = ShowcaseWindow(args.theme, args.mode)
     w.show()
     if args.page != "appearance":
-        w.go(0)
+        w.go(Page.FILES)
     if args.page == "export":
         w.export()
     sys.exit(app.exec())

@@ -19,7 +19,7 @@ from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from .components import CommandPalette, Toast
 from .specimens import (
     action, card, compact_row, data_page, extra_page, form_group, input_page,
-    inspection, label, row, windows_page,
+    inspection, label, windows_page,
 )
 
 
@@ -196,7 +196,7 @@ class Gallery(W.QMainWindow):
     PAGE_NAMES=("检验工作台","输入与反馈","数据视图","窗口与停靠","扩展组件","主题编辑器")
     def __init__(self):
         super().__init__()
-        from sindreqtstyle import get_icon, get_theme, get_themes
+        from sindreqtstyle import get_icon, get_themes
         self.setWindowIcon(get_icon("layers"))
         self.setWindowTitle("SindreQtStyle   /   工作台")
         self.resize(1280,820)

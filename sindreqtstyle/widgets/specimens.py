@@ -4,7 +4,7 @@ from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 
 from .plate import Drawing
 from .components import (
-    Badge, Card, CommandPalette, EmptyState, Loading, RangeSlider, SearchInput,
+    Badge, Card, EmptyState, Loading, RangeSlider, SearchInput,
     SegmentedControl, Skeleton, Stepper, Switch, Toast,
 )
 

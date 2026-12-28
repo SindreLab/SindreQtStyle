@@ -1,37 +1,59 @@
-"""Fixed native Qt Widgets app; only the imported SindreQtStyle build changes."""
+"""用同一份原生 Qt 表单对比不同主题，保持控件和布局一致。"""
+
 import argparse
 import json
 import sys
 from pathlib import Path
 
 import PySide6
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QImage
-from PySide6.QtTest import QTest
-from PySide6.QtWidgets import (QApplication, QDialog, QWidget, QLabel, QGroupBox,
-                              QFormLayout, QVBoxLayout, QHBoxLayout, QListWidget, QTabWidget,
-                              QPushButton, QLineEdit, QComboBox, QCheckBox, QSlider, QSpinBox,
-                              QProgressBar, QRadioButton, QSizePolicy)
 import sindreqtstyle
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QPushButton,
+    QSlider,
+    QSpinBox,
+    QVBoxLayout,
+)
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("mode")
 parser.add_argument("prefix")
 # 保留历史截图尺寸。不同系统字体和缩放的对照组可统一指定更高的窗口。
 parser.add_argument("--height", type=int, default=650)
-parser.add_argument("--example-font", action="store_true", help="与通用示例使用相同的中文字体环境")
+parser.add_argument(
+    "--example-font", action="store_true", help="与通用示例使用相同的中文字体环境"
+)
 args = parser.parse_args()
 mode, prefix, height = args.mode, args.prefix, args.height
 if args.example_font:
     from PySide6.QtCore import QLocale
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "examples" / "universal"))
+
+    sys.path.insert(
+        0, str(Path(__file__).resolve().parents[2] / "examples" / "universal")
+    )
     from showcase import init
+
     QLocale.setDefault(QLocale("zh_CN"))
 app = QApplication([])
 if args.example_font:
     init(app)
 # 同一个未设置对象名、QSS 或调色板的业务窗口。保留历史三种命令，再支持六种组合。
-legacy = {"light": ("premium", "light"), "dark": ("premium", "dark"), "modern": ("modern", "light")}
+legacy = {
+    "light": ("premium", "light"),
+    "dark": ("premium", "dark"),
+    "modern": ("modern", "light"),
+}
 preset, scheme = legacy[mode] if mode in legacy else mode.split("-", 1)
 sindreqtstyle.set_theme(preset, mode=scheme)
 win = QDialog()
@@ -57,15 +79,19 @@ heading.setFont(title)
 pane.addWidget(heading)
 pane.addWidget(QLabel("控制编辑界面的显示方式、布局及默认交互。"))
 
+
 def form(name):
     box = QGroupBox(name)
     layout = QFormLayout(box)
     layout.setContentsMargins(12, 9, 12, 12)
     layout.setHorizontalSpacing(16)
     layout.setVerticalSpacing(9)
-    layout.setLabelAlignment(Qt.AlignmentFlag.AlignLeading | Qt.AlignmentFlag.AlignVCenter)
+    layout.setLabelAlignment(
+        Qt.AlignmentFlag.AlignLeading | Qt.AlignmentFlag.AlignVCenter
+    )
     pane.addWidget(box)
     return layout
+
 
 appearance = form("外观")
 picker = QComboBox()
@@ -101,7 +127,7 @@ footer = QHBoxLayout()
 footer.addStretch()
 cancel = QPushButton("恢复默认")
 apply = QPushButton("应用")
-# Qt native default button; no sindreRole, custom stylesheet or palette in this app.
+# 仅使用 Qt 默认按钮，保持原生表单的调用方式。
 apply.setDefault(True)
 cancel.setMinimumWidth(114)
 apply.setMinimumWidth(114)
@@ -109,21 +135,43 @@ footer.addWidget(cancel)
 footer.addWidget(apply)
 pane.addLayout(footer)
 outer.addLayout(pane, 1)
-# Leave the initial focus on the name input. Native keyboard and pressed-state evidence.
+# 固定输入焦点，便于比较焦点框。
 win.show()
 app.processEvents()
 profile.setFocus()
 profile.setCursorPosition(0)
-# Prevent a cursor blink difference in identical screenshots while retaining the focus ring.
+# 关闭光标闪烁，避免两次截图因时间不同产生差异。
 app.setCursorFlashTime(0)
 app.processEvents()
-QTest.mouseMove(win, win.rect().topLeft() + __import__("PySide6.QtCore",fromlist=["QPoint"]).QPoint(2, 3))
-QTest.qWait(120)
+QTest.mouseMove(win, win.rect().topLeft() + QPoint(2, 3))
+# 等待对话框入场和焦点动画结束。动画策略上限为 280 ms，再留出绘制时间。
+QTest.qWait(350)
 img = win.grab().toImage()
-assert img.width() == round(960*win.devicePixelRatioF()) and img.height() == round(height*win.devicePixelRatioF()), img.size()
-assert img.save(prefix + ".png")
-rects = {key: [obj.mapTo(win, obj.rect().topLeft()).x(),obj.mapTo(win,obj.rect().topLeft()).y(), obj.width(), obj.height()]
-         for key,obj in {"apply": apply,"cancel":cancel,"name":profile, "navigation":nav}.items()}
-evidence = {"qt":PySide6.__version__,"qpa":app.platformName(),"dpr":win.devicePixelRatioF(),
-            "image_size":[img.width(),img.height()],"mode": mode,"positions":rects}
+assert img.width() == round(960 * win.devicePixelRatioF()) and img.height() == round(
+    height * win.devicePixelRatioF()
+), img.size()
+if not img.save(prefix + ".png"):
+    raise OSError(f"无法保存截图 {prefix}.png")
+rects = {
+    key: [
+        obj.mapTo(win, obj.rect().topLeft()).x(),
+        obj.mapTo(win, obj.rect().topLeft()).y(),
+        obj.width(),
+        obj.height(),
+    ]
+    for key, obj in {
+        "apply": apply,
+        "cancel": cancel,
+        "name": profile,
+        "navigation": nav,
+    }.items()
+}
+evidence = {
+    "qt": PySide6.__version__,
+    "qpa": app.platformName(),
+    "dpr": win.devicePixelRatioF(),
+    "image_size": [img.width(), img.height()],
+    "mode": mode,
+    "positions": rects,
+}
 print(json.dumps(evidence))

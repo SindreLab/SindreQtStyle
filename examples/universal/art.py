@@ -136,7 +136,7 @@ class Preview(W.QAbstractButton):
         p = G.QPainter(self)
         p.setRenderHint(AA)
         w, h = self.width(), self.height()
-        r = t.r + 4
+        r = t.radius + 4
 
         def rect(x, y, width, height, radius, background, border=None, bw=1):
             p.setPen(G.QPen(Q(border), bw) if border else NO)
@@ -272,7 +272,7 @@ class Swatch(W.QAbstractButton):
         p.end()
 
 
-def fileicon(ext, t):
+def file_icon(ext, t):
     color = Q(
         {
             "PDF": "#E25462",
