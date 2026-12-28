@@ -66,7 +66,20 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
-          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" -I -m pytest "$GITHUB_WORKSPACE/tests" --import-mode=importlib -q --junitxml="$GITHUB_WORKSPACE/reports/results.xml"
+          args=("$GITHUB_WORKSPACE/tests" --import-mode=importlib --junitxml="$GITHUB_WORKSPACE/reports/results.xml")
+          if [[ "$EXPECT_QPA" == cocoa ]]; then
+            # Python 进程若在 Qt 析构中终止，仍能看到最后一项测试及调用栈。
+            # 保留原退出码；不重跑、不忽略失败、不发送完整系统诊断报告。
+            "$QA_PYTHON" -I -X faulthandler "$GITHUB_WORKSPACE/tests/platform/cocoa_wheel_check.py" --pytest "${args[@]}" -vv --tb=short &
+            child=$!
+            status=0
+            wait "$child" || status=$?
+            if (( status >= 128 )); then
+              "$QA_PYTHON" -I "$GITHUB_WORKSPACE/tests/platform/cocoa_wheel_check.py" "$child" || true
+            fi
+            exit "$status"
+          fi
+          bash "$GITHUB_WORKSPACE/tests/platform/qt-display.sh" "$QA_PYTHON" -I -m pytest "${args[@]}" -q
       - name: Minimum PySide6 6.8.0 compatibility / one isolated Linux smoke
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.qpa == 'xcb' }}
         shell: bash

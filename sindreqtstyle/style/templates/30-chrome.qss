@@ -1,4 +1,10 @@
 /* 窗口与导航：不用全局 QWidget 背景或透明、阴影、模糊效果干扰业务绘图表面。 */
+/* 只应答 Qt 带控件上下文的“打开文件/保存”标准图标请求。
+   不扫描 QAction，不额外给按钮塞图标；平台警告、权限和系统对话框继续用原图。 */
+QWidget {
+    dialog-open-icon: url("${icon_dir}/folder.svg");
+    dialog-save-icon: url("${icon_dir}/save.svg");
+}
 QMenuBar { color: ${text}; background: ${surface}; border: 0; }
 QMenuBar::item { background: transparent; padding: 4px ${spacing}px; border-radius: 3px; }
 QMenuBar::item:selected { color: ${text}; background: ${hover}; }
@@ -13,14 +19,26 @@ QMenu::item:selected { color: ${selected_text}; background: ${selected}; }
 QMenu::item:disabled, QMenuBar::item:disabled { color: ${disabled_text}; }
 QMenu::separator { height: 1px; margin: 4px 5px; background: ${border}; }
 /* 原生 menu indicators 随 QAction 的可勾选及互斥属性变化，快捷键保留原生显示与快捷导航。 */
-QToolBar { background: ${surface}; color: ${text}; border: 0; spacing: 2px; padding: 2px; }
+QToolBar { background: ${chrome}; color: ${text}; border: 0; spacing: 2px; padding: 2px; }
 QToolBar::separator:horizontal { width: 1px; margin: 3px; background: ${border}; }
 QToolBar::separator:vertical { height: 1px; margin: 3px; background: ${border}; }
 QStatusBar { background: ${surface_alt}; color: ${muted}; border-top: 1px solid ${border}; }
 QStatusBar::item { border: 0; }
-QMainWindow::separator, QSplitter::handle { background: ${border}; }
-QMainWindow::separator:hover, QSplitter::handle:hover { background: ${accent}; }
-QDockWidget { color: ${text}; }
+/* 只绘一根细线。过窄的停靠缝由主题管理器补足，QSplitter 保留原有命中区。 */
+QMainWindow::separator, QSplitter::handle { background: ${window}; border: 0; }
+QMainWindow::separator:vertical, QSplitter::handle:horizontal { border-left: 1px solid ${hairline}; }
+QMainWindow::separator:horizontal, QSplitter::handle:vertical { border-top: 1px solid ${hairline}; }
+QMainWindow::separator:vertical:hover, QSplitter::handle:horizontal:hover { border-left-color: ${focus}; }
+QMainWindow::separator:horizontal:hover, QSplitter::handle:vertical:hover { border-top-color: ${focus}; }
+/* Fusion 计算纵向 handle 的 sizeHint 时会把新上缘额外计入高度。
+   从下侧盒模型扣回同一像素，不挤占宿主的两个子页。 */
+QSplitter::handle:vertical { margin-bottom: -1px; }
+/* 只为 Qt 自带的停靠栏提供主题图符，业务自定义 titleBarWidget 不变。 */
+QDockWidget {
+    color: ${text};
+    titlebar-close-icon: url("${icon_dir}/dock-close.svg");
+    titlebar-normal-icon: url("${icon_dir}/restore.svg");
+}
 QDockWidget::title { color: ${text}; background: ${surface_alt}; padding: 4px ${spacing}px; text-align: left; }
 QDockWidget::close-button:hover, QDockWidget::float-button:hover { background: ${hover}; }
 QDockWidget::close-button:pressed, QDockWidget::float-button:pressed { background: ${pressed}; }
@@ -43,3 +61,71 @@ QToolBox::tab:disabled { color: ${disabled_text}; background: ${disabled}; }
 QMdiArea { background: ${window}; }
 QMdiSubWindow { background: ${surface}; }
 QMdiSubWindow::title-bar { background: ${surface_alt}; color: ${text}; }
+
+/* Gallery 的工作区边界仅影响本库自己的命名对象，不给宿主 QWidget 通配设色。 */
+QFrame#galleryRail {
+    background: ${rail_surface}; border: 0; border-right: 1px solid ${hairline};
+}
+QLabel#galleryEmblem {
+    background: ${surface}; border: 1px solid ${border}; border-bottom-color: ${control_edge};
+    border-radius: ${panel_radius}px;
+}
+QListWidget#galleryNavigation {
+    background: transparent; border: 0; padding: 0; outline: 0;
+}
+QListWidget#galleryNavigation::item {
+    border: 1px solid transparent; padding: 0 6px; border-radius: ${radius}px;
+    margin: 1px 0;
+}
+QListWidget#galleryNavigation::item:hover:!selected { background: ${hover}; }
+QListWidget#galleryNavigation::item:selected {
+    color: ${selected_text}; background: ${selected}; border-color: transparent;
+    border-left: ${select_marker}px solid ${select_edge};
+}
+QListWidget#galleryNavigation::item:selected:focus { border-color: ${focus}; }
+QToolBar#gallery_toolbar {
+    background: ${window}; spacing: 6px; border: 0; padding: 7px 20px 3px 20px;
+}
+QWidget#sindreWindowTitleBar { background: ${chrome}; }
+/* 主视图与检验资料连续，参数是低一层的工具区；不把每种内容都装进同一种卡片。 */
+QFrame#gallerySheet { color: ${text}; background: ${surface}; border: 0; }
+QFrame#galleryInspector {
+    color: ${text}; background: ${panel_surface}; border: 0;
+    border-left: 1px solid ${hairline}; border-radius: 0;
+}
+QFrame#galleryAppearance { background: transparent; border: 0; border-top: 1px solid ${hairline}; }
+QLabel#galleryDocumentKey { color: ${muted}; }
+QListWidget#galleryNavigation[layoutDirection="1"]::item:selected {
+    border-left: 0; border-right: ${select_marker}px solid ${select_edge};
+}
+
+QSplitter#gallerySplit::handle { background: transparent; }
+QSplitter#gallerySplit::handle:hover { background: ${border}; }
+QToolButton[sindreRole="viewChoice"] {
+    color: ${muted}; background: transparent; border: 1px solid transparent;
+    border-radius: ${radius}px; padding: 3px 7px;
+}
+QToolButton[sindreRole="viewChoice"]:checked {
+    color: ${text}; background: ${surface}; border: 1px solid ${border}; border-bottom-color: ${control_edge};
+}
+QToolButton[sindreRole="viewChoice"]:hover:enabled { color: ${text}; background: ${hover}; }
+QToolButton[sindreRole="viewChoice"]:focus { border-color: ${focus}; }
+QFrame#galleryViewPicker { background: ${surface_alt}; border: 1px solid ${hairline}; border-radius: ${panel_radius}px; }
+QFrame#galleryDivider { border: 0; background: ${hairline}; }
+QTableWidget#galleryRecords {
+    background: ${surface}; alternate-background-color: ${surface}; border: 0;
+    border-top: 1px solid ${hairline}; border-radius: 0; padding: 2px 0;
+}
+QTableWidget#galleryRecords::item { padding: 2px 10px; border: 0; border-bottom: 1px solid ${hairline}; }
+QTableWidget#galleryRecords QHeaderView::section { padding: 4px 10px; background: ${surface_alt}; }
+/* 工作台各页有自己的内容表面，不再在其外面叠一层空的白色 Tab 容器。 */
+QTabWidget#galleryPageTabs::pane { background: transparent; border: 0; }
+QTabBar#galleryPageTabBar::tab {
+    color: ${muted}; background: transparent; border: 0; border-bottom: 2px solid transparent;
+    margin-right: 3px; padding: 6px 10px; border-radius: 0;
+}
+QTabBar#galleryPageTabBar::tab:hover { background: ${hover}; color: ${text}; }
+QTabBar#galleryPageTabBar::tab:selected {
+    background: transparent; color: ${text}; border-bottom: 2px solid ${accent};
+}
+QTabBar#galleryPageTabBar::tab:focus { background: ${selected}; color: ${selected_text}; }

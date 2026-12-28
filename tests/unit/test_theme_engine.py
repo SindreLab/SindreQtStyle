@@ -165,3 +165,46 @@ def test_internal_notification_only_publishes_committed_requests(app):
         assert len(seen) == 3
     finally:
         signal.disconnect(connection)
+
+
+@pytest.mark.parametrize("theme,material", [("modern", "elevated"), ("premium", "flat"), ("studio", "glass")])
+def test_surface_grammar_follows_material_override_not_preset_name(theme, material):
+    """业务可独立覆盖材质；预设名字不能固定圆角、键程或导航标识。"""
+    _, t = tokens.resolve(theme, material=material, shadow="enhanced", mode="light",
+                          system_mode="dark", system_font="Sans", accent="#614BC7")
+    raised = material in {"elevated", "glass"}
+    assert t["accent"] == "#614BC7"
+    assert t["key_depth"] == 1
+    assert (t["button_bottom"] - t["button_top"] > 0) == raised
+    assert (t["panel_curve"] > 0) == raised
+    assert t["select_marker"] == (2 if raised else 3)
+    assert min(tokens.contrast(t["select_edge"], bg) for bg in (t["selected"], t["rail_surface"], t["surface"])) >= 3.18
+    # 底边变薄时由控件内边距补齐；按下文字下沉，但是按钮和邻居不浮动。
+    assert t["press_offset"] + 1 == t["button_top"] + t["button_bottom"] + t["key_depth"]
+
+
+
+def test_premium_light_slider_outline_on_real_control_surfaces():
+    """同一材质的浅底白芯应在常用面板及侧栏上都有辨识轮廓。"""
+    _, t = tokens.resolve("premium", mode="light", system_mode="light", system_font="Sans")
+    surfaces = ("window", "surface", "surface_alt", "rail_surface", "panel_surface", "thumb_core")
+    assert all(tokens.contrast(t["thumb_rim"], t[role]) >= 3.1 for role in surfaces)
+
+
+@pytest.mark.parametrize("theme", ("modern", "premium", "studio"))
+@pytest.mark.parametrize("mode", ("light", "dark"))
+def test_progress_fill_preserves_brand_and_rotated_text_headroom(theme, mode):
+    """实际竖排字体需要余量，进度填充仍必须与轨道清楚区分。"""
+    _, t = tokens.resolve(theme, mode=mode, system_mode=mode, system_font="Sans")
+    assert tokens.contrast(t["progress_fill"], t["progress_track"]) >= 3.18
+    assert tokens.contrast(t["progress_fill_ink"], t["progress_fill"]) >= 5.25
+    if theme == "premium" and mode == "dark":
+        assert t["accent"].upper() == "#99BDFF"
+        assert tokens.contrast(t["progress_fill_ink"], t["progress_fill"]) >= 5.75
+
+
+def test_previous_dark_blue_as_explicit_override():
+    """原有的深蓝覆盖在新暗色背景上仍须保持文字可读。"""
+    _, t = tokens.resolve("premium", mode="dark", accent="#3D6DE0", system_mode="dark", system_font="Sans")
+    assert t["accent"].upper() == "#3D6DE0"
+    assert tokens.contrast(t["progress_fill_ink"], t["progress_fill"]) >= 5.75

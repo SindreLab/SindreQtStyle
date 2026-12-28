@@ -15,7 +15,9 @@
 
 ### 色彩要读得清
 
-`surface` 是阅读面，`surface_alt` 是辅助面，`selected` 是选中区域，不用主按钮底色代替整行选中。Modern Light 的蓝色 `#3478F6` 并不适合配小白字，所以实心主按钮用深墨 `#080F1D`。六个明暗预设对正文/阅读面、次要文字/阅读面、强调文字/强调底色、选中文字/选中行做 4.5:1 数值回归；这不是对所有宿主自定义配色的无障碍认证。
+通用主题示例的 24 单位线性图标、主题缩略图、渐变和波纹在 `examples/universal/art.py` 内独立绘制。示例通过 Qt 选择本机已有字体，不分发字体或行业图标。
+
+`surface` 是阅读面，`surface_alt` 是辅助面，`selected` 是选中区域，不用主按钮底色代替整行选中。Modern Light 的实心主按钮使用较深的 `#175DE3` 和小白字；按下时收掉表面光边，不改变控件外框大小。六个明暗预设对正文/阅读面、次要文字/阅读面、强调文字/强调底色、选中文字/选中行做 4.5:1 数值回归；这不是对所有宿主自定义配色的无障碍认证。
 
 ## 商业视觉观察（不复用实现）
 
@@ -28,6 +30,21 @@
 | [Autodesk Fusion](https://www.autodesk.com/products/fusion-360/overview) · [Blender 使用手册](https://docs.blender.org/manual/en/5.0/interface/window_system/areas.html) | 视口、停靠面板、工具上下文 | Studio 降低非活动面板强调程度，不在 VTK/OpenGL 上叠加效果 |
 | [UINotes](https://uinotes.com/app) · [shadcn/ui](https://ui.shadcn.com/docs/components) | 常见界面组织、组件状态覆盖 | 仅为视觉检查索引，不加载网页、React 或外部组件代码 |
 | [Lucide](https://lucide.dev/contribute/icons/design-principles) | 图标的描边和尺寸规范 | 自绘 20×20 统一网格；没有打包 Lucide 图标或其 SVG 路径 |
+
+### 本次桌面视觉复核
+
+- 对照 [Apple 的 Mac 系统设置实图](https://support.apple.com/guide/mac-help/change-system-settings-mh15217/mac)：导航归为一块窗口材质；在细分隔和分组标题中保留信息，而不是为每个集合叠一层白框。只参考层级与间距，不复刻系统按钮或图标。
+- 对照 [Fluent 2 的实体材质](https://fluent2.microsoft.design/material) 与 [层高](https://fluent2.microsoft.design/elevation)：把材质放在控件的受光边缘，下压时收平，背景降噪。实现仅用原生 palette / QSS 和已有按钮，不依赖模糊、DWM 或全窗投影。
+- 三套预设不是三份布局：Modern 用中性底和冷蓝行动色，Premium 的表面更柔和、上下边缘有方向，Studio 保持紧凑、工具轮廓接近直角。默认 dark/light 和局部覆盖接口保持不变。
+- 检验图纸中的铝制法兰是 Gallery 为演示写的合成 QPainter 工件，不属于主题引擎的全局特效，也不是 VTK 性能证据。
+
+### 第四轮：原生窗口，不是卡片合集
+
+参考 [macOS 系统设置的真实窗口](https://support.apple.com/guide/mac-help/change-system-settings-mh15217/mac)，借鉴持续导航、内容分组标题和明确的主操作；参考 [Microsoft 原生 NavigationView 及示例图](https://learn.microsoft.com/windows/apps/develop/ui/controls/navigationview) 与 [Fluent 2 层高](https://fluent2.microsoft.design/elevation)，借鉴紧凑侧栏、选中定位和有方向的实体边缘。这些是设计推导，不是对系统窗口行为、原生材质或相似度的认证；没有复用原图或源码。
+
+另阅读 [Windows 设计的原生分层体验](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/layering)，将浅色普通按钮压低到一像素光边，并保留小面积选中方向。
+
+本库的一组对照，是在同一份没有业务 QSS 的普通 Qt 设置窗中只换 wheel；另有独立偏好设置示例，明确展示宿主布置有语义的短选择器及分组标题。还有一组单独看 Gallery 如何组织工具与工件。两种证据不可互相替代，详见[第四轮证据](../acceptance/visual-round4.md)。
 
 ## 同类工程技术阅读（非运行依赖）
 

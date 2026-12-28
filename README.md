@@ -6,11 +6,19 @@
 
 ## 先看实际效果
 
-以下为同一个原生 Qt 控件工作台，不是网页或设计稿：
+三套通用主题都支持浅色、深色和跟随系统。下面的 Premium 示例把设置、文件列表和导出对话框放在同一套界面里。图中内容为合成数据，截图来自运行中的 PySide6。
 
-![Modern 浅色，SindreQtStyle 原生 Qt 工作台](docs/screenshots/gallery-modern-light.png)
+![Premium 浅色，设置页与主题选择](docs/screenshots/universal/premium-light-settings.png)
 
-[原生 Qt 对照](docs/screenshots/gallery-native-light.png) · [Premium 深色](docs/screenshots/gallery-premium-dark.png) · [Studio 深色](docs/screenshots/gallery-studio-dark.png) · [三套主题、控件状态原图与采样说明](docs/screenshots/README.md)
+| 预设 | 适用场景 | 外观设置 | 普通表单只调用 `set_theme()` |
+| --- | --- | --- | --- |
+| Modern | 白色阅读面、蓝色操作，日常桌面工具 | [浅色](docs/screenshots/universal/modern-light-settings.png) · [深色](docs/screenshots/universal/modern-dark-settings.png) | [浅色](docs/screenshots/universal/modern-light-plain.png) · [深色](docs/screenshots/universal/modern-dark-plain.png) |
+| Premium | 冰蓝背景、分层表面，偏好设置与内容管理 | [浅色](docs/screenshots/universal/premium-light-settings.png) · [深色](docs/screenshots/universal/premium-dark-settings.png) | [浅色](docs/screenshots/universal/premium-light-plain.png) · [深色](docs/screenshots/universal/premium-dark-plain.png) |
+| Studio | 紧凑行高、青色焦点，表格与专业工作区 | [浅色](docs/screenshots/universal/studio-light-settings.png) · [深色](docs/screenshots/universal/studio-dark-settings.png) | [浅色](docs/screenshots/universal/studio-light-plain.png) · [深色](docs/screenshots/universal/studio-dark-plain.png) |
+
+**接入已有应用**时，主题管理控件的颜色、尺寸和状态。导航结构、主题缩略图、示例图标及装饰由 [可选示例](examples/universal) 绘制。可用[同一表单的原生 Qt 基线](docs/screenshots/universal/native-light-plain.png)核对原有布局。
+
+[文件列表](docs/screenshots/universal/studio-dark-files.png) · [行菜单](docs/screenshots/universal/premium-light-menu.png) · [导出对话框](docs/screenshots/universal/premium-light-dialog.png) · [实测与复现](docs/acceptance/visual-round7.md) · [原有工作台及历史对照](docs/screenshots/README.md)
 
 ## 从源码运行
 
@@ -18,6 +26,8 @@
 git clone https://github.com/SindreLab/SindreQtStyle.git
 cd SindreQtStyle
 uv sync --locked --python 3.12
+uv run python examples/universal/showcase.py --theme premium
+# 关闭示例后也可以启动完整控件库
 uv run python -c "from sindreqtstyle import show_gallery; show_gallery()"
 ```
 

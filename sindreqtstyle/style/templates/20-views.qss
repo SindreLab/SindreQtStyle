@@ -5,12 +5,43 @@ QAbstractItemView {
     selection-background-color: ${selected}; selection-color: ${selected_text};
     border: 1px solid ${border}; border-radius: ${radius}px;
 }
+/* 列表是连续阅读面，不是独立漂浮的白卡。未选行不着色，保留模型设置。 */
+QListView[viewMode="ListMode"] {
+    background: ${rail_surface}; border-color: ${hairline}; border-radius: ${panel_radius}px;
+}
+/* 列表导航与弹出选单是不同的表面；后者应与编辑器相邻而不延用侧栏底色。 */
+QComboBox QListView[viewMode="ListMode"] {
+    background: ${surface}; border-color: ${border}; border-radius: ${radius}px;
+}
 QAbstractItemView:focus { border-color: ${focus}; }
 QAbstractItemView:disabled { color: ${disabled_text}; background: ${disabled}; }
-QTableView { gridline-color: ${border}; }
+/* Qt 在表格外框内直接放置矩形表头和角按钮；上缘采用与边框
+   同宽的转角，避免原生子控件遮断焦点线。底部仍保留预设圆角。 */
+QTableView { gridline-color: ${border}; border-top-left-radius: 1px; border-top-right-radius: 1px; }
 QListView::item:hover:!selected, QTreeView::item:hover:!selected,
 QTableView::item:hover:!selected { background: ${hover}; }
 QAbstractItemView::item:selected { background: ${selected}; color: ${selected_text}; }
+/* 列表模式行的留白按字体和密度伸缩；没有固定高度。
+   不改变图标模式的布局，不接管宿主模型的颜色及 delegate。 */
+QListView[viewMode="ListMode"]::item {
+    margin: 2px ${item_inset}px; padding: ${list_pad}px ${spacing}px; min-height: ${row_body}px;
+}
+QTreeView::item {
+    margin: 1px 0; padding: ${list_pad}px 4px; min-height: ${row_body}px;
+}
+QListView[viewMode="ListMode"]::item:selected { background: ${selected}; color: ${selected_text}; border-radius: ${radius}px; border-left: ${select_marker}px solid ${select_edge}; }
+QTreeView::item:selected { background: ${selected}; color: ${selected_text}; border-radius: 3px; }
+QListView[viewMode="ListMode"]::item:hover:!selected { border-radius: ${radius}px; }
+QTreeView::item:hover:!selected { border-radius: 3px; }
+QListView[viewMode="ListMode"][layoutDirection="1"]::item:selected {
+    border-left: 0; border-right: ${select_marker}px solid ${select_edge};
+}
+QListView[viewMode="ListMode"]::item:focus, QTreeView::item:focus {
+    outline: 1px solid ${focus};
+}
+QListView[viewMode="ListMode"]::item:disabled, QTreeView::item:disabled {
+    color: ${disabled_text};
+}
 /* Header 节保留按下/排序区以及 Qt 原生排序箭头。 */
 QHeaderView { background: ${surface_alt}; }
 QHeaderView::section {
@@ -22,7 +53,14 @@ QHeaderView::section:hover { background: ${hover}; color: ${text}; }
 QHeaderView::section:pressed, QHeaderView::section:checked { background: ${pressed}; color: ${text}; }
 QTableCornerButton::section { background: ${surface_alt}; border: 1px solid ${border}; }
 QListView::indicator, QTreeView::indicator, QTableView::indicator {
-    width: 14px; height: 14px; border: 1px solid ${border}; border-radius: 3px; background: ${surface};
+    width: 14px; height: 14px; border: 1px solid ${indicator_outline}; border-radius: 3px; background: ${surface};
+}
+QListView::indicator:unchecked:selected:enabled, QTreeView::indicator:unchecked:selected:enabled,
+QTableView::indicator:unchecked:selected:enabled { border-color: ${selected_indicator_outline}; }
+/* 禁用行仍显示模型自己的 checked/partial 语义；只弱化不能操作的空框。 */
+QListView::indicator:unchecked:disabled, QTreeView::indicator:unchecked:disabled,
+QTableView::indicator:unchecked:disabled, QGroupBox::indicator:unchecked:disabled {
+    background: ${disabled}; border-color: ${border};
 }
 QListView::indicator:checked, QTreeView::indicator:checked, QTableView::indicator:checked {
     image: url("${on_accent_icon_dir}/check.svg"); background: ${accent}; border-color: ${accent};
@@ -63,6 +101,8 @@ QTabBar::tab {
     color: ${muted}; background: ${surface_alt}; border: 1px solid transparent;
     border-radius: 3px; padding: 4px ${spacing}px;
 }
+/* 竖排时沿文字方向留白，避免常规密度的左右内边距把选中线推到固定宽度以外。 */
+QTabBar::tab:left, QTabBar::tab:right { padding: ${spacing}px 4px; }
 QTabBar::tab:hover:enabled { background: ${hover}; color: ${text}; }
 QTabBar::tab:selected { background: ${surface}; color: ${text}; }
 QTabBar::tab:top:selected { border-bottom: 2px solid ${accent}; }
@@ -71,16 +111,39 @@ QTabBar::tab:left:selected { border-right: 2px solid ${accent}; }
 QTabBar::tab:right:selected { border-left: 2px solid ${accent}; }
 QTabBar::tab:selected:focus { border-color: ${focus}; }
 QTabBar::tab:disabled { color: ${disabled_text}; background: ${disabled}; }
+/* 滑动期间只有一根指示线。用透明边保留原宽高；结束、禁用、还原时恢复静态选择器。 */
+QTabBar[sindreTabIndicatorMoving="true"]::tab:top:selected,
+QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:top:selected { border-bottom-color: transparent; }
+QTabBar[sindreTabIndicatorMoving="true"]::tab:bottom:selected,
+QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:bottom:selected { border-top-color: transparent; }
+QTabBar[sindreTabIndicatorMoving="true"]::tab:left:selected,
+QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:left:selected { border-right-color: transparent; }
+QTabBar[sindreTabIndicatorMoving="true"]::tab:right:selected,
+QTabBar#galleryPageTabBar[sindreTabIndicatorMoving="true"]::tab:right:selected { border-left-color: transparent; }
+/* 让分组名称留在表面之外、内容留在其内。Qt 原生标题、勾选、快捷键和
+   em 高度都保留；不改业务布局，不包裹现有控件。 */
 QGroupBox {
-    border: 1px solid ${border}; border-radius: ${radius}px;
-    margin-top: 0.85em; padding: 0.4em ${spacing}px ${spacing}px ${spacing}px; color: ${text};
+    color: ${text}; background: ${panel_surface};
+    border: ${panel_sides}px solid ${panel_stroke};
+    border-top: ${panel_top}px solid ${panel_stroke};
+    border-bottom: ${panel_bottom}px solid ${panel_stroke};
+    border-radius: ${panel_curve}px;
+    margin-top: ${section_title_gap};
+    padding: ${section_pad}px ${spacing}px ${spacing}px ${spacing}px;
 }
-QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 6px; padding: 0 3px; }
+QGroupBox::title {
+    subcontrol-origin: margin; subcontrol-position: top left;
+    left: ${section_title_inset}px; top: 0; padding: 0 2px; color: ${text}; font-weight: 700;
+}
+QGroupBox[title=""] { margin-top: 0; padding-top: ${spacing}px; }
+QGroupBox[flat="true"] { background: transparent; border-color: transparent; }
 QGroupBox::title:disabled { color: ${disabled_text}; }
-QGroupBox::indicator { width: 14px; height: 14px; background: ${surface}; border: 1px solid ${border}; border-radius: 3px; }
+/* 原生分组标题的行高可能比 16px 指示器小；给勾选标题留一个像素，避免顶边被裁掉。 */
+QGroupBox[checkable="true"]::title { top: 2px; }
+QGroupBox::indicator { width: 14px; height: 14px; background: ${surface}; border: 1px solid ${indicator_outline}; border-radius: 3px; }
 QGroupBox::indicator:checked { image: url("${on_accent_icon_dir}/check.svg"); border-color: ${accent}; background: ${accent}; }
 QFrame[sindreRole="panel"] {
-    color: ${text}; background: ${surface}; border: 1px solid ${border}; border-radius: ${radius}px;
+    color: ${text}; background: ${panel_surface}; border: 1px solid ${panel_stroke}; border-radius: ${panel_curve}px;
 }
 QLabel[sindreRole="muted"] { color: ${muted}; }
 /* 尊重宿主主动关闭的边框：尤其滚动工作区不能多一重描边。

@@ -102,6 +102,72 @@ def luminance(value):
     return sum(v * w for v, w in zip(linear, (.2126, .7152, .0722)))
 
 
+def contrast(first, second):
+    """以 sRGB 相对亮度计算两个不透明颜色的对比度。"""
+    dark, light = sorted((luminance(first), luminance(second)))
+    return (light + .05) / (dark + .05)
+
+
+def toward_readable(start, end, backgrounds, ratio):
+    """沿一条色阶线找到第一个达标的 8 位颜色，已达标时完全保留原色。"""
+    def visible(candidate):
+        return all(contrast(candidate, background) >= ratio for background in backgrounds)
+
+    if visible(start):
+        return start
+    if not visible(end):
+        return end
+    low, high = 0., 1.
+    for _ in range(9):
+        middle = (low + high) / 2
+        if visible(blend(start, end, middle)):
+            high = middle
+        else:
+            low = middle
+    return blend(start, end, high)
+
+
+def control_contrasts(t):
+    """派生操作轮廓与进度用色，不改变品牌色、分隔线或业务控件的画法。
+
+    Qt 的样式表默认不区分填充区和未填区的文字颜色。分别选择可读前景，
+    只在品牌填充与轨道几乎同色时调节填充；不改变主题本身的品牌色。
+    """
+    surfaces = [t["window"], t["surface"], t["surface_alt"]]
+    extremes = ("#000000", "#FFFFFF")
+    edge_end = max(extremes, key=lambda ink: min(contrast(ink, bg) for bg in surfaces))
+    t["indicator_outline"] = toward_readable(t["border"], edge_end, surfaces, 3.55)
+    t["indicator_hover"] = toward_readable(t["muted"], edge_end, surfaces, 3.9)
+    t["indicator_focus"] = toward_readable(t["focus"], edge_end, surfaces, 3.55)
+    t["indicator_checked_edge"] = toward_readable(t["accent"], edge_end, surfaces, 3.55)
+
+    track = t["surface_alt"]
+
+    def against(background):
+        return max(extremes, key=lambda ink: contrast(ink, background))
+
+    def readable(ink, background):
+        return toward_readable(ink, against(background), [background], 4.65)
+
+    def progress_pair(fill, ink):
+        # 竖排文字栅格化后对比度会降低。填充色只向远离轨道的方向移动，
+        # 同时为字芯保留余量，避免改善文字后进度条又融入轨道。
+        fill_end, ink_end = extremes if luminance(fill) < luminance(track) else extremes[::-1]
+        fill = toward_readable(fill, fill_end, [ink_end], 5.75)
+        return fill, toward_readable(ink, ink_end, [fill], 5.75)
+
+    fill = toward_readable(t["accent"], against(track), [track], 3.18)
+    fill_ink = readable(t["accent_text"], fill)
+    # 正常态优先保留品牌色。禁用态的灰色填充始终按竖排文字要求处理。
+    if contrast(fill_ink, fill) < 5.25:
+        fill, fill_ink = progress_pair(fill, t["accent_text"])
+    inactive = toward_readable(t["disabled_text"], against(track), [track], 3.18)
+    inactive, inactive_ink = progress_pair(inactive, t["text"])
+    t.update(progress_track=track, progress_ink=readable(t["text"], track), progress_fill=fill,
+             progress_fill_ink=fill_ink, progress_disabled_fill=inactive,
+             progress_disabled_ink=inactive_ink)
+
+
 def ink_dir(ink):
     shade = "light-ink" if luminance(ink) > .4 else "dark-ink"
     return (ROOT / "icons" / shade).as_posix()
@@ -149,7 +215,7 @@ def resolve(name, *, system_mode, system_font, **options):
              field_height=max(t["height"] - 2, 18), button_height=max(t["height"] - 4, 16),
              button_top=1, button_bottom=1)
     t["duration_ms"] = 0 if t["animation"] == "none" else t["duration_ms"]
-    lift = {"none": .025, "light": .075, "enhanced": .14}[cfg["shadow"]]
+    lift = {"none": .015, "light": .045, "enhanced": .085}[cfg["shadow"]]
     for role, key in (("button", "button_fill"), ("hover", "button_hover"), ("pressed", "button_pressed")):
         base = t[role]
         if cfg["material"] in ("elevated", "glass"):
@@ -158,13 +224,83 @@ def resolve(name, *, system_mode, system_font, **options):
             t[key] = gradient(bottom, top) if role == "pressed" else gradient(top, bottom)
         else:
             t[key] = blend(base, t["window"], .22) if cfg["material"] == "solid" else base
+    control_contrasts(t)
     # 交互色向对比更高的一端变化；不能让正常态清晰而按下时文字消失。
     ink_luma = luminance(t["accent_text"])
     for key, share in (("accent_hover", .06), ("accent_pressed", .11)):
-        candidate = blend(t["accent"], t["accent_text"], share)
+        toward = "#000000" if key == "accent_pressed" else t["accent_text"]
+        candidate = blend(t["accent"], toward, share)
         luma = luminance(candidate)
         if (max(luma, ink_luma) + .05) / (min(luma, ink_luma) + .05) < 4.5:
             away = "#FFFFFF" if luminance(t["accent"]) > ink_luma else "#000000"
             candidate = blend(t["accent"], away, share)
         t[key] = candidate
+    # 细分边缘与平面：材质有方向，不等于给整个窗口加投影。压下时光边收平。
+    edge_depth = {"flat": .065, "solid": .08, "elevated": .17, "glass": .21}[cfg["material"]]
+    t.update(control_edge=blend(t["border"], "#000000", edge_depth),
+             hairline=blend(t["window"], t["border"], .68),
+             panel_radius=min(t["radius"] + (4 if cfg["material"] in ("elevated", "glass") else 1), 14),
+             chrome=blend(t["window"], t["surface"], .22),
+             list_pad={"compact": 2, "normal": 3, "comfortable": 5}[density],
+             row_body={"compact": 16, "normal": 20, "comfortable": 24}[density],
+             item_inset={"compact": 3, "normal": 4, "comfortable": 5}[density],
+             group_top_edge=blend(t["border"], t["surface"], edge_depth * 1.6))
+    # 分组、列表和编辑表面不共用一个“卡片”处方。material 可独立覆盖；
+    # 自定义预设即使另起名称，也可通过所选材质得到同样的语法。
+    grouped = cfg["material"] in ("elevated", "glass")
+    instrument = cfg["material"] == "solid"
+    light_mode = mode == "light"
+    t.update(
+        rail_surface=(blend(t["surface_alt"], t["border"], .25) if grouped
+                      else blend(t["window"], t["border"], .19 if instrument else .15)),
+        panel_surface=(blend(t["window"], t["surface_alt" if light_mode else "surface"], .84)
+                       if grouped else t["window"] if not instrument else t["surface_alt"]),
+        panel_stroke=(blend(t["window"], t["border"], .23) if grouped else t["hairline"]),
+        # Modern 用细顶线分节，Premium 用连续的托盘，Studio 用结构线绑定仪表组。
+        panel_sides=int(grouped), panel_top=1, panel_bottom=int(grouped or instrument),
+        panel_curve=t["panel_radius"] if grouped else 0,
+        section_pad=max(3, t["spacing"] + (4 if grouped else 0)),
+        section_title_gap="1.65em" if grouped else "1.55em",
+        section_title_inset=0 if not grouped else t["spacing"],
+        field_line=blend(t["field"], t["border"], .57 if grouped else .86),
+        field_lower=blend(t["field"], t["muted"], .37 if instrument else .30),
+        control_upper=blend(t["border"], t["surface"], .52 if grouped else .26),
+        control_lower=blend(t["border"], t["text"], .10 if grouped else .12),
+        select_marker=3 if not grouped else 2,
+        thumb_core=(t["surface"] if not grouped or light_mode else "#E0E4EF"),
+        thumb_rim=blend(t["muted"], t["surface"], .27) if grouped else t["accent"],
+        thumb_diameter=(13 if grouped else 8 if instrument else 10),
+        thumb_radius=(7 if grouped else min(t["radius"], 2 if instrument else 6)),
+        thumb_overhang=(-6 if grouped else -4),
+        # 平面与仪表按钮也可以有光边，但只有悬浮材质出现明确的下缘和键程。
+        key_depth=1,
+        face_hover_edge=blend(t["muted"], t["surface"], .39),
+        primary_sole=blend(t["accent"], "#000000", .27 if grouped else .12),
+    )
+    # 标题栏、工具带和侧栏归属于同一窗口层，不给画布/业务 QWidget 重设背景。
+    # 一像素克制的实体底缘；通过不改变总内边距的键程实现触感。
+    if grouped and cfg["shadow"] != "none":
+        t.update(button_top=0, button_bottom=2)
+    t["press_offset"] = t["button_top"] + t["button_bottom"]
+    # 小面积强调线而不是大型实心选中块。对深浅底和可自定义品牌色单独保证对比。
+    selected_surfaces = [t["selected"], t["rail_surface"], t["surface"]]
+    edge_end = max(("#000000", "#FFFFFF"), key=lambda ink: min(contrast(ink, bg) for bg in selected_surfaces))
+    t["select_edge"] = toward_readable(t["accent"], edge_end, selected_surfaces, 3.2)
+    # 深色选中行的背景比普通行更亮。空框须同时与行底及其自身填充可辨，
+    # 只增强此状态；浅色、普通行以及禁用/已勾选状态不改变。
+    t["selected_indicator_outline"] = (t["indicator_outline"] if light_mode else
+        toward_readable(t["indicator_outline"], edge_end, selected_surfaces, 3.55))
+    if grouped and light_mode:
+        # 浅色白芯在相邻托盘或侧栏底面上也必须看清；只加深短轮廓，不改变槽/强调色。
+        thumb_surfaces = [t["window"], t["surface"], t["surface_alt"], t["rail_surface"],
+                          t["panel_surface"], t["thumb_core"]]
+        thumb_end = max(("#000000", "#FFFFFF"),
+                        key=lambda ink: min(contrast(ink, bg) for bg in thumb_surfaces))
+        t["thumb_rim"] = toward_readable(t["thumb_rim"], thumb_end, thumb_surfaces, 3.15)
+    t["chrome"] = t["rail_surface"]
+    for key, base in (("primary_face", t["accent"]), ("primary_hover", t["accent_hover"])):
+        # 不把白字的蓝按钮顶部漂白；对比度不足的自定义配色不再进一步降低。
+        away = "#000000" if luminance(t["accent_text"]) > luminance(base) else "#FFFFFF"
+        edge = blend(base, away, edge_depth * .82)
+        t[key] = gradient(edge, base) if away == "#FFFFFF" else gradient(base, edge)
     return cfg, t

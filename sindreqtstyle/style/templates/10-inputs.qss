@@ -3,27 +3,30 @@ QPushButton {
     color: ${text};
     background: ${button_fill};
     border: 1px solid ${border};
+    border-top-color: ${control_upper};
+    border-bottom: ${key_depth}px solid ${control_lower};
     border-radius: ${radius}px;
     padding: ${button_top}px ${spacing}px ${button_bottom}px ${spacing}px;
     min-height: ${button_height}px;
 }
-QPushButton:hover:enabled { background: ${button_hover}; border-color: ${muted}; }
+QPushButton:hover:enabled { background: ${button_hover}; border-color: ${face_hover_edge}; border-bottom-color: ${control_lower}; }
 QPushButton:checked { background: ${selected}; color: ${selected_text}; border-color: ${accent}; }
 QPushButton:pressed:enabled {
-    background: ${button_pressed}; border-color: ${focus};
-    padding: 2px ${spacing}px 0px ${spacing}px;
+    background: ${button_pressed}; border-color: ${face_hover_edge};
+    border-top-color: ${control_lower}; border-bottom: 1px solid ${face_hover_edge};
+    padding: ${press_offset}px ${spacing}px 0px ${spacing}px;
 }
 QPushButton:focus { border-color: ${focus}; }
 QPushButton:default, QPushButton[sindreRole="primary"] {
-    color: ${accent_text}; background: ${accent}; border-color: ${accent};
+    color: ${accent_text}; background: ${primary_face}; border-color: ${accent}; border-bottom-color: ${primary_sole};
 }
 QPushButton:default:hover:enabled, QPushButton[sindreRole="primary"]:hover:enabled {
-    color: ${accent_text}; background: ${accent_hover}; border-color: ${accent_hover};
+    color: ${accent_text}; background: ${primary_hover}; border-color: ${accent_hover}; border-bottom-color: ${primary_sole};
 }
 QPushButton:default:focus, QPushButton[sindreRole="primary"]:focus { border-color: ${text}; }
 QPushButton:default:checked, QPushButton[sindreRole="primary"]:checked,
 QPushButton:default:pressed:enabled, QPushButton[sindreRole="primary"]:pressed:enabled {
-    color: ${accent_text}; background: ${accent_pressed}; border-color: ${focus};
+    color: ${accent_text}; background: ${accent_pressed}; border-color: ${focus}; border-top-color: ${primary_sole};
 }
 QPushButton:disabled, QPushButton:default:disabled, QPushButton[sindreRole="primary"]:disabled {
     color: ${disabled_text}; background: ${disabled}; border-color: ${border};
@@ -49,15 +52,15 @@ QCheckBox, QRadioButton { color: ${text}; spacing: ${spacing}px; }
 QCheckBox:disabled, QRadioButton:disabled { color: ${disabled_text}; }
 QCheckBox::indicator, QRadioButton::indicator {
     width: 14px; height: 14px;
-    border: 1px solid ${border}; background: ${surface};
+    border: 1px solid ${indicator_outline}; background: ${surface};
 }
 QCheckBox::indicator { border-radius: 3px; }
 QRadioButton::indicator { border-radius: 8px; }
-QCheckBox::indicator:hover:enabled, QRadioButton::indicator:hover:enabled { border-color: ${muted}; }
-QCheckBox::indicator:focus, QRadioButton::indicator:focus { border-color: ${focus}; }
-QCheckBox::indicator:pressed:enabled, QRadioButton::indicator:pressed:enabled { background: ${pressed}; }
+QCheckBox::indicator:hover:enabled, QRadioButton::indicator:hover:enabled { border-color: ${indicator_hover}; }
+QCheckBox::indicator:focus, QRadioButton::indicator:focus { border-color: ${indicator_focus}; }
+QCheckBox::indicator:pressed:enabled, QRadioButton::indicator:pressed:enabled { background: ${pressed}; border-color: ${indicator_focus}; }
 QCheckBox::indicator:checked, QCheckBox::indicator:indeterminate, QRadioButton::indicator:checked {
-    background: ${accent}; border-color: ${accent};
+    background: ${accent}; border-color: ${indicator_checked_edge};
 }
 QCheckBox::indicator:checked { image: url("${on_accent_icon_dir}/check.svg"); }
 QCheckBox::indicator:indeterminate { image: url("${on_accent_icon_dir}/minus.svg"); }
@@ -74,11 +77,11 @@ QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QAbstractSpinBox {
     color: ${text};
     background-color: ${field};
     selection-background-color: ${accent}; selection-color: ${accent_text};
-    border: 1px solid ${border};
+    border: 1px solid ${field_line};
     border-radius: ${radius}px;
 }
 QLineEdit, QComboBox, QAbstractSpinBox {
-    min-height: ${field_height}px; padding: 0px ${spacing}px;
+    min-height: ${field_height}px; padding: 0px ${spacing}px; border-bottom-color: ${field_lower};
 }
 /* 数值及日期控件的尺寸由 QSS 盒模型统一决定。Qt 的基础样式曾对 SpinBox
    再添加不同的额外尺寸（Fusion 与 Windows/macOS 不同），不能预扣固定像素。
@@ -102,6 +105,8 @@ QComboBox::drop-down {
     subcontrol-origin: padding; subcontrol-position: top right;
     width: ${icon_size}px; border: 0;
 }
+/* 内嵌选择器的表面比动作按钮安静；仍使用 Qt 原生弹出与命中区域。 */
+QComboBox::drop-down:hover { background: ${hover}; border-radius: ${radius}px; }
 QComboBox::down-arrow { image: url("${icon_dir}/chevron-down.svg"); width: 11px; height: 11px; }
 QComboBox::down-arrow:on { image: url("${icon_dir}/chevron-up.svg"); }
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
@@ -125,10 +130,10 @@ QComboBox QAbstractItemView { background: ${surface}; border: 1px solid ${border
 QSlider::groove:horizontal { height: 4px; border-radius: 2px; background: ${border}; }
 QSlider::groove:vertical { width: 4px; border-radius: 2px; background: ${border}; }
 QSlider::handle:horizontal, QSlider::handle:vertical {
-    background: ${surface}; border: 2px solid ${accent}; border-radius: 6px;
+    background: ${thumb_core}; border: 1px solid ${thumb_rim}; border-radius: ${thumb_radius}px;
 }
-QSlider::handle:horizontal { width: 8px; margin: -4px 0; }
-QSlider::handle:vertical { height: 8px; margin: 0 -4px; }
+QSlider::handle:horizontal { width: ${thumb_diameter}px; margin: ${thumb_overhang}px 0; }
+QSlider::handle:vertical { height: ${thumb_diameter}px; margin: 0 ${thumb_overhang}px; }
 QSlider::handle:hover, QSlider::handle:focus { border-color: ${focus}; }
 QSlider::handle:pressed { background: ${selected}; }
 QSlider::handle:disabled { background: ${disabled}; border-color: ${disabled_text}; }
@@ -137,9 +142,11 @@ QSlider::sub-page:horizontal:disabled, QSlider::add-page:vertical:disabled { bac
 
 QProgressBar {
     border: 1px solid ${border}; border-radius: 3px;
-    background: ${surface_alt}; color: ${text}; text-align: center;
+    background: ${progress_track}; color: ${progress_ink};
+    selection-color: ${progress_fill_ink}; text-align: center;
 }
-QProgressBar::chunk { background: ${accent}; border-radius: 2px; }
-QProgressBar::chunk:disabled { background: ${disabled_text}; }
+QProgressBar::chunk { background: ${progress_fill}; border-radius: 2px; }
+QProgressBar:disabled { color: ${progress_ink}; selection-color: ${progress_disabled_ink}; }
+QProgressBar::chunk:disabled { background: ${progress_disabled_fill}; }
 /* QDial/QLCDNumber 继续由平台样式与调色板绘制，而不是给原生绘制覆盖一个实心方框。 */
 QLCDNumber { color: ${text}; }

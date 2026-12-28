@@ -34,6 +34,8 @@ class Switch(QCheckBox):
 
     def __init__(self, text="", parent=None):
         super().__init__(text, parent)
+        # 拇指自行绘制，通用复选框不应叠加第二个原生指示器。
+        self.setProperty("sindreOwnsIndicatorMotion", True)
         from sindreqtstyle.animation import get_motion_policy
         self._motion = get_motion_policy()
         self._position = float(self.isChecked())
@@ -390,10 +392,32 @@ class CommandPalette(QDialog):
         self.commands.setAccessibleName("可执行命令")
         layout.addWidget(self.search)
         layout.addWidget(self.commands)
+        self.empty = QFrame()
+        self.empty.setObjectName("commandEmpty")
+        empty_layout = QVBoxLayout(self.empty)
+        empty_layout.setContentsMargins(12, 18, 12, 16)
+        empty_layout.setSpacing(8)
+        self.empty_title = QLabel()
+        font = self.empty_title.font()
+        font.setBold(True)
+        self.empty_title.setFont(font)
+        empty_layout.addWidget(self.empty_title)
+        self.empty_help = QLabel()
+        self.empty_help.setWordWrap(True)
+        self.empty_help.setProperty("sindreRole", "muted")
+        empty_layout.addWidget(self.empty_help)
+        self.clear_search = QToolButton()
+        self.clear_search.setText("清除搜索")
+        self.clear_search.clicked.connect(self._reset_search)
+        empty_layout.addWidget(self.clear_search, 0, Qt.AlignmentFlag.AlignLeading)
+        empty_layout.addStretch(1)
+        layout.addWidget(self.empty, 1)
         self.search.textChanged.connect(self._filter)
         self.search.returnPressed.connect(self._choose)
         self.commands.itemActivated.connect(lambda *_: self._choose())
         self._filter("")
+        # 窗口还未激活时也记录初始焦点，激活后直接输入命令。
+        self.search.setFocus()
 
     def _filter(self, query):
         visible = []
@@ -403,6 +427,17 @@ class CommandPalette(QDialog):
             if not item.isHidden():
                 visible.append(item)
         self.commands.setCurrentItem(visible[0] if visible else None)
+        self.commands.setVisible(bool(visible))
+        self.empty.setVisible(not visible)
+        if not visible:
+            self.empty_title.setText("没有匹配的命令" if query else "暂无可用命令")
+            self.empty_help.setText("换个关键词，或清除搜索查看全部命令。" if query
+                                    else "当前没有注册命令，可按 Esc 关闭。")
+            self.clear_search.setVisible(bool(query))
+
+    def _reset_search(self, *_):
+        self.search.clear()
+        self.search.setFocus()
 
     def _choose(self):
         item = self.commands.currentItem()

@@ -1,11 +1,10 @@
 """控件标本与自行绘制的工程示例。没有业务库、在线服务和外部图片依赖。"""
 
-import math
-
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 
+from .plate import Drawing
 from .components import (
-    Badge, Card, CommandPalette, EmptyState, Loading, RangeSlider, SearchInput,
+    Badge, Card, EmptyState, Loading, RangeSlider, SearchInput,
     SegmentedControl, Skeleton, Stepper, Switch, Toast,
 )
 
@@ -15,7 +14,7 @@ def label(text, size=None, bold=False, muted=False):
     font = widget.font()
     if size is not None:
         font.setPointSizeF(size)
-    font.setBold(bold)
+    font.setWeight(G.QFont.Weight.DemiBold if bold else G.QFont.Weight.Normal)
     widget.setFont(font)
     if muted:
         widget.setProperty("sindreRole", "muted")
@@ -55,10 +54,11 @@ def form_group(title):
 class GroupedPanel(W.QWidget):
     """样例专用响应布局：窄窗按上下顺序浏览，宽窗采用自然高度的双列。"""
 
-    def __init__(self, groups):
+    def __init__(self, groups, weights=None):
         super().__init__()
+        self.weights = weights or (1,) * len(groups)
         self.columns = W.QBoxLayout(W.QBoxLayout.Direction.TopToBottom, self)
-        self.columns.setContentsMargins(14, 14, 14, 14)
+        self.columns.setContentsMargins(0, 12, 0, 0)
         self.columns.setSpacing(14)
         self.columns.setAlignment(C.Qt.AlignmentFlag.AlignTop)
         for group in groups:
@@ -72,7 +72,7 @@ class GroupedPanel(W.QWidget):
             self.columns.setDirection(direction)
             stretch = 1 if direction == W.QBoxLayout.Direction.LeftToRight else 0
             for i in range(self.columns.count()):
-                self.columns.setStretch(i, stretch)
+                self.columns.setStretch(i, self.weights[i] * stretch)
 
 
 def grouped_page(*groups):
@@ -82,7 +82,8 @@ def grouped_page(*groups):
 def mount_panel(layout, panel, *, height=585):
     """宽屏仍保留合理阅读宽度；内容之后留白，不向控件行分摊余量。"""
     panel.setMaximumWidth(1120)
-    panel.setMaximumHeight(height)
+    if height is not None:
+        panel.setMaximumHeight(height)
     panel.setSizePolicy(W.QSizePolicy.Policy.Expanding, W.QSizePolicy.Policy.Preferred)
     layout.addWidget(panel)
     layout.addStretch(1)
@@ -102,181 +103,153 @@ def card(title, description=""):
     return result
 
 
-class Drawing(W.QWidget):
-    """用矢量路径绘制的原创法兰正视图。不是伪造的 VTK 或系统窗口截图。"""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.dimensions = True
-        self.holes = 6
-        self.revision = "C"
-        self.setAccessibleName("定位法兰正视工程图")
-        self.setMinimumSize(200, 176)
-        self.setSizePolicy(W.QSizePolicy.Policy.Expanding, W.QSizePolicy.Policy.Expanding)
-
-    def paintEvent(self, event):
-        painter = G.QPainter(self)
-        painter.setRenderHint(G.QPainter.RenderHint.Antialiasing)
-        pal = self.palette()
-        bg = pal.color(G.QPalette.ColorRole.Base)
-        fg = pal.color(G.QPalette.ColorRole.Text)
-        accent = pal.color(G.QPalette.ColorRole.Highlight)
-        # 工程尺寸文字使用前景色；选区填色不能用作细字。
-        from sindreqtstyle import get_color, get_theme
-        if get_theme()["theme"] != "native":
-            accent = G.QColor(get_color("accent"))
-        mid = G.QColor(fg)
-        mid.setAlpha(32)
-        fine = G.QColor(fg)
-        fine.setAlpha(124)
-        painter.fillRect(self.rect(), bg)
-        width, height = self.width(), self.height()
-        two_views = width >= 580 and height >= 170
-        cx, cy = width * (.34 if two_views else .48), height * .53
-        r = min(width * .239, height * .35)
-        painter.setPen(G.QPen(mid, .7))
-        for x in range(8, width, 16):
-            for y in range(8, height, 16):
-                painter.drawPoint(x, y)
-        painter.setPen(G.QPen(fine, .8, C.Qt.PenStyle.DashDotLine))
-        painter.drawLine(C.QPointF(cx-r*1.13, cy), C.QPointF(cx+r*1.13, cy))
-        painter.drawLine(C.QPointF(cx, cy-r*1.16), C.QPointF(cx, cy+r*1.16))
-        shape = G.QPainterPath()
-        shape.setFillRule(C.Qt.FillRule.OddEvenFill)
-        for i in range(193):
-            a = 2*math.pi*i/192 - math.pi/2
-            radius = r*(.93+.07*math.cos(self.holes*(a+math.pi/2)))
-            pt = C.QPointF(cx+radius*math.cos(a), cy+radius*math.sin(a))
-            shape.moveTo(pt) if i == 0 else shape.lineTo(pt)
-        shape.closeSubpath()
-        def circle(center, radius):
-            shape.addEllipse(center, radius, radius)
-        circle(C.QPointF(cx, cy), .33*r)
-        for i in range(self.holes):
-            a = -math.pi/2 + i*2*math.pi/self.holes
-            circle(C.QPointF(cx+math.cos(a)*r*.70, cy+math.sin(a)*r*.70), r*.115)
-        fill = G.QColor(fg)
-        fill.setAlpha(26 if bg.lightness() > 150 else 48)
-        painter.setBrush(fill)
-        painter.setPen(G.QPen(fg, 1.55))
-        painter.drawPath(shape)
-        painter.setBrush(C.Qt.BrushStyle.NoBrush)
-        painter.setPen(G.QPen(fine, .9))
-        painter.drawEllipse(C.QPointF(cx,cy),r*.40,r*.40)
-        if self.dimensions:
-            painter.setPen(G.QPen(accent, 1.05))
-            px, py = cx+r*.70, cy-r*.62
-            painter.drawLine(C.QPointF(px,py), C.QPointF(px+r*.35,py-r*.37))
-            painter.drawLine(C.QPointF(px+r*.35,py-r*.37), C.QPointF(px+r*.90,py-r*.37))
-            font = painter.font()
-            font.setPointSizeF(8.5)
-            painter.setFont(font)
-            painter.setPen(fg)
-            painter.drawText(C.QPointF(px+r*.38,py-r*.41), f"{self.holes} × Ø 8")
-        if two_views:
-            # B–B 剖视：剖切材料用斜线，中心通孔留空。与左侧正视图共享标尺。
-            sx, sy = width * .765, cy
-            cut = G.QPainterPath()
-            cut.addRect(C.QRectF(sx-r*.72,sy-r*.15,r*.46,r*.30))
-            cut.addRect(C.QRectF(sx+r*.26,sy-r*.15,r*.46,r*.30))
-            painter.setBrush(fill); painter.setPen(G.QPen(fg,1.1)); painter.drawPath(cut)
-            painter.save(); painter.setClipPath(cut); painter.setPen(G.QPen(fine,.7))
-            for i in range(-int(r), int(r)+1,6):
-                painter.drawLine(C.QPointF(sx+i-r*.16,sy+r*.2),C.QPointF(sx+i+r*.16,sy-r*.2))
-            painter.restore()
-            painter.setPen(G.QPen(fine,.8,C.Qt.PenStyle.DashDotLine))
-            painter.drawLine(C.QPointF(sx-r*.9,sy),C.QPointF(sx+r*.88,sy))
-            painter.drawLine(C.QPointF(sx,sy-r*.29),C.QPointF(sx,sy+r*.29))
-            painter.setPen(fine)
-            painter.drawText(C.QRectF(sx-r,sy+r*.36,r*2,24),C.Qt.AlignmentFlag.AlignHCenter,"B–B  /  SECTION")
-            if self.dimensions:
-                x1,x2,y2=sx-r*.72,sx+r*.72,sy-r*.47
-                painter.setPen(G.QPen(accent,.9))
-                for end in (x1,x2):
-                    painter.drawLine(C.QPointF(end,sy-r*.19),C.QPointF(end,y2-4))
-                    painter.drawLine(C.QPointF(end-3,y2+3),C.QPointF(end+3,y2-3))
-                painter.drawLine(C.QPointF(x1,y2),C.QPointF(x2,y2))
-                painter.setPen(fg)
-                painter.drawText(C.QRectF(x1,y2-20,x2-x1,18),C.Qt.AlignmentFlag.AlignCenter,"Ø 76")
-        painter.setPen(fine)
-        font = painter.font()
-        font.setPointSizeF(8)
-        font.setLetterSpacing(G.QFont.SpacingType.AbsoluteSpacing, .8)
-        painter.setFont(font)
-        painter.drawText(C.QPointF(13,20), "FRONT  /  A–A")
-        painter.drawText(self.rect().adjusted(12, 0, -13, -8), C.Qt.AlignmentFlag.AlignRight|C.Qt.AlignmentFlag.AlignBottom,
-                         f"MM     1 : 2     REV {self.revision}")
-
-
 def inspection(host):
-    """首页：同一批图纸的数据、参数与反馈；所有业务内容皆为合成示例。"""
+    """同一份合成检验单：查看不同投影、调整孔型并把复核记入下方表格。"""
     page = W.QWidget()
     outer = W.QVBoxLayout(page)
-    outer.setContentsMargins(8,6,8,8)
-    outer.setSpacing(10)
-    subtitle = label("MECHANICAL   /   INSPECTION FILE", 8, True, True)
-    outer.addWidget(subtitle)
-    title = label("定位法兰检验", 23, True)
+    outer.setContentsMargins(26, 7, 24, 17)
+    outer.setSpacing(7)
+    title = label("定位法兰检验", 24, True)
     outer.addWidget(title)
-    desc = label("FIX–104   /   修订 C     ·     铝合金 6061     ·     演示图纸", 10, False, True)
-    outer.addWidget(desc)
+    outer.addWidget(label("FIX–104    /    修订 C     ·     铝合金 6061–T6", 10, muted=True))
+    outer.addSpacing(8)
 
-    grid = W.QSplitter(C.Qt.Orientation.Horizontal)
-    grid.setChildrenCollapsible(False)
-    picture = card("图纸预览")
+    split = W.QSplitter(C.Qt.Orientation.Horizontal)
+    split.setObjectName("gallerySplit")
+    split.setHandleWidth(12)
+    split.setChildrenCollapsible(False)
+    sheet = W.QFrame()
+    sheet.setObjectName("gallerySheet")
+    drawing_area = W.QVBoxLayout(sheet)
+    drawing_area.setContentsMargins(0, 4, 0, 0)
+    drawing_area.setSpacing(8)
+    picture_heading = W.QHBoxLayout()
+    picture_heading.addWidget(label("工件预览", 12, True))
+    picture_heading.addStretch()
+    choices = W.QFrame()
+    choices.setObjectName("galleryViewPicker")
+    switches = W.QHBoxLayout(choices)
+    switches.setContentsMargins(2, 2, 2, 2)
+    switches.setSpacing(1)
+    group = W.QButtonGroup(choices)
     canvas = Drawing()
     canvas.setObjectName("technicalDrawing")
-    picture.body.addWidget(canvas, 1)
-    grid.addWidget(picture)
-    settings = card("检验参数")
-    settings.setMinimumWidth(176)
-    settings.body.addWidget(label("孔位布局", 9, muted=True))
+    for name, is_plan in (("立体", False), ("正视", True)):
+        btn = W.QToolButton()
+        btn.setText(name)
+        btn.setAccessibleName("切换到" + name + "视图")
+        btn.setObjectName("galleryViewPlan" if is_plan else "galleryViewIso")
+        btn.setProperty("sindreRole", "viewChoice")
+        btn.setCheckable(True)
+        btn.setChecked(not is_plan)
+        btn.clicked.connect(lambda checked, p=is_plan: canvas.set_view(p))
+        group.addButton(btn, int(is_plan))
+        switches.addWidget(btn)
+    picture_heading.addWidget(choices)
+    drawing_area.addLayout(picture_heading)
+    drawing_area.addWidget(canvas, 1)
+    split.addWidget(sheet)
+
+    inspector = W.QFrame()
+    inspector.setObjectName("galleryInspector")
+    inspector.setMinimumWidth(174)
+    settings = W.QVBoxLayout(inspector)
+    settings.setContentsMargins(17, 10, 15, 14)
+    settings.setSpacing(8)
+    settings.addWidget(label("检验参数", 12, True))
+    settings.addSpacing(5)
+    settings.addWidget(label("孔位布局", 9, muted=True))
     pattern = W.QComboBox()
     pattern.setAccessibleName("孔位布局")
-    pattern.addItems(["六孔 / 60°", "四孔 / 90°", "八孔 / 45°"])
-    pattern.currentIndexChanged.connect(lambda i: (setattr(canvas, "holes", (6,4,8)[i]), canvas.update()))
-    settings.body.addWidget(pattern)
-    settings.body.addWidget(label("显示选项", 9, muted=True))
+    pattern.setObjectName("galleryHolePattern")
+    pattern.addItems(["六孔  /  60°", "四孔  /  90°", "八孔  /  45°"])
+    def change_pattern(index):
+        canvas.holes = (6, 4, 8)[index]
+        pattern_value.setText(f"{canvas.holes} × Ø8 mm")
+        canvas.update()
+    pattern.currentIndexChanged.connect(change_pattern)
+    settings.addWidget(pattern)
+    settings.addSpacing(5)
+    divider = W.QFrame()
+    divider.setFixedHeight(1)
+    divider.setObjectName("galleryDivider")
+    settings.addWidget(divider)
+    settings.addWidget(label("图层", 9, muted=True))
     dims = W.QCheckBox("标注尺寸")
     dims.setChecked(True)
-    dims.toggled.connect(lambda v: (setattr(canvas,"dimensions",v),canvas.update()))
-    settings.body.addWidget(dims)
+    def show_dimensions(on):
+        canvas.dimensions = on
+        canvas.update()
+    dims.toggled.connect(show_dimensions)
+    settings.addWidget(dims)
     locked = W.QCheckBox("锁定原点")
     locked.setChecked(True)
     locked.setEnabled(False)
-    settings.body.addWidget(locked)
-    settings.body.addStretch()
-    settings.body.addWidget(action("记录复核", lambda: host.record_inspection(), primary=True))
-    grid.addWidget(settings)
-    grid.setStretchFactor(0, 3)
-    grid.setStretchFactor(1, 1)
-    outer.addWidget(grid, 3)
+    settings.addWidget(locked)
+    settings.addSpacing(5)
+    spec_rule = W.QFrame()
+    spec_rule.setFixedHeight(1)
+    spec_rule.setObjectName("galleryDivider")
+    settings.addWidget(spec_rule)
+    pattern_value = label("6 × Ø8 mm", 9, True)
+    for caption, value in (("安装孔", pattern_value), ("中心孔", label("Ø24 mm", 9, True))):
+        pair = W.QHBoxLayout()
+        pair.addWidget(label(caption, 9, muted=True))
+        pair.addStretch(1)
+        pair.addWidget(value)
+        settings.addLayout(pair)
+    settings.addStretch(1)
+    settings.addWidget(action("记录复核", host.record_inspection, primary=True))
+    split.addWidget(inspector)
+    split.setStretchFactor(0, 1)
+    split.setStretchFactor(1, 0)
+    split.setSizes([690, 222])
+    outer.addWidget(split, 3)
+    outer.addSpacing(5)
 
-    heading = row(label("测量记录", 12, True), label("基本单位  /  毫米", 9, muted=True))
-    outer.addWidget(heading)
-    records = W.QTableWidget(5,4)
+    heading = W.QHBoxLayout()
+    heading.addWidget(label("测量记录", 13, True))
+    heading.addStretch()
+    host.record_total = label("5 项   ·   单位 mm", 9, muted=True)
+    heading.addWidget(host.record_total)
+    outer.addLayout(heading)
+    records = W.QTableWidget(5, 4)
+    records.setObjectName("galleryRecords")
     host.records = records
     records.setAccessibleName("测量记录")
     records.setHorizontalHeaderLabels(["检验项", "要求", "测量值", "状态"])
     records.verticalHeader().hide()
+    records.setShowGrid(False)
+    records.setFrameShape(W.QFrame.Shape.NoFrame)
+    records.horizontalHeader().setDefaultAlignment(C.Qt.AlignmentFlag.AlignLeft | C.Qt.AlignmentFlag.AlignVCenter)
     records.horizontalHeader().setSectionResizeMode(W.QHeaderView.ResizeMode.Stretch)
-    records.setAlternatingRowColors(True)
+    records.verticalHeader().setMinimumSectionSize(22)
+    records.verticalHeader().setDefaultSectionSize(29)
+    records.setMinimumHeight(187)
+    records.setMaximumHeight(212)
     records.setEditTriggers(W.QAbstractItemView.EditTrigger.NoEditTriggers)
     records.setSelectionBehavior(W.QAbstractItemView.SelectionBehavior.SelectRows)
-    for r, line in enumerate((("中心孔径", "Ø 24.00 ± 0.05", "24.02", "通过"),("节圆直径", "Ø 52.00 ± 0.08", "52.04", "通过"),("同轴度", "≤ 0.05", "0.03", "通过"),("盘体厚度", "12.00 ± 0.10", "12.01", "通过"),("端面平面度", "≤ 0.08", "0.04", "通过"))):
+    lines = (("中心孔径", "Ø 24.00 ± 0.05", "24.02", "通过"),
+             ("节圆直径", "Ø 52.00 ± 0.08", "52.04", "通过"),
+             ("同轴度", "≤ 0.05", "0.03", "通过"),
+             ("盘体厚度", "12.00 ± 0.10", "12.01", "通过"),
+             ("端面平面度", "≤ 0.08", "0.04", "通过"))
+    for r, line in enumerate(lines):
         for c, value in enumerate(line):
-            records.setItem(r,c,W.QTableWidgetItem(value))
-    outer.addWidget(records,2)
+            records.setItem(r, c, W.QTableWidgetItem(value))
+    outer.addWidget(records, 1)
     return page
-
 
 
 def input_page(host):
     page = W.QWidget()
     outer = W.QVBoxLayout(page)
+    outer.setContentsMargins(24, 16, 24, 15)
     outer.addWidget(label("输入与反馈", 20, True))
-    outer.addWidget(label("覆盖可编辑、只读、禁用和连续输入状态。", 10, muted=True))
+    outer.addWidget(label("编辑检验单，或在操作状态中逐点查看同一件样品。", 10, muted=True))
     tabs = W.QTabWidget()
+    tabs.setObjectName("galleryPageTabs")
+    tabs.tabBar().setObjectName("galleryPageTabBar")
 
     fields, form = form_group("检验信息")
     text = W.QLineEdit("FIX-104")
@@ -316,48 +289,7 @@ def input_page(host):
     cf.addRow("原始记录", plain)
     tabs.addTab(grouped_page(fields, comments), "字段")
 
-    toggles, f = form_group("选项与按钮")
-    box = W.QCheckBox("显示尺寸")
-    box.setToolTip("尺寸标注可随时隐藏")
-    box.setChecked(True)
-    tristate = W.QCheckBox("部分图层")
-    tristate.setTristate(True)
-    tristate.setCheckState(C.Qt.CheckState.PartiallyChecked)
-    f.addRow("复选", compact_row(box, tristate))
-    radio = W.QRadioButton("正视")
-    radio.setChecked(True)
-    f.addRow("视角", compact_row(radio, W.QRadioButton("剖视")))
-    held = W.QPushButton("锁定选择")
-    held.setCheckable(True)
-    held.setChecked(True)
-    off = W.QPushButton("未编辑")
-    off.setDisabled(True)
-    held.setMaximumWidth(160)
-    off.setMaximumWidth(160)
-    f.addRow("按钮", compact_row(held, off))
-
-    values, vf = form_group("连续反馈")
-    slider = W.QSlider(C.Qt.Orientation.Horizontal)
-    slider.setAccessibleName("对比度")
-    slider.setMinimumWidth(140)
-    bar = W.QProgressBar()
-    slider.valueChanged.connect(bar.setValue)
-    slider.setValue(65)
-    vf.addRow("对比度", slider)
-    vf.addRow("当前值", bar)
-    scroll = W.QScrollBar(C.Qt.Orientation.Horizontal)
-    scroll.setAccessibleName("视图滚动")
-    vf.addRow("滚动", scroll)
-    dial = W.QDial()
-    dial.setRange(0, 90)
-    dial.setNotchesVisible(True)
-    dial.setFixedSize(74, 74)
-    lcd = W.QLCDNumber(3)
-    lcd.setFixedSize(92, 42)
-    dial.valueChanged.connect(lcd.display)
-    dial.setValue(45)
-    vf.addRow("转角", compact_row(dial, lcd))
-    tabs.addTab(grouped_page(toggles, values), "操作状态")
+    tabs.addTab(measurement_states(), "操作状态")
 
     date_group, df = form_group("检验时间")
     edit = W.QDateTimeEdit(C.QDateTime(C.QDate(2026, 1, 12), C.QTime(9, 30)))
@@ -374,17 +306,166 @@ def input_page(host):
     edit.dateChanged.connect(cal.setSelectedDate)
     cl.addWidget(cal)
     tabs.addTab(grouped_page(date_group, calendar_group), "日历")
-    mount_panel(outer, tabs)
+    mount_panel(outer, tabs, height=None)
     return page
+
+
+
+def sheet_layout(title, *, inspector=False):
+    """画布与旁栏沿用工作台材质，只由样例组织内容，不覆盖通用控件样式。"""
+    sheet = W.QFrame()
+    sheet.setObjectName("galleryInspector" if inspector else "gallerySheet")
+    sheet.setSizePolicy(W.QSizePolicy.Policy.Expanding, W.QSizePolicy.Policy.Fixed)
+    layout = W.QVBoxLayout(sheet)
+    layout.setContentsMargins(18, 16, 18, 16)
+    layout.setSpacing(10)
+    layout.addWidget(label(title, 13, True))
+    return sheet, layout
+
+
+def divider(layout):
+    line = W.QFrame()
+    line.setObjectName("galleryDivider")
+    line.setFixedHeight(1)
+    layout.addWidget(line)
+
+
+def measurement_states():
+    """把原生控件接到本地检验样本；选点、方向和注记设置都有可见结果。"""
+    readings = (("中心孔径", 24.00, .05, 24.02, 24.01), ("节圆直径", 52.00, .08, 52.04, 52.03),
+                ("盘体厚度", 12.00, .10, 12.01, 12.02), ("止口直径", 36.00, .05, 36.04, 36.06))
+    summary, display = sheet_layout("测点读数")
+    part = label("", 10, muted=True)
+    number = label("", 28, True)
+    number.setObjectName("measurementValue")
+    unit = label("mm", 11, muted=True)
+    line = W.QHBoxLayout()
+    line.setSpacing(6)
+    line.addWidget(number, 0, C.Qt.AlignmentFlag.AlignBaseline)
+    line.addWidget(unit, 0, C.Qt.AlignmentFlag.AlignBaseline)
+    line.addStretch()
+    display.addWidget(part)
+    display.addLayout(line)
+    nominal = label("", 10)
+    verdict = label("", 10, True)
+    display.addWidget(nominal)
+    display.addWidget(verdict)
+    divider(display)
+    position = W.QScrollBar(C.Qt.Orientation.Horizontal)
+    position.setObjectName("measurementPoint")
+    position.setAccessibleName("切换当前测点")
+    position.setRange(0, len(readings)-1)
+    position.setPageStep(1)
+    position.setFocusPolicy(C.Qt.FocusPolicy.StrongFocus)
+    where = label("", 10, True)
+    display.addWidget(where)
+    display.addWidget(position)
+    display.addWidget(label("用左右方向键逐个查看四处测点。", 9, muted=True))
+
+    options, settings = sheet_layout("检视设置", inspector=True)
+    settings.addWidget(label("测量方向", 10, True))
+    face, section = W.QRadioButton("正视"), W.QRadioButton("剖视")
+    face.setChecked(True)
+    settings.addWidget(compact_row(face, section))
+    tolerance = W.QCheckBox("显示公差范围")
+    tolerance.setChecked(True)
+    annotations = W.QCheckBox("显示图层注记")
+    annotations.setTristate(True)
+    annotations.setCheckState(C.Qt.CheckState.PartiallyChecked)
+    annotations.setToolTip("未选：不显示；部分：仅测点；全选：含视角")
+    settings.addWidget(tolerance)
+    settings.addWidget(annotations)
+    divider(settings)
+    # 真实读取本地样本的偏差占公差比例；滑块调整预警点，不假装有后台采集。
+    threshold = W.QSlider(C.Qt.Orientation.Horizontal)
+    threshold.setAccessibleName("预警阈值（百分比）")
+    threshold.setRange(1, 100)
+    threshold.setValue(80)
+    ratio = W.QProgressBar()
+    ratio.setAccessibleName("偏差占公差比例")
+    ratio.setToolTip("满格表示已达到公差；百分比保留实际读数，即使大于 100%。")
+    rate = label("", 10)
+    limit = label("", 10, True)
+    settings.addWidget(limit)
+    settings.addWidget(threshold)
+    settings.addWidget(rate)
+    settings.addWidget(ratio)
+
+    angle = W.QDial()
+    angle.setAccessibleName("检视角度")
+    angle.setRange(0, 90)
+    angle.setNotchesVisible(True)
+    angle.setFixedSize(56, 56)
+    angle.setValue(45)
+    lcd = W.QLCDNumber(2)
+    lcd.setAccessibleName("当前角度")
+    lcd.setFixedSize(62, 30)
+    lcd.setSegmentStyle(W.QLCDNumber.SegmentStyle.Flat)
+    lcd.setFrameShape(W.QFrame.Shape.NoFrame)
+    lcd.display(45)
+    angle.valueChanged.connect(lcd.display)
+    display.addWidget(compact_row(label("检视角", 10), angle, lcd, label("°", 10)))
+    caption = label("", 10, muted=True)
+    display.addWidget(caption)
+    divider(display)
+    pin = W.QPushButton("固定测点")
+    pin.setCheckable(True)
+    reset = W.QPushButton("还原设置")
+    display.addWidget(compact_row(pin, reset))
+
+    def refresh(*_):
+        index = position.value()
+        name, target, error, front, cut = readings[index]
+        measured = front if face.isChecked() else cut
+        percent = round(abs(measured-target) / error * 100)
+        number.setText(f"{measured:.2f}")
+        part.setText(f"FIX-104  /  {name}")
+        where.setText(f"测点 {index + 1} / {len(readings)}  ·  {name}")
+        nominal.setText(f"标称 {target:.2f} mm" +
+                        (f"   ·   公差 ±{error:.2f} mm" if tolerance.isChecked() else ""))
+        verdict.setText("超出公差" if percent > 100 else
+                        "接近公差上限" if percent >= threshold.value() else "在公差范围内")
+        state = annotations.checkState()
+        caption.setVisible(state != C.Qt.CheckState.Unchecked)
+        caption.setText(f"P{index+1:02d} · {name}" +
+                        (f" · {'正视' if face.isChecked() else '剖视'} {angle.value()}°"
+                         if state == C.Qt.CheckState.Checked else ""))
+        limit.setText(f"预警阈值  ·  {threshold.value()}%")
+        rate.setText(f"实际偏差  {abs(measured-target):.2f} mm   /   公差 {error:.2f} mm")
+        ratio.setValue(min(100, percent))
+        ratio.setFormat(f"{percent}%")
+        position.setEnabled(not pin.isChecked())
+        reset.setEnabled(bool(index or section.isChecked() or not tolerance.isChecked() or
+                              state != C.Qt.CheckState.PartiallyChecked or pin.isChecked() or
+                              threshold.value() != 80 or angle.value() != 45))
+
+    def restore():
+        pin.setChecked(False)
+        position.setValue(0)
+        face.setChecked(True)
+        tolerance.setChecked(True)
+        annotations.setCheckState(C.Qt.CheckState.PartiallyChecked)
+        threshold.setValue(80)
+        angle.setValue(45)
+
+    for sig in (position.valueChanged, face.toggled, tolerance.toggled, annotations.checkStateChanged,
+                angle.valueChanged, threshold.valueChanged, pin.toggled):
+        sig.connect(refresh)
+    reset.clicked.connect(restore)
+    refresh()
+    return GroupedPanel((summary, options), (3, 2))
 
 
 def data_page(host):
     """合成工单的模型、树形和列表；实际原生视图足够显示多行且保留选择操作。"""
     page = W.QWidget()
     outer = W.QVBoxLayout(page)
+    outer.setContentsMargins(24, 16, 24, 15)
     outer.addWidget(label("数据视图", 20, True))
     outer.addWidget(label("FIX 工件批次  /  下面均为可选择的合成条目。", 10, muted=True))
     tabs = W.QTabWidget()
+    tabs.setObjectName("galleryPageTabs")
+    tabs.tabBar().setObjectName("galleryPageTabBar")
     table = W.QTableView()
     model = G.QStandardItemModel(table)
     model.setHorizontalHeaderLabels(["工件编号", "检验项目", "测量值", "工序", "复核"])
@@ -454,6 +535,7 @@ def data_page(host):
 def windows_page(host):
     page = W.QWidget()
     layout = W.QVBoxLayout(page)
+    layout.setContentsMargins(24, 16, 24, 15)
     layout.addWidget(label("窗口实验台", 20, True))
     box = W.QGroupBox("独立窗口")
     b = W.QVBoxLayout(box)
@@ -498,35 +580,149 @@ def windows_page(host):
     return page
 
 
+
+def drawing_catalog(host):
+    """资料仅保存在本窗口；搜索/筛选作用于同一模型，切换选项不会伪造保存或联网。"""
+    docs = [
+        ("FIX-104", "定位法兰 · 零件图", "C", "待复核"), ("FIX-104", "中心孔剖面", "B", "待复核"),
+        ("FIX-104", "安装孔位图", "A", "已复核"), ("FIX-105", "轴套配合图", "B", "已复核"),
+        ("FIX-106", "底座安装图", "A", "待复核"),
+    ]
+    library, body = sheet_layout("图纸资料夹")
+    search = SearchInput("按工件号或名称搜索")
+    search.setMaximumWidth(420)
+    body.addWidget(search)
+    filter_by = SegmentedControl(["全部", "待复核", "已复核"])
+    body.addWidget(filter_by)
+    rule = W.QTableWidget(0, 2)
+    rule.setObjectName("galleryRecords")
+    rule.setAccessibleName("图纸搜索结果")
+    rule.setHorizontalHeaderLabels(["图纸", "修订"])
+    rule.verticalHeader().hide()
+    rule.setShowGrid(False)
+    rule.setSelectionBehavior(W.QAbstractItemView.SelectionBehavior.SelectRows)
+    rule.setSelectionMode(W.QAbstractItemView.SelectionMode.SingleSelection)
+    rule.setEditTriggers(W.QAbstractItemView.EditTrigger.NoEditTriggers)
+    header = rule.horizontalHeader()
+    header.setDefaultAlignment(C.Qt.AlignmentFlag.AlignLeading | C.Qt.AlignmentFlag.AlignVCenter)
+    header.setSectionResizeMode(0, W.QHeaderView.ResizeMode.Stretch)
+    header.setSectionResizeMode(1, W.QHeaderView.ResizeMode.ResizeToContents)
+    row_height = max(32, rule.fontMetrics().height()+13)
+    rule.verticalHeader().setDefaultSectionSize(row_height)
+    # 不硬塞空行：给五份图纸留一个正常阅读窗口；窄窗仍可键盘滚动。
+    rule.setFixedHeight(header.sizeHint().height() + row_height*5 + rule.frameWidth()*2 + 12)
+    body.addWidget(rule)
+    count = label("", 9, muted=True)
+    count.setObjectName("catalogCount")
+    body.addWidget(count)
+
+    details, side = sheet_layout("所选图纸", inspector=True)
+    file_id = label("", 9, muted=True)
+    name = label("", 15, True)
+    name.setObjectName("catalogTitle")
+    name.setWordWrap(True)
+    badge = Badge("")
+    badge.setAccessibleName("当前复核状态")
+    side.addWidget(file_id)
+    side.addWidget(name)
+    side.addWidget(badge)
+    review = W.QPushButton("标记为已复核")
+    review.setProperty("sindreRole", "primary")
+    side.addWidget(compact_row(review))
+    divider(side)
+    side.addWidget(label("浏览选项", 11, True))
+    current = Switch("仅当前工件（FIX-104）")
+    notice = Switch("保存后显示通知")
+    notice.setChecked(True)
+    remote = Switch("同步至团队库")
+    remote.setEnabled(False)
+    remote.setToolTip("此示例只读写窗口中的合成数据。")
+    for toggle in (current, notice, remote):
+        side.addWidget(toggle)
+    reload = W.QPushButton("重新读取列表")
+    reload.setToolTip("短暂显示加载状态，然后重新读取本窗口的资料。")
+    busy = Loading("正在读取")
+    busy.hide()
+    side.addWidget(compact_row(reload, busy))
+    timer = C.QTimer(details)
+    timer.setSingleShot(True)
+
+    def selected():
+        item = rule.item(rule.currentRow(), 0)
+        return item.data(C.Qt.ItemDataRole.UserRole) if item is not None else None
+
+    def show_selection(*_):
+        idx = selected()
+        file_id.setText(f"{docs[idx][0]}   /   修订 {docs[idx][2]}" if idx is not None else "无选择")
+        name.setText(docs[idx][1] if idx is not None else "没有匹配的图纸")
+        badge.setVisible(idx is not None)
+        badge.setText(docs[idx][3] if idx is not None else "")
+        review.setEnabled(idx is not None and docs[idx][3] == "待复核")
+
+    def populate(*_):
+        old = selected()
+        query = search.text().strip().casefold()
+        status = ("", "待复核", "已复核")[filter_by.get_index()]
+        found = [idx for idx, (code, title, rev, tag) in enumerate(docs)
+                 if (not current.isChecked() or code == "FIX-104") and
+                 (not status or status == tag) and query in f"{code} {title}".casefold()]
+        with C.QSignalBlocker(rule):
+            rule.setRowCount(0)
+            rule.setRowCount(len(found))
+            for row_idx, idx in enumerate(found):
+                code, title, rev, _ = docs[idx]
+                item = W.QTableWidgetItem(title)
+                item.setData(C.Qt.ItemDataRole.UserRole, idx)
+                item.setToolTip(code + "  /  " + title)
+                rule.setItem(row_idx, 0, item)
+                rule.setItem(row_idx, 1, W.QTableWidgetItem(rev))
+            if found:
+                rule.selectRow(found.index(old) if old in found else 0)
+        name_count = f"{len(found)} / {len(docs)} 份图纸"
+        count.setText(name_count if found else "0 份图纸 · 请换个关键词或切回“全部”。")
+        show_selection()
+
+    def mark_reviewed():
+        idx = selected()
+        if idx is None or docs[idx][3] != "待复核":
+            return
+        code, title, rev, _ = docs[idx]
+        docs[idx] = (code, title, rev, "已复核")
+        populate()
+        if notice.isChecked():
+            Toast(f"已复核：{title}", host)
+
+    def loading():
+        reload.setEnabled(False)
+        busy.show()
+        timer.start(450)
+
+    def loaded():
+        populate()
+        busy.hide()
+        reload.setEnabled(True)
+
+    rule.itemSelectionChanged.connect(show_selection)
+    search.textChanged.connect(populate)
+    filter_by.indexChanged.connect(populate)
+    current.toggled.connect(populate)
+    review.clicked.connect(mark_reviewed)
+    reload.clicked.connect(loading)
+    timer.timeout.connect(loaded)
+    populate()
+    return GroupedPanel((library, details), (3, 2))
+
+
 def extra_page(host):
     page = W.QWidget()
     outer = W.QVBoxLayout(page)
+    outer.setContentsMargins(24, 16, 24, 15)
     outer.addWidget(label("扩展组件", 20, True))
-    outer.addWidget(label("配合原生控件使用；点击即可实际体验反馈。", 10, muted=True))
+    outer.addWidget(label("在图纸资料夹中查找修订、查看状态并保存本次复核。", 10, muted=True))
     tabs = W.QTabWidget()
-    interaction, a = form_group("输入和选择")
-    enabled = Switch("已开启")
-    enabled.setChecked(True)
-    disabled = Switch("不可用")
-    disabled.setDisabled(True)
-    a.addRow("开关", compact_row(Switch("已关闭"), enabled, disabled))
-    search = SearchInput("按工件名称搜索…")
-    search.setMaximumWidth(420)
-    a.addRow("搜索", search)
-    a.addRow("视图", SegmentedControl(["正视", "俯视", "剖视"]))
-
-    feedback, fb = form_group("反馈和状态")
-    fb.addRow("状态", Badge("已复核"))
-    loading = Loading("读取图纸")
-    loading.setMinimumWidth(210)
-    loading.hide()
-    trigger = W.QCheckBox("演示读取")
-    trigger.toggled.connect(loading.setVisible)
-    fb.addRow("进度", compact_row(trigger, loading))
-    toast = action("显示通知", lambda: Toast("复核记录已保存", host))
-    toast.setMaximumWidth(180)
-    fb.addRow("提示", toast)
-    tabs.addTab(grouped_page(interaction, feedback), "常用")
+    tabs.setObjectName("galleryPageTabs")
+    tabs.tabBar().setObjectName("galleryPageTabBar")
+    tabs.addTab(drawing_catalog(host), "常用")
 
     configure, b = form_group("参数与流程")
     rng = RangeSlider()
@@ -541,5 +737,5 @@ def extra_page(host):
     ct.addRow("占位", Skeleton())
     ct.addRow("空状态", EmptyState("没有历史记录", "完成第一次复核后，记录将显示在这里。"))
     tabs.addTab(grouped_page(configure, content), "更多")
-    mount_panel(outer, tabs)
+    mount_panel(outer, tabs, height=None)
     return page

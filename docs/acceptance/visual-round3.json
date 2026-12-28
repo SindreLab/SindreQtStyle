@@ -1,0 +1,481 @@
+{
+  "baseline_commit": "fa0e20e2c0e6ef1dfa46657f610236a856bf83e2",
+  "package_git_tree": "c6807f638116635793492d85eec733027f4c24b9",
+  "tests_git_tree": "32cf10a08629846c74a76c55ea6e31c2e007d623",
+  "wheel_sha256": "0fa8b2636ce73213381c8d12a3630a54a82a57500c5e13205b78301a04a4216c",
+  "only_runtime_dependency": "PySide6>=6.8,<7",
+  "linux_wheel_tests": {
+    "collected": 146,
+    "passed": 140,
+    "skipped": 6,
+    "failures": 0,
+    "seconds": 57.319
+  },
+  "screenshots": {
+    "gallery_and_dpi": 10,
+    "feature_pages": 9,
+    "dpr_samples": [
+      1,
+      1.25,
+      1.5,
+      2
+    ],
+    "inspection_png_sha256": {
+      "round3-modern-inspection.png": "7aba99b9f34c63bfe6a7ac1f44bd96b73c43aefa0a867789eba6d127c4b95a4b",
+      "round3-premium-measurement.png": "5cd3590c80f317e8e4a471e1a8bfcb97e6488288d2b5074c45c991b0e7329d18"
+    },
+    "platform": "Linux offscreen, actual Qt Widgets client areas, no compositor decoration"
+  },
+  "legibility_at_50_pct": {
+    "modern-light": {
+      "text_on_fill": 5.172510731711152,
+      "text_on_track": 13.304798555736623,
+      "radio_outline": 3.906470169231516
+    },
+    "premium-light": {
+      "text_on_fill": 6.465519176917156,
+      "text_on_track": 12.433789654624718,
+      "radio_outline": 3.9502139844545194
+    },
+    "studio-light": {
+      "text_on_fill": 6.141332690919265,
+      "text_on_track": 11.85818412000329,
+      "radio_outline": 3.9456193351893014
+    },
+    "modern-dark": {
+      "text_on_fill": 5.7189531929419894,
+      "text_on_track": 13.273262744444017,
+      "radio_outline": 3.553615110843854
+    },
+    "premium-dark": {
+      "text_on_fill": 8.039371904862538,
+      "text_on_track": 12.299153060791138,
+      "radio_outline": 3.523976327666225
+    },
+    "studio-dark": {
+      "text_on_fill": 7.081239885896833,
+      "text_on_track": 12.65604417197339,
+      "radio_outline": 3.539168963366083
+    }
+  },
+  "motion": {
+    "frames": 384,
+    "actually_animating_controls": {
+      "subtle": 12,
+      "mechanical": 12,
+      "spring": 12,
+      "none": 0
+    },
+    "idle": {
+      "subtle": {
+        "window_seconds": 0.7,
+        "process_cpu_percent": [
+          0.066,
+          0.957,
+          0.092
+        ],
+        "median": 0.092,
+        "Sindre_running_animations": [],
+        "Sindre_transient_layers": 0,
+        "manager_active_timers": 0
+      },
+      "mechanical": {
+        "window_seconds": 0.7,
+        "process_cpu_percent": [
+          0.849,
+          0.739,
+          0.069
+        ],
+        "median": 0.739,
+        "Sindre_running_animations": [],
+        "Sindre_transient_layers": 0,
+        "manager_active_timers": 0
+      },
+      "spring": {
+        "window_seconds": 0.7,
+        "process_cpu_percent": [
+          1.246,
+          0.095,
+          0.155
+        ],
+        "median": 0.155,
+        "Sindre_running_animations": [],
+        "Sindre_transient_layers": 0,
+        "manager_active_timers": 0
+      },
+      "none": {
+        "window_seconds": 0.7,
+        "process_cpu_percent": [
+          0.039,
+          0.054,
+          0.053
+        ],
+        "median": 0.053,
+        "Sindre_running_animations": [],
+        "Sindre_transient_layers": 0,
+        "manager_active_timers": 0
+      },
+      "native": {
+        "window_seconds": 0.7,
+        "process_cpu_percent": [
+          0.03,
+          0.029,
+          0.568
+        ],
+        "median": 0.03,
+        "Sindre_running_animations": [],
+        "Sindre_transient_layers": 0,
+        "manager_active_timers": 0
+      }
+    }
+  },
+  "performance_first_run": {
+    "environment": {
+      "platform": "Linux",
+      "os_release": "6.18.64",
+      "machine": "x86_64",
+      "python": "3.12.16",
+      "pyside": "6.12.1",
+      "qt": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0,
+      "logical_screen": [
+        800,
+        800
+      ],
+      "package_tree": "c6807f638116635793492d85eec733027f4c24b9"
+    },
+    "scope": "real Qt client widgets, not native compositor UX certification",
+    "checks": {
+      "cold_theme_under_200ms": true,
+      "switch_p95_under_150ms": false,
+      "idle_cpu_delta_under_1pp": true,
+      "rss_delta_under_30MB": true,
+      "all_transients_destroyed": true,
+      "stability_1000_each": true
+    },
+    "import_ms": 25.727,
+    "cold_first_set_and_paint_ms": 149.248,
+    "warm_switch_raw_ms": [
+      143.918,
+      158.322,
+      78.889,
+      68.12,
+      74.8,
+      96.151,
+      103.389,
+      110.623,
+      115.742,
+      121.36,
+      162.091,
+      108.526,
+      120.0,
+      117.222,
+      103.407,
+      118.908,
+      114.274,
+      133.45,
+      66.937,
+      66.499,
+      60.83
+    ],
+    "warm_switch_p95_ms": 158.322,
+    "idle_seconds_per_sample": 5.0,
+    "idle_native_cpu_pct": [
+      0.3469,
+      0.5474,
+      0.2793
+    ],
+    "idle_theme_cpu_pct": [
+      0.1022,
+      0.1516,
+      0.2654
+    ],
+    "median_idle_cpu_delta_pp": -0.1953,
+    "rss_native_bytes": 66494464,
+    "rss_after_first_theme_bytes": 78221312,
+    "rss_delta_MB": 11.727,
+    "cycles_each": 1000,
+    "sampled_switch_rss_bytes": [
+      [
+        100,
+        79237120
+      ],
+      [
+        200,
+        79794176
+      ],
+      [
+        300,
+        80338944
+      ],
+      [
+        400,
+        81006592
+      ],
+      [
+        500,
+        81436672
+      ],
+      [
+        600,
+        81997824
+      ],
+      [
+        700,
+        82546688
+      ],
+      [
+        800,
+        83378176
+      ],
+      [
+        900,
+        84230144
+      ],
+      [
+        1000,
+        84762624
+      ]
+    ],
+    "sampled_dispose_rss_bytes": [
+      [
+        100,
+        85458944
+      ],
+      [
+        200,
+        85508096
+      ],
+      [
+        300,
+        85549056
+      ],
+      [
+        400,
+        85590016
+      ],
+      [
+        500,
+        85630976
+      ],
+      [
+        600,
+        85676032
+      ],
+      [
+        700,
+        85716992
+      ],
+      [
+        800,
+        85757952
+      ],
+      [
+        900,
+        85798912
+      ],
+      [
+        1000,
+        85839872
+      ]
+    ],
+    "undisposed_window_numbers": [],
+    "leak_claim": "review growth after warmup; no blanket pass",
+    "vtk": {
+      "status": "not_measured",
+      "reason": "dedicated real GPU run required"
+    }
+  },
+  "paired_warm_switches_ms": [
+    {
+      "ordinal": 1,
+      "variant": "A",
+      "cold_ms": 135.126,
+      "p50_ms": 31.337,
+      "p95_ms": 40.615,
+      "raw_ms": [
+        41.211,
+        39.166,
+        30.016,
+        35.489,
+        33.274,
+        26.373,
+        36.908,
+        31.306,
+        30.903,
+        39.383,
+        29.406,
+        29.501,
+        40.615,
+        28.763,
+        30.588,
+        31.337,
+        33.836,
+        36.402,
+        31.042,
+        33.847,
+        30.953
+      ]
+    },
+    {
+      "ordinal": 2,
+      "variant": "B",
+      "cold_ms": 148.607,
+      "p50_ms": 63.914,
+      "p95_ms": 86.239,
+      "raw_ms": [
+        70.682,
+        83.629,
+        49.714,
+        67.809,
+        58.157,
+        63.248,
+        63.914,
+        60.954,
+        59.119,
+        54.712,
+        82.046,
+        86.239,
+        92.708,
+        59.462,
+        73.117,
+        79.302,
+        59.042,
+        62.266,
+        80.82,
+        52.342,
+        65.667
+      ]
+    },
+    {
+      "ordinal": 3,
+      "variant": "B",
+      "cold_ms": 114.076,
+      "p50_ms": 46.63,
+      "p95_ms": 51.301,
+      "raw_ms": [
+        55.708,
+        46.757,
+        49.23,
+        47.029,
+        49.141,
+        43.518,
+        48.916,
+        42.447,
+        51.301,
+        42.352,
+        46.651,
+        42.967,
+        46.63,
+        47.793,
+        44.58,
+        48.422,
+        42.187,
+        46.216,
+        43.532,
+        46.589,
+        45.685
+      ]
+    },
+    {
+      "ordinal": 4,
+      "variant": "A",
+      "cold_ms": 179.825,
+      "p50_ms": 35.383,
+      "p95_ms": 77.114,
+      "raw_ms": [
+        72.038,
+        77.114,
+        65.548,
+        66.406,
+        71.584,
+        79.953,
+        38.323,
+        34.494,
+        28.218,
+        39.205,
+        29.464,
+        32.567,
+        35.456,
+        35.718,
+        30.656,
+        32.944,
+        29.658,
+        32.051,
+        30.091,
+        35.182,
+        35.383
+      ]
+    },
+    {
+      "ordinal": 5,
+      "variant": "B",
+      "cold_ms": 123.102,
+      "p50_ms": 45.996,
+      "p95_ms": 51.291,
+      "raw_ms": [
+        46.292,
+        51.157,
+        48.304,
+        54.254,
+        45.996,
+        44.493,
+        45.958,
+        44.901,
+        48.587,
+        48.391,
+        46.796,
+        41.046,
+        44.184,
+        45.375,
+        51.291,
+        45.427,
+        48.679,
+        44.125,
+        48.612,
+        45.211,
+        43.847
+      ]
+    },
+    {
+      "ordinal": 6,
+      "variant": "A",
+      "cold_ms": 121.349,
+      "p50_ms": 44.275,
+      "p95_ms": 51.133,
+      "raw_ms": [
+        47.007,
+        42.61,
+        44.13,
+        38.843,
+        42.609,
+        51.133,
+        49.509,
+        44.931,
+        52.439,
+        44.605,
+        39.375,
+        48.098,
+        46.149,
+        46.098,
+        38.984,
+        43.029,
+        49.57,
+        38.294,
+        44.275,
+        39.653,
+        41.291
+      ]
+    }
+  ],
+  "profiling_observation_15_switches_ms_total": {
+    "base_QApplication_setStyleSheet": 308,
+    "candidate_QApplication_setStyleSheet": 345,
+    "candidate_new_contrast_calculations": 14,
+    "scope": "indicative profile in a separate process for each wheel, not time subtracted from the enforced performance budget"
+  },
+  "cross_platform": "See PR checks on the specific branch head; these local results are Linux only.",
+  "human_visual_approval": false,
+  "physical_gpus_verified": []
+}

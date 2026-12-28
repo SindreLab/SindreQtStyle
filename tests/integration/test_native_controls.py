@@ -275,3 +275,136 @@ def test_explicit_no_frame_is_preserved(themed):
         framed.ensurePolished()
         assert no_frame.frameWidth() == 0, widget_type
         assert framed.frameWidth() > 0, widget_type
+
+
+@pytest.mark.parametrize("density,target", [("compact", 26), ("normal", 32), ("comfortable", 40)])
+def test_item_views_native_layout_focus_and_host_hint(app, density, target):
+    """创建在主题应用前后的原生视图，校验绘画矩形、点击和热切换不会互相错位。"""
+    before = QtWidgets.QListWidget()
+    before.addItems(["First", "Second", "Third"])
+    before.resize(220, 180)
+    before.show()
+    app.processEvents()
+    original_delegate = before.itemDelegate()
+    model = before.model()
+    try:
+        set_theme("premium", mode="light", density=density, titlebar=False)
+        after = QtWidgets.QListWidget()
+        after.resize(220, 190)
+        after.addItems(["First", "Second", "Third"])
+        after.show()
+        tree = QtWidgets.QTreeWidget()
+        tree.setColumnCount(2)
+        tree.setHeaderLabels(["Document", "Type"])
+        root = QtWidgets.QTreeWidgetItem(tree, ["Part", "Input"])
+        child = QtWidgets.QTreeWidgetItem(root, ["Child", "STL"])
+        child.setFlags(child.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
+        child.setCheckState(0, QtCore.Qt.CheckState.Checked)
+        root.setExpanded(True)
+        tree.resize(320, 220)
+        tree.show()
+        app.processEvents()
+        QtTest.QTest.qWait(20)
+        for view in (before, after):
+            rows = [view.visualItemRect(view.item(i)) for i in range(3)]
+            assert rows[0].height() >= target - 2
+            assert not rows[0].intersects(rows[1])
+            assert not rows[1].intersects(rows[2])
+            for i, rect in enumerate(rows):
+                assert view.itemAt(rect.center()) == view.item(i)
+            view.setCurrentRow(0)
+            view.setFocus()
+            QtTest.QTest.keyClick(view, QtCore.Qt.Key.Key_Down)
+            assert view.currentRow() == 1
+            assert view.item(1).isSelected()
+            QtTest.QTest.mouseClick(view.viewport(), QtCore.Qt.LeftButton, pos=rows[2].center())
+            assert view.currentRow() == 2
+            # 常规未选中的业务行颜色必须能透出；避免透明 QSS 边框吞掉 BackgroundRole。
+            color = QtGui.QColor("#D8B147")
+            view.item(0).setBackground(color)
+            QtTest.QTest.mouseMove(view.viewport(),
+                                   QtCore.QPoint(3, view.viewport().height()-3))
+            QtWidgets.QApplication.sendEvent(view.viewport(), QtCore.QEvent(QtCore.QEvent.Type.Leave))
+            app.processEvents()
+            first = view.visualItemRect(view.item(0))
+            image = view.viewport().grab().toImage()
+            point = first.center()
+            dpr = image.devicePixelRatio()
+            assert image.pixelColor(int((first.right() - 12) * dpr), int(point.y() * dpr)) == color
+            other = QtWidgets.QLineEdit()
+            other.show()
+            other.setFocus()
+            app.processEvents()
+            # 模型不变、选中行仍然存在；焦点变化本身不会改变布局。
+            assert view.currentRow() == 2
+            assert view.visualItemRect(view.item(2)) == rows[2]
+            other.close()
+        # 非默认 delegate/model 不被接管；图标采用宿主自己的网格布局，模型显式尺寸原样保留。
+        assert before.itemDelegate() is original_delegate and before.model() is model
+        after.item(0).setSizeHint(QtCore.QSize(100, 25))
+        after.doItemsLayout()
+        assert after.visualItemRect(after.item(0)).height() == 25
+        icons = QtWidgets.QListWidget()
+        icons.setViewMode(QtWidgets.QListView.ViewMode.IconMode)
+        icons.setGridSize(QtCore.QSize(56, 42))
+        icons.addItems(["One", "Two", "Three"])
+        icons.resize(230, 140)
+        icons.show()
+        app.processEvents()
+        QtTest.QTest.qWait(10)
+        assert icons.gridSize() == QtCore.QSize(56, 42)
+        assert icons.visualItemRect(icons.item(0)).width() <= 56
+        # 已经显示的列表在业务运行时切换为小图标网格；必须从列表 QSS 恢复图标尺寸。
+        before.setViewMode(QtWidgets.QListView.ViewMode.IconMode)
+        before.setGridSize(QtCore.QSize(52, 22))
+        app.processEvents()
+        QtTest.QTest.qWait(20)
+        icon_row = before.visualItemRect(before.item(0))
+        assert icon_row.height() <= 22
+        assert not icon_row.intersects(before.visualItemRect(before.item(1)))
+        before.setViewMode(QtWidgets.QListView.ViewMode.ListMode)
+        before.setGridSize(QtCore.QSize())
+        app.processEvents()
+        QtTest.QTest.qWait(20)
+        assert before.visualItemRect(before.item(0)).height() >= target - 2
+        rects = [tree.visualItemRect(x) for x in (root, child)]
+        assert not rects[0].intersects(rects[1])
+        assert rects[1].height() >= target - 4
+        tree.setCurrentItem(root)
+        child.setBackground(1, QtGui.QBrush(QtGui.QColor("#D8B147")))
+        QtTest.QTest.mouseMove(tree.viewport(), QtCore.QPoint(3,tree.viewport().height()-3))
+        QtWidgets.QApplication.sendEvent(tree.viewport(), QtCore.QEvent(QtCore.QEvent.Type.Leave))
+        tree.setFocus()
+        app.processEvents()
+        column = tree.visualRect(tree.indexFromItem(child, 1))
+        img = tree.viewport().grab().toImage()
+        dpr = img.devicePixelRatio()
+        assert img.pixelColor(int((column.right() - 10) * dpr), int(column.center().y()*dpr)) == QtGui.QColor("#D8B147")
+        tree.setCurrentItem(root)
+        tree.setFocus()
+        QtTest.QTest.keyClick(tree, QtCore.Qt.Key.Key_Left)
+        assert not root.isExpanded()
+        QtTest.QTest.keyClick(tree, QtCore.Qt.Key.Key_Right)
+        assert root.isExpanded()
+        before.setFont(QtGui.QFont(before.font().family(), 20))
+        app.processEvents()
+        QtTest.QTest.qWait(10)
+        assert before.visualItemRect(before.item(0)).height() >= before.fontMetrics().height()
+        assert not before.visualItemRect(before.item(0)).intersects(before.visualItemRect(before.item(1)))
+        # 热切换保留选中项与原生模型，再恢复原生布局。
+        set_theme("studio", mode="dark", density="compact", titlebar=False)
+        app.processEvents()
+        QtTest.QTest.qWait(10)
+        assert before.currentRow() == 2 and after.currentRow() == 2
+        set_theme("native")
+        app.processEvents()
+        QtTest.QTest.qWait(10)
+        assert before.itemDelegate() is original_delegate and before.model() is model
+        assert not after.visualItemRect(after.item(1)).intersects(after.visualItemRect(after.item(2)))
+        assert not icons.visualItemRect(icons.item(0)).intersects(icons.visualItemRect(icons.item(1)))
+        after.close()
+        tree.close()
+        icons.close()
+    finally:
+        before.close()
+        set_theme("native")

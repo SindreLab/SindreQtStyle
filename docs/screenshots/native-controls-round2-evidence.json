@@ -1,0 +1,165 @@
+{
+  "before_commit": "367259dc0e7aaad87b9e6c1222c078328f2756a4",
+  "script": "tests/visual/capture_native_settings.py",
+  "script_sha256": "e85be3386355de9d10837d0b0ac60381c4c91056d48a8337a31f53a60d087a63",
+  "captures": {
+    "light": {
+      "file": "native-controls-round2-light.png",
+      "sha256": "42c7bdda71b9e4c2cc4611fbacf270124917c62fc829a98f7f2420816f540cba",
+      "before": {
+        "qt": "6.12.1",
+        "qpa": "offscreen",
+        "dpr": 1.0,
+        "image_size": [
+          960,
+          650
+        ],
+        "mode": "light",
+        "positions": {
+          "apply": [
+            828,
+            600,
+            114,
+            32
+          ],
+          "cancel": [
+            702,
+            600,
+            114,
+            32
+          ],
+          "name": [
+            271,
+            250,
+            650,
+            32
+          ],
+          "navigation": [
+            18,
+            56,
+            148,
+            576
+          ]
+        }
+      },
+      "after": {
+        "qt": "6.12.1",
+        "qpa": "offscreen",
+        "dpr": 1.0,
+        "image_size": [
+          960,
+          650
+        ],
+        "mode": "light",
+        "positions": {
+          "apply": [
+            828,
+            600,
+            114,
+            32
+          ],
+          "cancel": [
+            702,
+            600,
+            114,
+            32
+          ],
+          "name": [
+            271,
+            250,
+            650,
+            32
+          ],
+          "navigation": [
+            18,
+            56,
+            148,
+            576
+          ]
+        }
+      },
+      "before_sha256": "7b6ea0251dbc72ba3b344aaa3152c5758ebd39b7a33aecddb55b05249b9978cf",
+      "after_sha256": "35addee21f0e734573d6ff623df7a8a938af7de3f05d440858149a0acfaaf4e4"
+    },
+    "dark": {
+      "file": "native-controls-round2-dark.png",
+      "sha256": "c689937407fb47a1cd7d9c21b5bfcd718e23aa1477c4bc7a6e38c4c254d83cfb",
+      "before": {
+        "qt": "6.12.1",
+        "qpa": "offscreen",
+        "dpr": 1.0,
+        "image_size": [
+          960,
+          650
+        ],
+        "mode": "dark",
+        "positions": {
+          "apply": [
+            828,
+            600,
+            114,
+            32
+          ],
+          "cancel": [
+            702,
+            600,
+            114,
+            32
+          ],
+          "name": [
+            271,
+            250,
+            650,
+            32
+          ],
+          "navigation": [
+            18,
+            56,
+            148,
+            576
+          ]
+        }
+      },
+      "after": {
+        "qt": "6.12.1",
+        "qpa": "offscreen",
+        "dpr": 1.0,
+        "image_size": [
+          960,
+          650
+        ],
+        "mode": "dark",
+        "positions": {
+          "apply": [
+            828,
+            600,
+            114,
+            32
+          ],
+          "cancel": [
+            702,
+            600,
+            114,
+            32
+          ],
+          "name": [
+            271,
+            250,
+            650,
+            32
+          ],
+          "navigation": [
+            18,
+            56,
+            148,
+            576
+          ]
+        }
+      },
+      "before_sha256": "67891343f522e02760001005043b128a56d47be611a76be07f431cbc6fbf21eb",
+      "after_sha256": "654f47dd8dc35300b4e500171524869a9e00583954ab844f00ac6d035f36e2b2"
+    }
+  },
+  "scope": "only native Qt; QSS/QPalette, no Gallery, no custom host UI styling or external images",
+  "visual_approval": "pending"
+}

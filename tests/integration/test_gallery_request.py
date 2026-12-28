@@ -99,3 +99,30 @@ def test_custom_theme_compare_passes_only_selected_registered_preset():
         win.close()
         set_theme("native")
         app.sendPostedEvents(None, C.QEvent.Type.DeferredDelete)
+
+
+def test_gallery_cli_locale_and_embedding_are_separate(tmp_path):
+    """子进程实际建 QApplication，确认 CLI 区域选择不会改变嵌入宿主。"""
+    import subprocess
+    import sys
+
+    probe = """
+import sys
+from PySide6 import QtCore, QtWidgets
+from sindreqtstyle.widgets.gallery import main, show_gallery
+QtCore.QLocale.setDefault(QtCore.QLocale('de_DE'))
+if sys.argv[1] == 'embed':
+    app = QtWidgets.QApplication([])
+    gallery = show_gallery()
+    print(QtCore.QLocale().name())
+    gallery.close()
+else:
+    # CLI 创建窗口后检查其真实区域；测试不进入交互事件循环。
+    QtWidgets.QApplication.exec = lambda app: print(QtCore.QLocale().name()) or 0
+    opts = [] if sys.argv[1] == 'default' else ['--locale', sys.argv[1]]
+    main(opts)
+"""
+    for choice, expected in (("default", "zh_CN"), ("en_US", "en_US"), ("system", "de_DE"), ("embed", "de_DE")):
+        result = subprocess.run([sys.executable, "-c", probe, choice], cwd=tmp_path,
+                                text=True, capture_output=True, timeout=30, check=True)
+        assert result.stdout.strip().splitlines()[-1] == expected

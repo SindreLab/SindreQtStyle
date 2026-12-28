@@ -21,11 +21,11 @@ _OVERRIDE = "_sindreQtStyleTitlebarEnabled"
 class Decoration:
     """记录自己创建的控件和边距；不持有业务控件树的副本。"""
 
-    def __init__(self, window: QWidget, adapter=None):
+    def __init__(self, window: QWidget, adapter=None, motion=None):
         self.window = window
         self.base = QMargins(window.contentsMargins())
         self.applied = QMargins(self.base)
-        self.bar = TitleBar(window)
+        self.bar = TitleBar(window, motion)
         self.bar.native_adapter = adapter
         self.effects = WindowEffects(window)
         self.bar.window_effects = self.effects
@@ -54,10 +54,10 @@ class Decoration:
         self.bar.raise_()
         position_edges(window, self.grips)
 
-    def configure(self, height: int, animation: str):
+    def configure(self, height: int, animation: str, duration: int):
         """应用新的逻辑像素密度，不重设窗口标志或重建窗口。"""
         self.normal_height = height
-        self.bar.configure(height, animation)
+        self.bar.configure(height, animation, duration)
         self.layout()
 
     def remove(self):
@@ -73,12 +73,14 @@ class Decoration:
 class WindowManager(QObject):
     """一个 QApplication 对应一个管理器。重复热切换不叠加过滤器。"""
 
-    def __init__(self, app: QApplication):
+    def __init__(self, app: QApplication, motion=None):
         super().__init__(app)
         self.app = app
         self.active = False
         self.height = 38
         self.animation = "subtle"
+        self.motion = motion
+        self.duration = 110
         self.shadow = "light"
         self.backdrop = "none"
         self.records: dict[int, Decoration] = {}
@@ -95,6 +97,7 @@ class WindowManager(QObject):
             raise ValueError("titlebar_height must be between 20 and 160 logical pixels")
         self.height = height
         self.animation = str(tokens.get("animation", "subtle"))
+        self.duration = int(tokens.get("duration_ms", 110))
         self.shadow = tokens.get("shadow", "light")
         self.backdrop = tokens.get("backdrop", "none")
         if not enabled:
@@ -171,7 +174,7 @@ class WindowManager(QObject):
                     return
                 set_frame_flag(window, True)
                 try:
-                    record = Decoration(window, self.native_adapter)
+                    record = Decoration(window, self.native_adapter, self.motion)
                 except Exception:
                     set_frame_flag(window, False)
                     raise
@@ -185,7 +188,7 @@ class WindowManager(QObject):
                         lambda k=key: QTimer.singleShot(0, self, lambda: self.fallback_window(k))
                     )
             self.clear_surface_watch(record)
-            record.configure(self.height, self.animation)
+            record.configure(self.height, self.animation, self.duration)
             self.apply_effects(record)
         finally:
             self.busy.discard(key)

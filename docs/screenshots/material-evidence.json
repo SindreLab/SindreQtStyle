@@ -1,0 +1,344 @@
+{
+  "baseline_commit": "70e90e578563f929f7bbf6e6784a830fc82c862e",
+  "method": "QWidget.grab / Linux offscreen; screenshot dimensions in physical pixels, not monitor evidence",
+  "captures": [
+    {
+      "file": "native-system-1x.png",
+      "theme": "native",
+      "mode": "system",
+      "page_label": "inspection",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "5c849088feef31546495b253acd1e089f08e41ed5392724a5f1bd46e2914a173",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "modern-light-1x.png",
+      "theme": "modern",
+      "mode": "light",
+      "page_label": "inspection",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "8e66e99b0055aae6c97c9a050ddf2284c5c76927530c5c0d93d02486a04460b1",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "modern-dark-1x.png",
+      "theme": "modern",
+      "mode": "dark",
+      "page_label": "inspection",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "3eec808c766494f8c68ad3828ab75d68971796af78d8e9e02b8c52188ac4d00a",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "premium-light-1x.png",
+      "theme": "premium",
+      "mode": "light",
+      "page_label": "inspection",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "7fed54697afbab887337dcd9a49ed1dc43b71219423de5723d5521868dc71fa9",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "premium-dark-1x.png",
+      "theme": "premium",
+      "mode": "dark",
+      "page_label": "inspection",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "e4b12c0f242a955023f026b6a77d7239c2b3326c2446bc296eda52db255bc59b",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "studio-light-1x.png",
+      "theme": "studio",
+      "mode": "light",
+      "page_label": "inspection",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "ee279a51417943c5378128e47d9bfcc1063c1f1197380954b1ba5d2ccdb3a6fc",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "studio-dark-1x.png",
+      "theme": "studio",
+      "mode": "dark",
+      "page_label": "inspection",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "a32e02c579e420e950f7cbbe372dc77539468eca02add1708e06158ccf313cc3",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "studio-dark-1.25x.png",
+      "theme": "studio",
+      "mode": "dark",
+      "page_label": "inspection",
+      "qt_scale_factor": "1.25",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1600,
+        1025
+      ],
+      "sha256": "fb7dd49ca6934acedad6f7f62eb7996dd36e2bbd96df5e0bb197285f0ab04317",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.25
+    },
+    {
+      "file": "studio-dark-1.5x.png",
+      "theme": "studio",
+      "mode": "dark",
+      "page_label": "inspection",
+      "qt_scale_factor": "1.5",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1920,
+        1230
+      ],
+      "sha256": "0680b51083321675458c6575ded27591cb393f39b18ca2f61f59ab0f63c715aa",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.5
+    },
+    {
+      "file": "studio-dark-2x.png",
+      "theme": "studio",
+      "mode": "dark",
+      "page_label": "inspection",
+      "qt_scale_factor": "2",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        2560,
+        1640
+      ],
+      "sha256": "91b712f1479df45f95130e3898c5286bd7547d4d76f94dc21fc5ca0efc4319a4",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 2.0
+    },
+    {
+      "file": "input-fields-modern-light-1x.png",
+      "theme": "modern",
+      "mode": "light",
+      "page_label": "input-fields",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "e5a79268274db47120bb3d1839e99e4156ca3fed803cf9000f0a282b34aa3ea8",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "input-states-premium-dark-1x.png",
+      "theme": "premium",
+      "mode": "dark",
+      "page_label": "input-states",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "7ee5d6ffbe47c70d882fd11a05607eaaf362e9a30f3f4efd475924e13eb4a848",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "calendar-modern-light-1x.png",
+      "theme": "modern",
+      "mode": "light",
+      "page_label": "calendar",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "4be74f30d79a5757cd4deb6d9c363c51045e3914040e18c2e5f7e83fc5b4be42",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "data-table-studio-dark-1x.png",
+      "theme": "studio",
+      "mode": "dark",
+      "page_label": "data-table",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "07fac9b359d0ee37e635e2e31d1054320da5453ad491af0a284c87f2f867a8de",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "data-tree-studio-light-1x.png",
+      "theme": "studio",
+      "mode": "light",
+      "page_label": "data-tree",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "2fe5af85227f6dff04f72e763530b118b161d82caf68e7f178faa277ea64d0ed",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "window-mdiarea-studio-dark-1x.png",
+      "theme": "studio",
+      "mode": "dark",
+      "page_label": "window-mdiarea",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "0d4fab6e30a0a5d6cbcaad429b8fc4224462bbedf7a2a5495b98d6b50c63bfbc",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "components-premium-light-1x.png",
+      "theme": "premium",
+      "mode": "light",
+      "page_label": "components",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "d0946ff6d7121e81343ae78931bdbd5f856a509ee2070fee86794e67e03099f3",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "advanced-components-modern-dark-1x.png",
+      "theme": "modern",
+      "mode": "dark",
+      "page_label": "advanced-components",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "8d2b48d60bdb5dad2a3a4d37fac4919cb9a7edf0af2d0ce64b4648f04cf0a63e",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    },
+    {
+      "file": "theme-editor-modern-light-1x.png",
+      "theme": "modern",
+      "mode": "light",
+      "page_label": "theme-editor",
+      "qt_scale_factor": "1",
+      "requested_logical_size": "1280x820",
+      "actual_png_pixels": [
+        1280,
+        820
+      ],
+      "sha256": "66399591f6de0267266593103379c324b03a2568a10d032a986c9bfda736bb0c",
+      "qt": "6.12.1",
+      "pyside": "6.12.1",
+      "qpa": "offscreen",
+      "screen_dpr": 1.0
+    }
+  ],
+  "published_png_sha256": {
+    "gallery-extras-premium-dark.png": "507050f7a39ab4794084e4fa9ee75ce329c1fa4e42da7ce1f2a36d3bd75e6a5d",
+    "gallery-input-states.png": "94faaf642db22f936d7410281de9b05626043297493f4e1b75d3fd35f3a86411",
+    "gallery-modern-dark.png": "3eec808c766494f8c68ad3828ab75d68971796af78d8e9e02b8c52188ac4d00a",
+    "gallery-modern-light.png": "8e66e99b0055aae6c97c9a050ddf2284c5c76927530c5c0d93d02486a04460b1",
+    "gallery-native-light.png": "5c849088feef31546495b253acd1e089f08e41ed5392724a5f1bd46e2914a173",
+    "gallery-premium-dark.png": "e4b12c0f242a955023f026b6a77d7239c2b3326c2446bc296eda52db255bc59b",
+    "gallery-premium-light.png": "7fed54697afbab887337dcd9a49ed1dc43b71219423de5723d5521868dc71fa9",
+    "gallery-studio-dark.png": "a32e02c579e420e950f7cbbe372dc77539468eca02add1708e06158ccf313cc3",
+    "gallery-studio-light.png": "ee279a51417943c5378128e47d9bfcc1063c1f1197380954b1ba5d2ccdb3a6fc",
+    "material-button-states.png": "9618802afbf42ef1811382f6ac64d3da641e6cdb474865021dfd0a2fd75cdb88",
+    "material-comparison.png": "98d8a71c1469ffba0b6aa8655153c0719472832b7b1a1da485f6cc6ed17ba4a7",
+    "material-settings-light.png": "e5a79268274db47120bb3d1839e99e4156ca3fed803cf9000f0a282b34aa3ea8"
+  },
+  "human_visual_approval": "pending"
+}
