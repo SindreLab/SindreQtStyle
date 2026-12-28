@@ -1,7 +1,12 @@
 """真实 Qt 开关/载入交互与可达性；系统偏好边界注入，不修改操作系统设置。"""
 
 import pytest
-from PySide6 import QtCore as C, QtGui as G, QtTest as T, QtWidgets as W
+from sindreqtstyle._qt import PYQT5, QtCore as C, QtGui as G, QtWidgets as W
+
+if PYQT5:
+    from PyQt5 import QtTest as T
+else:
+    from PySide6 import QtTest as T
 
 from sindreqtstyle import set_animation, set_theme
 from sindreqtstyle.animation import get_motion_policy
@@ -42,7 +47,7 @@ def test_switch_four_modes_use_real_keyboard_and_finite_animation(controls, mode
     switch.setFocus()
     changes = T.QSignalSpy(switch.toggled)
     T.QTest.keyClick(switch, C.Qt.Key.Key_Space)
-    assert switch.isChecked() and changes.count() == 1
+    assert switch.isChecked() and (len(changes) if PYQT5 else changes.count()) == 1
     expected = policy.get_policy()
     assert expected["mode"] == mode
     running = C.QAbstractAnimation.State.Running
@@ -241,7 +246,7 @@ def test_switch_high_contrast_palette_qt_pixels_and_focus(controls, record_prope
     assert switch.hasFocus() and app.focusWidget() is switch
     toggled = T.QSignalSpy(switch.toggled)
     T.QTest.keyClick(switch, C.Qt.Key.Key_Space)
-    assert switch.isChecked() and switch.hasFocus() and toggled.count() == 1
+    assert switch.isChecked() and switch.hasFocus() and (len(toggled) if PYQT5 else toggled.count()) == 1
 
     pal = G.QPalette()
     roles = G.QPalette.ColorRole

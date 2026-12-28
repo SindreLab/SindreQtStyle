@@ -20,6 +20,58 @@ permissions:
   contents: read
 
 jobs:
+  pyqt5:
+    name: PyQt5 wheel / ${{ matrix.qpa }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, qpa: offscreen }
+          - { os: windows-2022, qpa: windows }
+    env:
+      QT_QPA_PLATFORM: ${{ matrix.qpa }}
+      EXPECT_QPA: ${{ matrix.qpa }}
+      QT_API: pyqt5
+      VERIFY_QTSTYLE_WHEEL: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Qt 5 offscreen libraries and fonts
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk libegl1 libgl1 libdbus-1-3 libxkbcommon0
+      - name: Test the PyQt5 extra in a clean consumer environment
+        shell: bash
+        run: |
+          python -m pip install "uv>=0.9,<1"
+          uv build --wheel
+          uv venv "$RUNNER_TEMP/qt5" --python 3.12
+          if [ "$RUNNER_OS" = Windows ]; then py="$RUNNER_TEMP/qt5/Scripts/python.exe"; else py="$RUNNER_TEMP/qt5/bin/python"; fi
+          wheel=(dist/*.whl)
+          uv pip install --python "$py" "${wheel[0]}[pyqt5]" "pytest>=8.3,<10"
+          uv pip check --python "$py"
+          cd "$RUNNER_TEMP"
+          "$py" -I -c 'from importlib.util import find_spec; assert find_spec("PySide6") is None'
+          "$py" -I -X faulthandler -m pytest \
+            "$GITHUB_WORKSPACE/tests/unit/test_theme_engine.py" \
+            "$GITHUB_WORKSPACE/tests/integration/test_public_contract.py" \
+            "$GITHUB_WORKSPACE/tests/integration/test_native_controls.py" \
+            "$GITHUB_WORKSPACE/tests/integration/test_gallery.py" \
+            "$GITHUB_WORKSPACE/tests/integration/test_preferences_example.py" \
+            "$GITHUB_WORKSPACE/tests/integration/test_universal_example.py" \
+            "$GITHUB_WORKSPACE/tests/integration/test_qt_binding.py" \
+            "$GITHUB_WORKSPACE/tests/integration/test_widget_motion.py" \
+            "$GITHUB_WORKSPACE/tests/integration/test_window_system.py" \
+            --import-mode=importlib -q
+
   wheel:
     name: Wheel smoke / ${{ matrix.qpa }}
     runs-on: ${{ matrix.os }}
@@ -58,7 +110,8 @@ jobs:
           uv build
           uv venv "$RUNNER_TEMP/qt-consumer" --python 3.12
           if [ "$RUNNER_OS" = Windows ]; then py="$RUNNER_TEMP/qt-consumer/Scripts/python.exe"; else py="$RUNNER_TEMP/qt-consumer/bin/python"; fi
-          uv pip install --python "$py" dist/*.whl "pytest>=8.3,<10" "psutil>=6,<8"
+          wheel=(dist/*.whl)
+          uv pip install --python "$py" "${wheel[0]}[pyside6]" "pytest>=8.3,<10" "psutil>=6,<8"
           uv pip check --python "$py"
           echo "QA_PYTHON=$py" >> "$GITHUB_ENV"
       - name: Exercise installed wheel from outside the source tree
@@ -128,7 +181,8 @@ jobs:
           # vtk 只装在独立验收 venv，产品及 lock file 的运行依赖保持不变。
           uv venv "$RUNNER_TEMP/qt-vtk-cpu" --python 3.12
           py="$RUNNER_TEMP/qt-vtk-cpu/bin/python"
-          uv pip install --python "$py" dist/*.whl "vtk==9.3.1"
+          wheel=(dist/*.whl)
+          uv pip install --python "$py" "${wheel[0]}[pyside6]" "vtk==9.3.1"
           uv pip check --python "$py"
           mkdir -p "$RUNNER_TEMP/qt-run" "$GITHUB_WORKSPACE/reports"
           cd "$RUNNER_TEMP/qt-run"
@@ -188,7 +242,8 @@ jobs:
           uv build
           uv venv "$RUNNER_TEMP/qt-dwm" --python 3.12
           py="$RUNNER_TEMP/qt-dwm/Scripts/python.exe"
-          uv pip install --python "$py" dist/*.whl "pytest>=8.3,<10"
+          wheel=(dist/*.whl)
+          uv pip install --python "$py" "${wheel[0]}[pyside6]" "pytest>=8.3,<10"
           uv pip check --python "$py"
           echo "QA_PYTHON=$py" >> "$GITHUB_ENV"
       - name: Real HWND DWM request, readback, and restoration only

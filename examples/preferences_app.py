@@ -9,16 +9,30 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QFont, QPalette
-from PySide6.QtTest import QTest
-from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QFrame, QHBoxLayout,
-    QLabel, QLineEdit, QListWidget, QPushButton, QSlider, QSpinBox,
-    QStackedWidget, QVBoxLayout, QWidget,
-)
+from sindreqtstyle._qt import PYQT5, QFont, QPalette, QSize, Qt
 
+if PYQT5:
+    from PyQt5.QtTest import QTest
+else:
+    from PySide6.QtTest import QTest
 from sindreqtstyle import get_icon, get_theme, set_theme
+from sindreqtstyle._qt import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QPushButton,
+    QSlider,
+    QSpinBox,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 
 def label(text, *, points=None, heading=False, muted=False):

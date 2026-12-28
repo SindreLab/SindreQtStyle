@@ -8,10 +8,8 @@ import argparse
 import os
 import sys
 
-from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QMainWindow
-
 from sindreqtstyle import set_theme
+from sindreqtstyle._qt import QApplication, QComboBox, QLabel, QMainWindow, QTimer
 
 
 def main(argv=None):
@@ -29,7 +27,10 @@ def main(argv=None):
         from vtkmodules.vtkFiltersSources import vtkCylinderSource
         from vtkmodules.vtkIOImage import vtkPNGWriter
         from vtkmodules.vtkRenderingCore import (
-            vtkActor, vtkPolyDataMapper, vtkRenderer, vtkWindowToImageFilter,
+            vtkActor,
+            vtkPolyDataMapper,
+            vtkRenderer,
+            vtkWindowToImageFilter,
         )
     except ImportError:
         print("此可选示例需要 vtk。请用 uv run --with vtk python examples/vtk_app.py。",file=sys.stderr)
@@ -91,4 +92,3 @@ def main(argv=None):
 
 if __name__=="__main__":
     raise SystemExit(main())
-

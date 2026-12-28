@@ -5,12 +5,12 @@ QAbstractItemView {
     selection-background-color: ${selected}; selection-color: ${selected_text};
     border: 1px solid ${border}; border-radius: ${radius}px;
 }
-/* 列表是连续阅读面，不是独立漂浮的白卡。未选行不着色，保留模型设置。 */
-QListView[viewMode="ListMode"] {
+/* QListView::ListMode 的值为 0，Qt 5 只匹配数字。未选行不着色，保留模型设置。 */
+QListView[viewMode="0"] {
     background: ${rail_surface}; border-color: ${hairline}; border-radius: ${panel_radius}px;
 }
 /* 列表导航与弹出选单是不同的表面；后者应与编辑器相邻而不延用侧栏底色。 */
-QComboBox QListView[viewMode="ListMode"] {
+QComboBox QListView[viewMode="0"] {
     background: ${surface}; border-color: ${border}; border-radius: ${radius}px;
 }
 QAbstractItemView:focus { border-color: ${focus}; }
@@ -23,23 +23,23 @@ QTableView::item:hover:!selected { background: ${hover}; }
 QAbstractItemView::item:selected { background: ${selected}; color: ${selected_text}; }
 /* 列表模式行的留白按字体和密度伸缩；没有固定高度。
    不改变图标模式的布局，不接管宿主模型的颜色及 delegate。 */
-QListView[viewMode="ListMode"]::item {
+QListView[viewMode="0"]::item {
     margin: 2px ${item_inset}px; padding: ${list_pad}px ${spacing}px; min-height: ${row_body}px;
 }
 QTreeView::item {
     margin: 1px 0; padding: ${list_pad}px 4px; min-height: ${row_body}px;
 }
-QListView[viewMode="ListMode"]::item:selected { background: ${selected}; color: ${selected_text}; border-radius: ${radius}px; border-left: ${select_marker}px solid ${select_edge}; }
+QListView[viewMode="0"]::item:selected { background: ${selected}; color: ${selected_text}; border-radius: ${radius}px; border-left: ${select_marker}px solid ${select_edge}; }
 QTreeView::item:selected { background: ${selected}; color: ${selected_text}; border-radius: 3px; }
-QListView[viewMode="ListMode"]::item:hover:!selected { border-radius: ${radius}px; }
+QListView[viewMode="0"]::item:hover:!selected { border-radius: ${radius}px; }
 QTreeView::item:hover:!selected { border-radius: 3px; }
-QListView[viewMode="ListMode"][layoutDirection="1"]::item:selected {
+QListView[viewMode="0"][layoutDirection="1"]::item:selected {
     border-left: 0; border-right: ${select_marker}px solid ${select_edge};
 }
-QListView[viewMode="ListMode"]::item:focus, QTreeView::item:focus {
+QListView[viewMode="0"]::item:focus, QTreeView::item:focus {
     outline: 1px solid ${focus};
 }
-QListView[viewMode="ListMode"]::item:disabled, QTreeView::item:disabled {
+QListView[viewMode="0"]::item:disabled, QTreeView::item:disabled {
     color: ${disabled_text};
 }
 /* Header 节保留按下/排序区以及 Qt 原生排序箭头。 */

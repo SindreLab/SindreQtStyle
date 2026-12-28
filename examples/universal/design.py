@@ -1,7 +1,7 @@
 """用内置主题构建示例窗口。额外的材质、图标及布局规则仅限本例。"""
 
 import sindreqtstyle as ss
-from PySide6 import QtGui as G
+from sindreqtstyle._qt import QtGui as G
 from sindreqtstyle.theme.tokens import builtins
 
 NAMES = ("modern", "premium", "studio")

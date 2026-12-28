@@ -1,11 +1,34 @@
 """补齐 Qt Widgets 缺少的通用组件。尽量组合原生控件，保留键盘操作与系统辅助功能。"""
 
-from PySide6.QtCore import QEvent, Property, QEasingCurve, QPropertyAnimation, QRectF, QSize, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QColor, QPainter, QPalette, QPen
-from PySide6.QtWidgets import (
-    QButtonGroup, QCheckBox, QDialog, QFrame,
-    QHBoxLayout, QLabel, QLineEdit, QListWidget, QSizePolicy,
-    QSlider, QStyle, QToolButton, QVBoxLayout, QWidget,
+from sindreqtstyle._qt import (
+    Property,
+    QButtonGroup,
+    QCheckBox,
+    QColor,
+    QDialog,
+    QEasingCurve,
+    QEvent,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QPainter,
+    QPalette,
+    QPen,
+    QPropertyAnimation,
+    QRectF,
+    QSize,
+    QSizePolicy,
+    QSlider,
+    QStyle,
+    Qt,
+    QTimer,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+    Signal,
+    Slot,
 )
 
 
@@ -190,7 +213,7 @@ class Loading(QWidget):
 
     def __init__(self, text="载入中", parent=None):
         super().__init__(parent)
-        from PySide6.QtWidgets import QProgressBar
+        from sindreqtstyle._qt import QProgressBar
         from sindreqtstyle.animation import get_motion_policy
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
@@ -319,7 +342,7 @@ class RangeSlider(QWidget):
         self.upper.valueChanged.connect(lambda v: self.set_values(min(v, self.lower.value()), v))
 
     def set_values(self, low, high):
-        from PySide6.QtCore import QSignalBlocker
+        from sindreqtstyle._qt import QSignalBlocker
         lo, hi = self.lower.minimum(), self.lower.maximum()
         low = max(lo, min(hi, int(low)))
         high = max(low, min(hi, int(high)))
@@ -348,7 +371,7 @@ class Skeleton(QWidget):
         self.setMinimumSize(96, 44)
 
     def paintEvent(self, event):
-        from PySide6.QtCore import QRectF
+        from sindreqtstyle._qt import QRectF
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         color = self.palette().color(QPalette.ColorRole.Mid)
@@ -444,4 +467,3 @@ class CommandPalette(QDialog):
         if item is not None and not item.isHidden():
             self.selected.emit(item.text())
             self.accept()
-

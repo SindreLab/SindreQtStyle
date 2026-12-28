@@ -1,6 +1,6 @@
 """使用原生 QPalette 角色作为各平台未覆盖控件的颜色后备。"""
 
-from PySide6.QtGui import QColor, QPalette
+from sindreqtstyle._qt import QColor, QPalette
 
 
 def make_palette(base, tokens):
@@ -12,7 +12,9 @@ def make_palette(base, tokens):
                    ButtonText="text", BrightText="accent_text", Light="surface", Midlight="hover",
                    Mid="border", Dark="pressed", Shadow="border", Highlight="selected",
                    HighlightedText="selected_text", Link="accent", LinkVisited="focus",
-                   PlaceholderText="muted", Accent="accent")
+                   PlaceholderText="muted")
+    if hasattr(role, "Accent"):
+        mapping["Accent"] = "accent"
     for r, k in mapping.items():
         for g in (group.Active, group.Inactive, group.Disabled):
             token = k

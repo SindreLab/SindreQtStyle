@@ -1,8 +1,14 @@
-"""给现有 PySide6 QApplication 安装可还原的原生 Widgets 主题。"""
+"""给现有 PySide6 或 PyQt5 的 QApplication 安装可还原的原生 Widgets 主题。"""
 
 from .theme.manager import (
-    add_theme, get_color, get_theme, get_themes, get_titlebar,
-    set_animation, set_theme, set_titlebar,
+    add_theme,
+    get_color,
+    get_theme,
+    get_themes,
+    get_titlebar,
+    set_animation,
+    set_theme,
+    set_titlebar,
 )
 
 __all__ = [

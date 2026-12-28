@@ -1,10 +1,32 @@
 """Qt 原生窗口装饰：控件负责反馈，移动和缩放由窗口管理器执行。"""
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, Signal, Slot, QVariantAnimation
-from PySide6.QtGui import QColor, QPainter, QPalette, QPen
-from shiboken6 import isValid
-from PySide6.QtWidgets import QApplication, QAbstractButton, QHBoxLayout, QLabel, QMenu, QMenuBar, QMessageBox, QSizePolicy, QWidget
+from sindreqtstyle._qt import (
+    QAbstractButton,
+    QApplication,
+    QColor,
+    QEvent,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QMenuBar,
+    QMessageBox,
+    QObject,
+    QPainter,
+    QPalette,
+    QPen,
+    QPointF,
+    QRectF,
+    QSize,
+    QSizePolicy,
+    Qt,
+    QVariantAnimation,
+    QWidget,
+    Signal,
+    Slot,
+    icon_pixmap,
+    is_valid,
+)
 
 W = Qt.WindowType
 
@@ -32,7 +54,7 @@ class CaptionButton(QAbstractButton):
         """更新当前悬停强度，不触发全局样式重算。"""
         # 弹簧曲线只可改变时序，不得给 QColor 传入越界透明度。
         self.level = max(0.0, min(1.0, float(value)))
-        if not QApplication.closingDown() and isValid(self):
+        if not QApplication.closingDown() and is_valid(self):
             self.update()
 
     def configure_motion(self, animation, duration):
@@ -44,7 +66,7 @@ class CaptionButton(QAbstractButton):
 
     def motion_policy(self):
         if self.motion is not None:
-            if isValid(self.motion):
+            if is_valid(self.motion):
                 return self.motion.get_policy()
             return {"enabled": False, "duration_ms": 0, "easing": None}
         from sindreqtstyle.animation import motion_curve
@@ -56,14 +78,14 @@ class CaptionButton(QAbstractButton):
         """立即落到真实悬停目标；系统减少动效及主题切换不等待旧动画。"""
         transition = getattr(self, "transition", None)
         if (transition is not None and not QApplication.closingDown()
-                and isValid(self) and isValid(transition)):
+                and is_valid(self) and is_valid(transition)):
             transition.stop()
             self.set_level(self.hover_target)
 
     def event(self, event):
         et = event.type()
         transition = getattr(self, "transition", None)
-        if transition is not None and not QApplication.closingDown() and isValid(transition):
+        if transition is not None and not QApplication.closingDown() and is_valid(transition):
             if et in (QEvent.Type.Enter, QEvent.Type.Leave):
                 self.hover_target = float(et == QEvent.Type.Enter)
                 policy = self.motion_policy()
@@ -187,7 +209,7 @@ class TitleBar(QWidget):
         icon = window.windowIcon()
         self.icon_label.setVisible(not icon.isNull())
         if not icon.isNull():
-            self.icon_label.setPixmap(icon.pixmap(QSize(16, 16), self.devicePixelRatioF()))
+            self.icon_label.setPixmap(icon_pixmap(icon, QSize(16, 16), self.devicePixelRatioF()))
         flags = window.windowFlags()
         self.controls["close"].setVisible(bool(flags & W.WindowCloseButtonHint))
         self.controls["minimize"].setVisible(bool(flags & W.WindowMinimizeButtonHint))
@@ -243,7 +265,7 @@ class TitleBar(QWidget):
     def get_effect_host(self):
         """使用 Decoration 记录的真实顶层宿主，而不是根据标题栏当前窗口关系猜测 HWND。"""
         host = self.window_effects.window if self.window_effects is not None else None
-        return host if (host is not None and isValid(host) and self.parentWidget() is host
+        return host if (host is not None and is_valid(host) and self.parentWidget() is host
                         and host.isWindow()) else None
 
     def apply_window_effects(self, shadow: str, backdrop: str) -> dict:
@@ -329,7 +351,7 @@ class TitleBar(QWidget):
 
     def clear_menu_bar(self):
         """归还菜单显隐，删除仅由标题栏创建的镜像 Widget。"""
-        if self.source_menu is not None and isValid(self.source_menu):
+        if self.source_menu is not None and is_valid(self.source_menu):
             self.source_menu.removeEventFilter(self)
             if self.source_destruction:
                 QObject.disconnect(self.source_destruction)
@@ -337,7 +359,7 @@ class TitleBar(QWidget):
         self.source_menu = None
         self.source_destruction = None
         mirror, self.menu_mirror = self.menu_mirror, None
-        if mirror is not None and isValid(mirror):
+        if mirror is not None and is_valid(mirror):
             self.row.removeWidget(mirror)
             for action in mirror.actions():
                 mirror.removeAction(action)

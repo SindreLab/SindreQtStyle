@@ -3,7 +3,9 @@
 import math
 from functools import lru_cache
 
-from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
+from sindreqtstyle._qt import QtCore as C
+from sindreqtstyle._qt import QtGui as G
+from sindreqtstyle._qt import QtWidgets as W
 
 
 def mix(a, b, factor):
@@ -162,4 +164,3 @@ class Drawing(W.QWidget):
                 p.drawLine(C.QPointF(end,y-2.5),C.QPointF(end,y+2.5))
             p.drawText(C.QRectF(x-dist-50,y-9,45,16), C.Qt.AlignmentFlag.AlignRight,"10 mm")
         p.end()
-

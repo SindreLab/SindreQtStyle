@@ -1,12 +1,24 @@
 """控件标本与自行绘制的工程示例。没有业务库、在线服务和外部图片依赖。"""
 
-from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
+from sindreqtstyle._qt import QtCore as C
+from sindreqtstyle._qt import QtGui as G
+from sindreqtstyle._qt import QtWidgets as W
+from sindreqtstyle._qt import check_signal
 
-from .plate import Drawing
 from .components import (
-    Badge, Card, EmptyState, Loading, RangeSlider, SearchInput,
-    SegmentedControl, Skeleton, Stepper, Switch, Toast,
+    Badge,
+    Card,
+    EmptyState,
+    Loading,
+    RangeSlider,
+    SearchInput,
+    SegmentedControl,
+    Skeleton,
+    Stepper,
+    Switch,
+    Toast,
 )
+from .plate import Drawing
 
 
 def label(text, size=None, bold=False, muted=False):
@@ -448,7 +460,7 @@ def measurement_states():
         threshold.setValue(80)
         angle.setValue(45)
 
-    for sig in (position.valueChanged, face.toggled, tolerance.toggled, annotations.checkStateChanged,
+    for sig in (position.valueChanged, face.toggled, tolerance.toggled, check_signal(annotations),
                 angle.valueChanged, threshold.valueChanged, pin.toggled):
         sig.connect(refresh)
     reset.clicked.connect(restore)

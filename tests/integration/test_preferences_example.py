@@ -2,9 +2,11 @@
 from pathlib import Path
 from runpy import run_path
 
-from PySide6.QtCore import Qt
-from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QListWidget, QPushButton
+from sindreqtstyle._qt import PYQT5, Qt, QApplication, QListWidget, QPushButton
+if PYQT5:
+    from PyQt5.QtTest import QTest
+else:
+    from PySide6.QtTest import QTest
 
 from sindreqtstyle import get_theme, set_theme
 

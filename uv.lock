@@ -1,6 +1,13 @@
 version = 1
 revision = 5
 requires-python = ">=3.12"
+resolution-markers = [
+    "sys_platform == 'win32'",
+    "sys_platform != 'win32'",
+]
+
+[manifest]
+constraints = [{ name = "pyqt5-qt5", marker = "sys_platform == 'win32'", specifier = "==5.15.2" }]
 
 [[package]]
 name = "colorama"
@@ -73,6 +80,90 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/79/ed/5d12f19e8ad5e6a2ba0e1e10cdb1de6ee77a266065dc893645412aeb82bc/pygments-2.21.1.tar.gz", hash = "sha256:53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d", size = 5025033, upload-time = "2026-12-22T15:22:01.358Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1e/69/7571ad1e4f4bc84a53d917d18e4cf0b75c2c71b2ee5baeb44637a91c47f6/pygments-2.21.1-py3-none-any.whl", hash = "sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6", size = 1256096, upload-time = "2026-12-22T15:21:59.604Z" },
+]
+
+[[package]]
+name = "pyqt5"
+version = "5.15.11"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "sys_platform == 'win32'",
+]
+dependencies = [
+    { name = "pyqt5-qt5", version = "5.15.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "pyqt5-sip" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0e/07/c9ed0bd428df6f87183fca565a79fee19fa7c88c7f00a7f011ab4379e77a/PyQt5-5.15.11.tar.gz", hash = "sha256:fda45743ebb4a27b4b1a51c6d8ef455c4c1b5d610c90d2934c7802b5c1557c52", size = 3216775, upload-time = "2024-07-19T08:39:57.756Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f3/f0/ae5a5b4f9b826b29ea4be841b2f2d951bcf5ae1d802f3732b145b57c5355/PyQt5-5.15.11-cp38-abi3-win32.whl", hash = "sha256:76be0322ceda5deecd1708a8d628e698089a1cea80d1a49d242a6d579a40babd", size = 5433308, upload-time = "2024-07-19T08:39:46.932Z" },
+    { url = "https://files.pythonhosted.org/packages/56/d5/68eb9f3d19ce65df01b6c7b7a577ad3bbc9ab3a5dd3491a4756e71838ec9/PyQt5-5.15.11-cp38-abi3-win_amd64.whl", hash = "sha256:bdde598a3bb95022131a5c9ea62e0a96bd6fb28932cc1619fd7ba211531b7517", size = 6865864, upload-time = "2024-07-19T08:39:53.572Z" },
+]
+
+[[package]]
+name = "pyqt5"
+version = "5.15.13"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "pyqt5-qt5", version = "5.15.19", source = { registry = "https://pypi.org/simple" } },
+    { name = "pyqt5-sip" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c8/76/51d28baafbc600c8327f75231869fec8cf2b137fd7f1e82596bfe0ca500b/pyqt5-5.15.13.tar.gz", hash = "sha256:8a39f40d294488a9ad1d0a482f92a6a581a444ae5c746ef07fe4c27d51052a5f", size = 3235810, upload-time = "2026-12-26T16:03:32.62Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/20/90/c1bce944e96572911311bcd3370e7070eb799170dade843996f6a61e9d6a/pyqt5-5.15.13-cp310-abi3-macosx_10_15_x86_64.whl", hash = "sha256:1cdbeb4dbd86a2367277eb064e0eb4d8047569a328807a22ed2f12da65a70124", size = 7076586, upload-time = "2026-12-26T16:03:04.017Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/f0/98efaab346b7582863cd2073f1e909d98cef7347e3ac9b9c7fd48b8e3e70/pyqt5-5.15.13-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:ea1cc881f5e1f1e612d9615dd1e6392ed7d088884723082051726b649dac2f9e", size = 6625570, upload-time = "2026-12-26T16:03:09.683Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/9b/85819863c776a131a762a46a8a09d4fbac59ee93cd239d2234b321cd6354/pyqt5-5.15.13-cp310-abi3-manylinux_2_17_x86_64.whl", hash = "sha256:ca510ae0134e2161eff1c2b30e644ef94f0c17c5f2a20239b7d831fa1660220f", size = 8222516, upload-time = "2026-12-26T16:03:17.226Z" },
+]
+
+[[package]]
+name = "pyqt5-qt5"
+version = "5.15.2"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "sys_platform == 'win32'",
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1c/7e/ce7c66a541a105fa98b41d6405fe84940564695e29fc7dccf6d9e8c5f898/PyQt5_Qt5-5.15.2-py3-none-win32.whl", hash = "sha256:9cc7a768b1921f4b982ebc00a318ccb38578e44e45316c7a4a850e953e1dd327", size = 43447358, upload-time = "2021-03-10T14:01:17.827Z" },
+    { url = "https://files.pythonhosted.org/packages/37/97/5d3b222b924fa2ed4c2488925155cd0b03fd5d09ee1cfcf7c553c11c9f66/PyQt5_Qt5-5.15.2-py3-none-win_amd64.whl", hash = "sha256:750b78e4dba6bdf1607febedc08738e318ea09e9b10aea9ff0d73073f11f6962", size = 50075158, upload-time = "2021-03-10T14:05:20.868Z" },
+]
+
+[[package]]
+name = "pyqt5-qt5"
+version = "5.15.19"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "sys_platform != 'win32'",
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/af/c0e00d353cad261ee9ccd5f6039b7ef4e09a1cb9a22c6a4b233854f6fa30/pyqt5_qt5-5.15.19-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:cac6b78e4805848c25979a0622660251070781b6b4f810688a960cb44d1ae5a2", size = 39777655, upload-time = "2026-05-21T09:12:43.94Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/d0/fd4876b90bbadaa92444ff452ab78d9ba839014a6d303e77d29c0c591631/pyqt5_qt5-5.15.19-py3-none-macosx_11_0_arm64.whl", hash = "sha256:66fa299dcdea1f430edbd6f6ca3dcb20430f19c508d13e3aa851d19034b7be7e", size = 36838788, upload-time = "2026-05-21T09:12:59.334Z" },
+    { url = "https://files.pythonhosted.org/packages/de/a0/dd9889ed9bf100d6d8b9d608b2689dc2a7f871f9489a0c563a8cf78c329f/pyqt5_qt5-5.15.19-py3-none-manylinux2014_x86_64.whl", hash = "sha256:31421d9c31fb29a8faee4b8b3c32658fb51a9e8c4c708075121162fa44faf80e", size = 60933242, upload-time = "2026-05-21T09:13:16.308Z" },
+]
+
+[[package]]
+name = "pyqt5-sip"
+version = "12.20.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/be/49/f42cbe1c9c2763ef2c46c89971d72741fe948cb0e77cde01f1eaf2e67782/pyqt5_sip-12.20.2.tar.gz", hash = "sha256:c62db22bf7ef3a82e196f01276e103523128b3ebbd5c8240811cb4bc4d609aee", size = 107004, upload-time = "2026-12-18T16:59:01.769Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f9/4f/103ebb708eab27268be13a99e542012884bf2b108d51a559d38dc15c22dd/pyqt5_sip-12.20.2-cp312-cp312-macosx_10_9_universal2.whl", hash = "sha256:57a8d7801c7af718bfe0be0ed6d24fad68d0f8ddca34004e0e91cf1eaba36821", size = 125655, upload-time = "2026-12-18T16:58:41.599Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/0c/bd1c34f13ce985b4783281580f68ca87e6d4649da023cee71864c4cc0885/pyqt5_sip-12.20.2-cp312-cp312-manylinux_2_5_x86_64.manylinux1_x86_64.whl", hash = "sha256:b4a93f37e0a49bf7c7205e6c48b4e9e2bc022da96357fdf6b7c627d3ffa79727", size = 284518, upload-time = "2026-12-18T16:58:42.742Z" },
+    { url = "https://files.pythonhosted.org/packages/80/2f/01b1dd65f533c6ca20b97bcc945ce6a0030184e23378d003334821fbb6ee/pyqt5_sip-12.20.2-cp312-cp312-win32.whl", hash = "sha256:3f533525169a224fa2c3a366ae9fb1365a7ed5171e6222d6dc1a8d89797f4c55", size = 49699, upload-time = "2026-12-18T16:58:44.749Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/e9/473e9d0be3bd2c766014c8072adabc16ff5ec3957dca0d7497218575c399/pyqt5_sip-12.20.2-cp312-cp312-win_amd64.whl", hash = "sha256:3a6e205c517cd7b76eeed9f92ea67f06dce39157a15e247330542fdddabe1873", size = 58369, upload-time = "2026-12-18T16:58:43.925Z" },
+    { url = "https://files.pythonhosted.org/packages/f4/74/bcbf5411f55c197ac8758dcec5cb610ad3e0c698ba586197f752312acee9/pyqt5_sip-12.20.2-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:9dfeeacad398b48386b668218664aeb9b3c830ce72606e1b6eeb91e1d3e6d125", size = 125616, upload-time = "2026-12-18T16:58:45.688Z" },
+    { url = "https://files.pythonhosted.org/packages/15/e8/fbce0fae9e39b54c474a44b94aaaa032e7bb218456eab800f434c8801bd2/pyqt5_sip-12.20.2-cp313-cp313-manylinux_2_5_x86_64.manylinux1_x86_64.whl", hash = "sha256:170f788d38d6281835acc8964906ee2d020d8d287aded00b565fb1546143dac1", size = 284457, upload-time = "2026-12-18T16:58:46.859Z" },
+    { url = "https://files.pythonhosted.org/packages/17/73/734956e3d604a817a40aec39c28b8145c0926c080b0c7fe17010fd599a8d/pyqt5_sip-12.20.2-cp313-cp313-win32.whl", hash = "sha256:0ec8d8c1fca9e4ea327e1307d473dc52daf10fa1f0679ca7fb395247da278f93", size = 49666, upload-time = "2026-12-18T16:58:49.677Z" },
+    { url = "https://files.pythonhosted.org/packages/d4/20/95f71444fe3fdfdd9fb69781a5ee643be54ac642933bd721eedb577c54fa/pyqt5_sip-12.20.2-cp313-cp313-win_amd64.whl", hash = "sha256:451a0799b013a970cf29d5d44de1bee6b005913762c4fad7e0cf23e149f2a280", size = 58405, upload-time = "2026-12-18T16:58:48.614Z" },
+    { url = "https://files.pythonhosted.org/packages/15/a3/197440703e0473edf8dc589390c8d1d6bec42df5923eff3da0bb5ac062a1/pyqt5_sip-12.20.2-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:156538d14cb8b1d411f7782f73cfb624f21ba73b5d0454d843ba266e541ebacb", size = 125856, upload-time = "2026-12-18T16:58:50.607Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/d0/30cf2cb102c428da3d8dcb7622fd3750f7d0250f8b019a8f95a4ea1263be/pyqt5_sip-12.20.2-cp314-cp314-manylinux_2_5_x86_64.manylinux1_x86_64.whl", hash = "sha256:b1725a254e63f8fad83579283613a20aadb57b4d378c1c3e8e15c441f8703d86", size = 284541, upload-time = "2026-12-18T16:58:51.753Z" },
+    { url = "https://files.pythonhosted.org/packages/3d/94/b4baa04450c37505fcd2e22df9f4c1f5178a84fd5b35394756d9d0e88094/pyqt5_sip-12.20.2-cp314-cp314-win32.whl", hash = "sha256:675e6640ed29351d2d8e0366c3e6ea32118071d11c2f47cdbcbe80cf8d0f6302", size = 50930, upload-time = "2026-12-18T16:58:53.449Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/5a/06f324729f81070364b2422c9a03d35dd68f1d673efa75955c3dbdf1a215/pyqt5_sip-12.20.2-cp314-cp314-win_amd64.whl", hash = "sha256:315f1f50f5e1a9302bf81622dd18101e9d841f086c32702d52fa928bb8a7296a", size = 59921, upload-time = "2026-12-18T16:58:52.632Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/61/95a857371556e999653a69a7605d52ab86f3f4fb478a53ba615937a4e1b0/pyqt5_sip-12.20.2-cp315-cp315-macosx_10_15_universal2.whl", hash = "sha256:f0dc24d0535198bf23feaebef0fbcb507665ce33bc9b2bd8ffdbe454da8f97aa", size = 126196, upload-time = "2026-12-18T16:58:54.474Z" },
+    { url = "https://files.pythonhosted.org/packages/c3/cc/af71de6bb8d038ef7310438c39819da94b63c3524519e8e485d80309486d/pyqt5_sip-12.20.2-cp315-cp315-manylinux_2_5_x86_64.manylinux1_x86_64.whl", hash = "sha256:c9e1ff220ff620fa687b1e4ffbf36a0f087e72413403b30ee3eba99b8129b1fb", size = 286700, upload-time = "2026-12-18T16:58:57.362Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/af/7125adf85108bd99310f57317946e2a15e5a1ce418dba6f7353eab74527a/pyqt5_sip-12.20.2-cp315-cp315-win32.whl", hash = "sha256:a731d7872ce2c360c887fa9719493c027d094246752c99ef2d612d534764f622", size = 51002, upload-time = "2026-12-18T16:59:00.53Z" },
+    { url = "https://files.pythonhosted.org/packages/56/0b/a8baca57adf3d544b35844c65a5fd106cbe6581a30e15c442f00e08b43ae/pyqt5_sip-12.20.2-cp315-cp315-win_amd64.whl", hash = "sha256:d511dcaf501fcb25e2a88c3e04801c8c9a74071699bd918d568515933cd37da3", size = 60060, upload-time = "2026-12-18T16:58:59.361Z" },
 ]
 
 [[package]]
@@ -183,23 +274,35 @@ wheels = [
 
 [[package]]
 name = "sindreqtstyle"
-version = "0.1.0.dev0"
+version = "0.1.0.dev1"
 source = { editable = "." }
-dependencies = [
+
+[package.optional-dependencies]
+pyqt5 = [
+    { name = "pyqt5", version = "5.15.11", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'win32'" },
+    { name = "pyqt5", version = "5.15.13", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32'" },
+]
+pyside6 = [
     { name = "pyside6" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "psutil" },
+    { name = "pyside6" },
     { name = "pytest" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pyside6", specifier = ">=6.8,<7" }]
+requires-dist = [
+    { name = "pyqt5", marker = "extra == 'pyqt5'", specifier = ">=5.15.10,<5.16" },
+    { name = "pyside6", marker = "extra == 'pyside6'", specifier = ">=6.8,<7" },
+]
+provides-extras = ["pyside6", "pyqt5"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "psutil", specifier = ">=6,<8" },
+    { name = "pyside6", specifier = ">=6.8,<7" },
     { name = "pytest", specifier = ">=8.3,<10" },
 ]

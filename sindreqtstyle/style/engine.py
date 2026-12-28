@@ -5,9 +5,27 @@ from pathlib import Path
 from string import Template
 from weakref import WeakKeyDictionary, WeakSet
 
-from PySide6.QtCore import QEvent, QObject, QRect, Qt
-from PySide6.QtGui import QPainter, QPalette, QRegion
-from PySide6.QtWidgets import QApplication, QListView, QProgressBar, QStyle, QStyleOptionProgressBar, QTreeView
+from sindreqtstyle._qt import (
+    QApplication,
+    QEvent,
+    QListView,
+    QObject,
+    QPainter,
+    QPalette,
+    QProgressBar,
+    QRect,
+    QRegion,
+    QStyle,
+    QStyleOptionProgressBar,
+    Qt,
+    QTreeView,
+    can_call_protected,
+)
+
+# PyQt5 未公开 AcceptDropsChange 枚举，仍可通过视图原有的布局计时器更新。
+_VIEW_MODE_EVENTS = {QEvent.Type.Timer}
+if hasattr(QEvent.Type, "AcceptDropsChange"):
+    _VIEW_MODE_EVENTS.add(QEvent.Type.AcceptDropsChange)
 
 
 @lru_cache(maxsize=1)
@@ -38,7 +56,8 @@ LABEL_APPS = WeakSet()
 
 def native_progress_label(bar):
     """只增强普通原生进度条；隐藏文字、不定长、自绘或局部 QSS 均使用宿主画法。"""
-    if (type(bar) is not QProgressBar or not bar.isTextVisible() or not bar.text()
+    if (type(bar) is not QProgressBar or not can_call_protected(bar)
+            or not bar.isTextVisible() or not bar.text()
             or bar.maximum() <= bar.minimum() or bar.testAttribute(Qt.WA_SetStyle)
             or QApplication.instance() not in LABEL_APPS):
         return False
@@ -121,7 +140,7 @@ class ItemLayoutRefresh(QObject):
             self.view_modes.clear()
             LABEL_APPS.discard(self.app)
             for widget in self.app.allWidgets():
-                if isinstance(widget, (QListView, QTreeView)):
+                if isinstance(widget, (QListView, QTreeView)) and can_call_protected(widget):
                     widget.scheduleDelayedItemsLayout()
 
     def eventFilter(self, obj, event):
@@ -137,14 +156,14 @@ class ItemLayoutRefresh(QObject):
                     painter.end()
                 return True
         elif kind in (QEvent.Type.Show, QEvent.Type.StyleChange, QEvent.Type.FontChange):
-            if isinstance(obj, (QListView, QTreeView)):
+            if isinstance(obj, (QListView, QTreeView)) and can_call_protected(obj):
                 if isinstance(obj, QListView):
                     self.view_modes[obj] = obj.viewMode()
                 obj.scheduleDelayedItemsLayout()
-        elif kind in (QEvent.Type.AcceptDropsChange, QEvent.Type.Timer):
+        elif kind in _VIEW_MODE_EVENTS:
             # Qt 的 ViewMode 不是带 notify 的属性。setViewMode 已会请求原生延迟布局；
             # 在此处理其已有事件，避免自己轮询，也不逐帧复查每个视图。
-            if isinstance(obj, QListView):
+            if isinstance(obj, QListView) and can_call_protected(obj):
                 old = self.view_modes.get(obj)
                 mode = obj.viewMode()
                 self.view_modes[obj] = mode

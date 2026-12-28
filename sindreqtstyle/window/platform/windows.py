@@ -2,12 +2,10 @@
 from __future__ import annotations
 
 import ctypes
-from ctypes import wintypes
 import sys
+from ctypes import wintypes
 
-from PySide6.QtCore import QAbstractNativeEventFilter, QPoint
-from PySide6.QtWidgets import QWidget
-from shiboken6 import isValid
+from sindreqtstyle._qt import QAbstractNativeEventFilter, QPoint, QWidget, is_valid
 
 from .material import current_handle, is_own_top_level
 
@@ -49,17 +47,17 @@ class WindowsCaption(QAbstractNativeEventFilter):
 
     def managed_caption(self, window):
         """核对本库仍管理的、已显示且实际 expose 的顶层宿主；不创建 HWND。"""
-        if window is None or not isValid(window) or not window.isWindow() or not window.isVisible():
+        if window is None or not is_valid(window) or not window.isWindow() or not window.isVisible():
             return 0, None
         record = self.manager.records.get(id(window))
         if record is None or record.window is not window:
             return 0, None
         surface = window.windowHandle()
-        if (surface is None or not isValid(surface) or not surface.isTopLevel()
+        if (surface is None or not is_valid(surface) or not surface.isTopLevel()
                 or not surface.isVisible() or not surface.isExposed()):
             return 0, None
         bar = self.manager.get_window(window)
-        if bar is None or not isValid(bar) or not bar.isVisible() or bar.parentWidget() is not window:
+        if bar is None or not is_valid(bar) or not bar.isVisible() or bar.parentWidget() is not window:
             return 0, None
         return current_handle(window), bar
 

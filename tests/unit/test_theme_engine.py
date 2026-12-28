@@ -3,9 +3,7 @@
 from copy import deepcopy
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPalette
-from PySide6.QtWidgets import QApplication
+from sindreqtstyle._qt import PYQT5, QApplication, QPalette, Qt
 
 import sindreqtstyle as s
 from sindreqtstyle.style import engine
@@ -69,7 +67,10 @@ def test_native_restoration_keeps_custom_host_style_and_font(app):
         s.set_theme("native")
         assert app.styleSheet() == baseline[0]
         assert app.font().family() == baseline[1].family()
-        assert app.palette().color(QPalette.ColorRole.Link) == baseline[2].color(QPalette.ColorRole.Link)
+        for role in (QPalette.ColorRole.Link, QPalette.ColorRole.LinkVisited):
+            assert app.palette().color(role) == baseline[2].color(role)
+        if PYQT5:
+            assert app.palette().resolve() == baseline[2].resolve()
     finally:
         app.setStyleSheet(saved_sheet); app.setFont(saved_font); app.setPalette(saved_palette)
 
@@ -84,7 +85,7 @@ def test_system_overrides_and_custom_registration_validation(app):
     previous = s.get_theme()
     s.set_animation("mechanical")
     assert s.get_theme() == {**previous, "animation": "mechanical"}
-    if app.styleHints().colorScheme() == Qt.ColorScheme.Dark:
+    if not PYQT5 and app.styleHints().colorScheme() == Qt.ColorScheme.Dark:
         assert s.get_theme()["resolved_mode"] == "dark"
 
 def test_brand_button_feedback_remains_legible_for_six_palettes():

@@ -3,18 +3,36 @@ from __future__ import annotations
 
 from weakref import ref
 
-from PySide6.QtCore import QEvent, QMargins, QObject, Qt, QTimer
-from PySide6.QtGui import QWindow
-from PySide6.QtWidgets import QApplication, QDialog, QWidget
-from shiboken6 import isValid
+from sindreqtstyle._qt import (
+    QApplication,
+    QDialog,
+    QEvent,
+    QMargins,
+    QObject,
+    Qt,
+    QWidget,
+    QWindow,
+    defer,
+    is_valid,
+)
 
-from .frameless import E, ResizeEdge, compatible, has_native_surface, native_surface_widgets, position_edges, set_frame_flag
-from .titlebar import TitleBar
-from .platform.windows import create_adapter
+from .frameless import (
+    E,
+    ResizeEdge,
+    compatible,
+    has_native_surface,
+    native_surface_widgets,
+    position_edges,
+    set_frame_flag,
+)
 from .platform.material import WindowEffects
+from .platform.windows import create_adapter
+from .titlebar import TitleBar
 
 W = Qt.WindowType
 T = QEvent.Type
+# PyQt5 只暴露一部分事件。原生表面的销毁另有 destroyed 信号兜底。
+SURFACE_EVENTS = (T.ParentChange, T.WinIdChange, getattr(T, "Destroy", None))
 _OVERRIDE = "_sindreQtStyleTitlebarEnabled"
 
 
@@ -123,7 +141,7 @@ class WindowManager(QObject):
     def get_window(self, window: QWidget) -> QWidget | None:
         """返回实际安装的标题栏；原生、排除或不受支持时返回 None。"""
         record = self.records.get(id(window))
-        return record.bar if record and isValid(record.bar) else None
+        return record.bar if record and is_valid(record.bar) else None
 
     def restore(self):
         """恢复原生标题栏，提高特殊窗口的原生上下文优先级。"""
@@ -138,7 +156,7 @@ class WindowManager(QObject):
     def apply_window(self, window: QWidget):
         """幂等地接管或恢复一个窗口；失败时绝不继续叠加自定义标题栏。"""
         key = id(window)
-        if key in self.busy or not isValid(window):
+        if key in self.busy or not is_valid(window):
             return
         self.busy.add(key)
         try:
@@ -185,7 +203,7 @@ class WindowManager(QObject):
                 # 仅当真实系统拒绝这次移动/缩放才回退；不在正在处理鼠标事件时重建窗口。
                 for control in (record.bar, *record.grips):
                     control.unsupported_interaction.connect(
-                        lambda k=key: QTimer.singleShot(0, self, lambda: self.fallback_window(k))
+                        lambda k=key: defer(self, lambda: self.fallback_window(k))
                     )
             self.clear_surface_watch(record)
             record.configure(self.height, self.animation, self.duration)
@@ -216,7 +234,7 @@ class WindowManager(QObject):
                 if not owners:
                     self.surface_owners.pop(surface_key, None)
             widget = weak()
-            if widget is not None and isValid(widget):
+            if widget is not None and is_valid(widget):
                 QObject.disconnect(connection)
                 if not owners:
                     widget.removeEventFilter(self)
@@ -234,12 +252,12 @@ class WindowManager(QObject):
         if key in self.pending_restore:
             return
         self.pending_restore.add(key)
-        QTimer.singleShot(0, self, lambda: self.retry_restore(key))
+        defer(self, lambda: self.retry_restore(key))
 
     def retry_restore(self, key: int):
         self.pending_restore.discard(key)
         record = self.records.get(key)
-        if record is not None and isValid(record.window):
+        if record is not None and is_valid(record.window):
             if not self.active or record.window.property(_OVERRIDE) is False:
                 self.apply_window(record.window)
 
@@ -260,24 +278,24 @@ class WindowManager(QObject):
         if key in self.pending_effects:
             return
         self.pending_effects.add(key)
-        QTimer.singleShot(0, self, lambda: self.refresh_effects(key))
+        defer(self, lambda: self.refresh_effects(key))
 
     def refresh_effects(self, key: int):
         self.pending_effects.discard(key)
         record = self.records.get(key)
-        if record is not None and isValid(record.window):
+        if record is not None and is_valid(record.window):
             self.apply_effects(record)
 
     def restore_hidden_dialog(self, key: int):
         """等对话框正常结束之后再还原标题栏，不改变其返回值或发出额外 finished 信号。"""
         record = self.records.get(key)
-        if record is not None and isValid(record.window) and not record.window.isVisible():
+        if record is not None and is_valid(record.window) and not record.window.isVisible():
             self.apply_window(record.window)
 
     def fallback_window(self, key: int):
         """合成器不提供请求的手势时恢复系统装饰；绝不通过坐标模拟 Wayland 拖移。"""
         record = self.records.get(key)
-        if record is not None and isValid(record.window):
+        if record is not None and is_valid(record.window):
             self.set_window(record.window, False)
 
     def eventFilter(self, obj, event):
@@ -287,7 +305,7 @@ class WindowManager(QObject):
                 if (self.backdrop != "none" or record.bar.system_shadow_handle) and record.window.windowHandle() is obj:
                     self.queue_effects(key)
             return False
-        if kind in (T.ParentChange, T.Destroy, T.WinIdChange):
+        if kind in SURFACE_EVENTS:
             for key in tuple(self.surface_owners.get(id(obj), ())):
                 self.queue_restore(key)
         if kind not in (T.Polish, T.Show, T.Resize, T.WindowStateChange, T.WindowTitleChange,
@@ -314,11 +332,11 @@ class WindowManager(QObject):
                 self.apply_window(obj)
             return False
         if kind == T.Show and (not self.active or obj.property(_OVERRIDE) is False):
-            QTimer.singleShot(0, self, lambda: self.retry_restore(key))
+            defer(self, lambda: self.retry_restore(key))
             return False
         if kind == T.Hide:
             if isinstance(obj, QDialog) and (not self.active or obj.property(_OVERRIDE) is False):
-                QTimer.singleShot(0, self, lambda: self.restore_hidden_dialog(key))
+                defer(self, lambda: self.restore_hidden_dialog(key))
             return False
         self.busy.add(key)
         try:

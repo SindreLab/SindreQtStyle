@@ -10,16 +10,27 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 from time import perf_counter
 
-from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
+from sindreqtstyle._qt import BINDING, Signal, Slot, icon_pixmap
+from sindreqtstyle._qt import QtCore as C
+from sindreqtstyle._qt import QtGui as G
+from sindreqtstyle._qt import QtWidgets as W
 
 from .components import CommandPalette, Toast
 from .specimens import (
-    action, card, compact_row, data_page, extra_page, form_group, input_page,
-    inspection, label, windows_page,
+    action,
+    card,
+    compact_row,
+    data_page,
+    extra_page,
+    form_group,
+    input_page,
+    inspection,
+    label,
+    windows_page,
 )
 
 
@@ -120,7 +131,7 @@ class Editor(W.QWidget):
             if self.groups_layout.direction() != direction:
                 self.groups_layout.setDirection(direction)
 
-    @C.Slot()
+    @Slot()
     def _theme_changed(self):
         from sindreqtstyle import get_theme
         self.refresh(get_theme())
@@ -166,7 +177,7 @@ class Editor(W.QWidget):
         from sindreqtstyle import get_theme, set_theme
         values={key: select.currentData() for key,select in self.fields.items() if select.currentData() is not None}
         value = self.accent.text().strip()
-        if value and (len(value) != 7 or not value.startswith("#") or not G.QColor.isValidColorName(value)):
+        if value and (len(value) != 7 or not value.startswith("#") or not G.QColor(value).isValid()):
             self.note.setText("品牌色应使用六位十六进制颜色，例如 #3478F6。")
             self.accent.setFocus()
             return
@@ -187,7 +198,7 @@ class Editor(W.QWidget):
         self.note.setText("已恢复应用的原生外观。")
         self.changed.emit()
 
-    changed=C.Signal()
+    changed=Signal()
 
 
 class Gallery(W.QMainWindow):
@@ -374,7 +385,7 @@ class Gallery(W.QMainWindow):
             # 即使主题层出现异常，选择器也不能显示尚未生效的色彩模式。
             self.refresh()
 
-    @C.Slot()
+    @Slot()
     def refresh(self):
         from sindreqtstyle import get_theme
         opts=get_theme()
@@ -385,7 +396,7 @@ class Gallery(W.QMainWindow):
         from sindreqtstyle import get_icon
         # 这个标记使用当前内容色，切换主题时也重新取色；不固化第三方字体或素材。
         mark = get_icon("layers", color=self.palette().color(G.QPalette.ColorRole.WindowText))
-        self.emblem.setPixmap(mark.pixmap(C.QSize(21,21),self.devicePixelRatioF()))
+        self.emblem.setPixmap(icon_pixmap(mark, C.QSize(21,21), self.devicePixelRatioF()))
         self.status.setText(f"  {opts.get('theme','native').upper()}   /   {opts.get('resolved_mode','system').upper()}   ")
 
     def record_inspection(self):
@@ -493,11 +504,16 @@ class Gallery(W.QMainWindow):
         tab_index = tabs.currentIndex() if tabs is not None else None
         ctx = {"tmp":temp,"images":[],"index":0}
         process = C.QProcess(self)
+        # 双绑定环境下，原生对照的子进程也必须沿用当前应用的 Qt 版本。
+        env = C.QProcessEnvironment.systemEnvironment()
+        env.insert("QT_API", BINDING.lower())
+        process.setProcessEnvironment(env)
         ctx["proc"] = process
         self._comparison=ctx
+        import json
+
         from sindreqtstyle.theme.manager import current_request
         from sindreqtstyle.theme.tokens import presets
-        import json
         # 两侧在各自新进程中用同一布局、数据和尺寸；仅继承已经提交的请求。
         snapshot = current_request()
         preset_name = snapshot.pop("theme", "native")
@@ -688,4 +704,3 @@ def main(argv=None):
 
 if __name__=="__main__":
     sys.exit(main())
-

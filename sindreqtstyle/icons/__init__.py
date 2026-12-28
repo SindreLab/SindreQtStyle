@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
+import math
 from functools import lru_cache
 from importlib.resources import files
-import math
 
-from PySide6.QtCore import QByteArray, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QIconEngine, QPainter, QPalette, QPixmap, QPixmapCache
-from PySide6.QtSvg import QSvgRenderer
+from sindreqtstyle._qt import (
+    QByteArray,
+    QColor,
+    QGuiApplication,
+    QIcon,
+    QIconEngine,
+    QPainter,
+    QPalette,
+    QPixmap,
+    QPixmapCache,
+    QRectF,
+    QSize,
+    QSvgRenderer,
+    Qt,
+)
 
 NAMES = frozenset("check minus dot chevron-down chevron-up chevron-right chevron-left close minimize maximize restore search folder panel layers grid settings save open copy plus info sun moon monitor play menu reset".split())
 
