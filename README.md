@@ -4,11 +4,18 @@
 
 **当前是开发预览，不是 V1.0 正式版。** [研发及验收范围](docs/design/v1-plan.md) 区分设计目标和实测结果。本项目不会发布或改动你的应用。
 
-## 先看实际效果
+## 主题预览
 
-三套通用主题都支持浅色、深色和自动明暗。下面的 Premium 示例把设置、文件列表和导出对话框放在同一套界面里。图中内容为合成数据，截图来自运行中的 PySide6。
+**[打开交互预览][preview]** · [离线 HTML（右键另存为，6.6 MB）][offline]
 
-![Premium 浅色，设置页与主题选择](docs/screenshots/universal/premium-light-settings.png)
+无需安装 Python 或 Qt。点击下图，在浅色和深色之间切换，或选择「并排对比」同时查看 Modern、Premium 和 Studio。选择「只换主题」还可以对照原生 Qt 表单。
+
+[![点击打开交互预览，当前为 Premium 浅色设置页](docs/screenshots/universal/premium-light-settings.png)][preview]
+
+预览使用运行中的 PySide6 截图和合成数据。可切换设置页、文件列表、菜单和导出对话框。要操作真实控件，请[运行 Qt 示例](#从源码运行)。
+
+[preview]: https://htmlpreview.github.io/?https://raw.githubusercontent.com/SindreLab/SindreQtStyle/94dd7d57a617c51560a5440c67485200ed181cc2/docs/Sindre-Preview.html
+[offline]: https://raw.githubusercontent.com/SindreLab/SindreQtStyle/94dd7d57a617c51560a5440c67485200ed181cc2/docs/Sindre-Preview.html
 
 | 预设 | 适用场景 | 外观设置 | 普通表单只调用 `set_theme()` |
 | --- | --- | --- | --- |
