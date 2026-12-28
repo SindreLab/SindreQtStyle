@@ -90,6 +90,20 @@ def check_signal(box):
     return box.stateChanged if PYQT5 else box.checkStateChanged
 
 
+def restore_palette(app, palette):
+    """恢复颜色及宿主原本指定的调色板角色。"""
+    if PYQT5 and app.platformName() == "windows":
+        # Qt 5 Windows 会沿用当前的链接色，除非把这两个角色显式写回。
+        # 再应用原调色板，归还未指定角色对系统颜色的继承关系。
+        colors = QtGui.QPalette(palette)
+        roles = QtGui.QPalette.ColorRole
+        mask = palette.resolve() | (1 << roles.Link) | (1 << roles.LinkVisited)
+        if mask != palette.resolve():
+            colors.resolve(mask)
+            app.setPalette(colors)
+    app.setPalette(palette)
+
+
 def color_scheme(hints):
     """返回已知的系统明暗偏好。Qt 5 由调用方按原始调色板判断。"""
     if not hasattr(hints, "colorScheme"):

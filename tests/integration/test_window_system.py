@@ -262,9 +262,11 @@ class WindowTests(unittest.TestCase):
         self.assertTrue(menu and native.user.IsMenu(menu))
 
         hidden = self.host()
-        self.assertEqual(int(hidden.internalWinId() or 0), 0)
+        self.assertIsNone(hidden.windowHandle())
+        self.assertFalse(hidden.testAttribute(Qt.WidgetAttribute.WA_WState_Created))
         self.assertEqual(native.get_system_menu(hidden), (0, 0))
-        self.assertEqual(int(hidden.internalWinId() or 0), 0)
+        self.assertIsNone(hidden.windowHandle())
+        self.assertFalse(hidden.testAttribute(Qt.WidgetAttribute.WA_WState_Created))
 
         unmanaged = self.host()
         self.manager.set_window(unmanaged, False)
@@ -289,9 +291,10 @@ class WindowTests(unittest.TestCase):
         child.setAttribute(Qt.WidgetAttribute.WA_NativeWindow)
         child.resize(60, 40)
         child.show()
-        self.wait_state(unmanaged, lambda: int(child.internalWinId() or 0) != 0,
+        self.wait_state(unmanaged, lambda: child.windowHandle() is not None
+                        and int(child.effectiveWinId() or 0) not in (0, other_hwnd),
                         "dedicated native child must already have a handle")
-        child_hwnd = int(child.internalWinId())
+        child_hwnd = int(child.effectiveWinId())
         self.assertFalse(is_own_top_level(child_hwnd))
         self.assertEqual(native.find_managed_caption(child_hwnd), (None, None))
         # 即使系统尚保留被隐藏窗口的 HWND，缓存也不应让消息继续命中。

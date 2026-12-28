@@ -67,7 +67,10 @@ def test_native_restoration_keeps_custom_host_style_and_font(app):
         s.set_theme("native")
         assert app.styleSheet() == baseline[0]
         assert app.font().family() == baseline[1].family()
-        assert app.palette().color(QPalette.ColorRole.Link) == baseline[2].color(QPalette.ColorRole.Link)
+        for role in (QPalette.ColorRole.Link, QPalette.ColorRole.LinkVisited):
+            assert app.palette().color(role) == baseline[2].color(role)
+        if PYQT5:
+            assert app.palette().resolve() == baseline[2].resolve()
     finally:
         app.setStyleSheet(saved_sheet); app.setFont(saved_font); app.setPalette(saved_palette)
 

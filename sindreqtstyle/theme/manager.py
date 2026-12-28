@@ -20,6 +20,7 @@ from sindreqtstyle._qt import (
     defer,
     font_families,
     is_valid,
+    restore_palette,
     watch_scheme,
 )
 
@@ -213,7 +214,7 @@ class ThemeManager(QObject):
         self.windows.restore()
         self.app.setStyleSheet(stylesheet)
         self.app.setFont(font)
-        self.app.setPalette(palette)
+        restore_palette(self.app, palette)
         self.item_layout.restore()
         if not self.restoring_transaction:
             self.themeChanged.emit()
