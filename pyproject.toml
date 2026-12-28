@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sindreqtstyle"
-version = "0.1.0.dev1"
+version = "0.1.0"
 description = "Reversible application-wide themes for PySide6 and PyQt5 widgets."
 readme = "README.md"
 requires-python = ">=3.12"
