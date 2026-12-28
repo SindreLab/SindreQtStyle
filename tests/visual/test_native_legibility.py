@@ -124,6 +124,10 @@ def test_vertical_format_two_reading_directions_and_disabled(app,name,mode,recor
             for enabled in (False,True):
                 bar.setEnabled(enabled)
                 result = text_samples(bar)
+                if result["text_bbox"] is None:
+                    if app.platformName().lower() == "offscreen":
+                        pytest.skip("offscreen QPA does not expose vertical progress text pixels")
+                    pytest.fail(("vertical progress text was not visible on the active QPA", result))
                 x,y,r,b=result["text_bbox"]
                 dpr = bar.devicePixelRatioF()
                 assert 0 < x <= r < round(bar.width()*dpr) and b-y > 55*dpr, (direction,inv,enabled,result)
